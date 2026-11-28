@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 缺证人员清单</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;padding-top:6px;}
+  .tabs{display:flex;gap:28px;padding:0 18px;border-bottom:1px solid var(--line);}
+  .tab{height:46px;display:flex;align-items:center;cursor:pointer;color:#4b5b70;font-size:13.5px;position:relative;}
+  .tab.on{color:var(--primary);font-weight:600;}
+  .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--primary);}
+  .tab .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#fdeeee;color:#d64545;font-size:11px;font-family:var(--mono);}
+  .tab.on .badge{background:#eaf3fe;color:var(--primary);}
+  .bar{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff;}
+  .bar label{font-size:12.5px;color:#4d5c70;}
+  .bar select{height:28px;border:1px solid #dbe4ef;border-radius:3px;padding:0 8px;min-width:130px;}
+  .bar .hint-text{margin-left:auto;}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);}
+  .sum .s{padding:11px 18px;border-right:1px solid #f0f3f8;}
+  .sum .s:last-child{border-right:none;}
+  .sum .k{font-size:12px;color:#8795a8;}
+  .sum .v{font-size:18px;font-weight:600;font-family:var(--mono);line-height:1.5;}
+  .sum .v.red{color:var(--danger);}
+  .sum .v.orange{color:var(--warning);}
+  .sum .v.blue{color:var(--primary);}
+  .table td{font-size:12.5px;padding:9px 10px;}
+  .who .sub{display:block;color:#8795a8;font-size:11px;margin-top:1px;}
+  .miss{color:#a33a3a;line-height:1.5;}
+  .advice{color:#5b6a7d;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="证件数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '证件资质' });
+  var tab = 'missing';
+  var q = { dept: '', post: '' };
+
+  function hasCert(name, req) {
+    return ZZ.CERTS.some(function (c) {
+      return c.name === name && c.type === req.type && ZZ.isActive(c) &&
+        (ZZ.daysLeft(c) === null || ZZ.daysLeft(c) >= 0) &&
+        (!req.scope || c.scope === req.scope || c.scope.indexOf(req.scope) >= 0);
+    });
+  }
+
+  function empIn(emp) {
+    if (!emp.dept) return false;
+    if (q.dept && !(emp.dept === q.dept || emp.dept.indexOf(q.dept + '/') === 0)) return false;
+    if (q.post && emp.post !== q.post) return false;
+    return true;
+  }
+
+  function missingRows() {
+    var rows = [];
+    ZZ.EMPLOYEES.filter(function (e) { return e.state === '在职' && empIn(e); }).forEach(function (e) {
+      ZZ.POST_REQ.filter(function (r) { return r.post === e.post && r.force === '强制'; }).forEach(function (r) {
+        if (!hasCert(e.name, r)) {
+          rows.push({ emp: e, req: r, kind: 'missing' });
+        }
+      });
+    });
+    return rows;
+  }
+
+  function invalidRows() {
+    return ZZ.CERTS.filter(function (c) {
+      var e = ZZ.emp(c.name);
+      if (!e || e.state !== '在职') return false;
+      if (!empIn(e)) return false;
+      if (c.state === 'revoked' || c.state === 'void') return true;
+      return (c.state === 'valid' || c.state === 'reviewing') && ZZ.daysLeft(c) !== null && ZZ.daysLeft(c) < 0;
+    }).map(function (c) {
+      return { cert: c };
+    });
+  }
+
+  function deptOptions() {
+    return ZZ.DEPTS.map(function (r) {
+      return '<optgroup label="' + r.name + '"><option value="' + r.name + '">' + r.name + '（全部）</option>' +
+        r.children.map(function (c2) {
+          var full = r.name + '/' + c2.name;
+          return '<option value="' + full + '">' + full + '</option>';
+        }).join('') + '</optgroup>';
+    }).join('');
+  }
+
+  function postOptions() {
+    return ZZ.POSTS.map(function (p) { return '<option value="' + p + '">' + p + '</option>'; }).join('');
+  }
+
+  function allRows() { return missingRows(); }
+
+  function head() {
+    var miss = missingRows(), inv = invalidRows();
+    var people = {};
+    miss.forEach(function (r) { people[r.emp.no] = 1; });
+    inv.forEach(function (r) { people[r.cert.empNo] = 1; });
+    return '<div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>证件资质</b> / <b>缺证清单</b></div>' +
+      '<h1>缺证人员清单</h1>' +
+      '<div class="desc">按“岗位必备证件”配置自动比对；缺证人员应在派工前完成取证或调整岗位安排。</div></div>' +
+      '<div class="acts"><button class="btn" id="btnExport">导出清单</button>' +
+      '<button class="btn btn-primary" id="btnBatch">批量生成取证计划</button></div></div>' +
+      '<div class="sum"><div class="s"><div class="k">涉及人员</div><div class="v blue">' + Object.keys(people).length + '<small style="font-size:11px;color:#8795a8"> 人</small></div></div>' +
+      '<div class="s"><div class="k">应持未持（强制项）</div><div class="v red">' + miss.length + '<small style="font-size:11px;color:#8795a8"> 项</small></div></div>' +
+      '<div class="s"><div class="k">证件已失效仍在职</div><div class="v orange">' + inv.length + '<small style="font-size:11px;color:#8795a8"> 张</small></div></div></div>';
+  }
+
+  function tabs() {
+    return '<div class="tabs">' +
+      '<div class="tab' + (tab === 'missing' ? ' on' : '') + '" data-tab="missing">应持未持<span class="badge">' + missingRows().length + '</span></div>' +
+      '<div class="tab' + (tab === 'invalid' ? ' on' : '') + '" data-tab="invalid">证件失效<span class="badge">' + invalidRows().length + '</span></div>' +
+      '</div>';
+  }
+
+  function bar() {
+    return '<div class="bar"><label>部门</label><select id="fDept"><option value="">全部部门</option>' + deptOptions() + '</select>' +
+      '<label>岗位</label><select id="fPost"><option value="">全部岗位</option>' + postOptions() + '</select>' +
+      '<span class="hint-text">判定口径：有效证件（含复审中）且未过期；作业类别需匹配</span></div>';
+  }
+
+  function missingTable() {
+    var rows = missingRows();
+    var h = '<div class="table-wrap"><table class="table"><colgroup><col style="width:14%"><col style="width:22%"><col style="width:9%"><col style="width:26%"><col style="width:30%"><col style="width:9%"></colgroup>' +
+      '<thead><tr><th class="center">姓名 / 工号</th><th class="center">部门</th><th class="center">岗位</th>' +
+      '<th class="center">缺失证件（强制）</th><th class="center">现有证件情况</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!rows.length) h += '<tr><td colspan="6" class="table-empty">当前范围内无缺证人员</td></tr>';
+    rows.forEach(function (r) {
+      var e = r.emp;
+      var held = ZZ.CERTS.filter(function (c) { return c.name === e.name && ZZ.isActive(c); });
+      var t = ZZ.typeOf(r.req.type);
+      h += '<tr><td><div class="who"><b>' + e.name + '</b><span class="sub">' + e.no + '</span></div></td>' +
+        '<td>' + e.dept + '</td><td class="center">' + e.post + '</td>' +
+        '<td><div class="miss"><b>' + (t ? t.name : r.req.type) + '</b><br>' + r.req.scope + '</div></td>' +
+        '<td style="color:#5b6a7d">' + (held.length ? held.map(function (c) {
+          var d = ZZ.daysLeft(c);
+          return c.certName.replace('特种作业操作证', '') + '（' + (c.longTerm ? '长期' : '至 ' + c.to + (d !== null && d < 0 ? '，已过期' : '')) + '）';
+        }).join('<br>') : '无有效证件') + '</td>' +
+        '<td class="center"><span class="plink" data-plan="' + e.no + '|' + r.req.type + '">安排取证</span></td></tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+
+  function invalidTable() {
+    var rows = invalidRows();
+    var h = '<div class="table-wrap"><table class="table"><colgroup><col style="width:13%"><col style="width:20%"><col style="width:22%"><col style="width:12%"><col style="width:12%"><col style="width:15%"><col style="width:10%"></colgroup>' +
+      '<thead><tr><th class="center">姓名 / 工号</th><th class="center">部门 / 岗位</th><th class="center">证件</th>' +
+      '<th class="center">证书编号</th><th class="center">有效期止</th><th class="center">失效情况</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!rows.length) h += '<tr><td colspan="7" class="table-empty">当前范围内无失效证件</td></tr>';
+    rows.forEach(function (r) {
+      var c = r.cert;
+      var al = ZZ.alertOf(c);
+      h += '<tr><td><div class="who"><b>' + c.name + '</b><span class="sub">' + c.empNo + '</span></div></td>' +
+        '<td>' + ZZ.deptName(c.dept) + '<span style="color:#8795a8;font-size:11px"> · ' + (c.post || '-') + '</span></td>' +
+        '<td>' + c.certName + '<span style="display:block;color:#8795a8;font-size:11px">' + c.scope + '</span></td>' +
+        '<td class="center" style="font-family:var(--mono);font-size:11px">' + c.certNo + '</td>' +
+        '<td class="center" style="font-family:var(--mono);font-size:11.5px">' + c.to + '</td>' +
+        '<td class="center"><span class="tag ' + (c.state === 'revoked' ? 'tag-gray' : 'tag-red') + '">' +
+          (c.state === 'revoked' ? '已注销（离职）' : '已过期 ' + (-ZZ.daysLeft(c)) + ' 天') + '</span></td>' +
+        '<td class="center"><span class="plink" data-view="' + c.id + '">查看</span></td></tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+
+  function render() {
+    content.innerHTML = '<div class="card flush">' + head() + tabs() + bar() +
+      '<div style="padding:12px 18px 0"><div class="sec-title" style="padding:0 0 8px;border:none">' +
+      '<h3>' + (tab === 'missing' ? '应持未持人员' : '证件失效人员') + '</h3>' +
+      '<span class="sub">' + (tab === 'missing' ? '依据岗位强制证件要求逐项比对' : '证件已过期或已注销，人员仍在职') + '</span></div></div>' +
+      (tab === 'missing' ? missingTable() : invalidTable()) +
+      '<div class="list-foot"><span class="hint-text">建议：缺证人员先调整作业安排，取证完成并通过审批后再恢复派工。</span></div>' +
+      '</div>';
+    bind();
+  }
+
+  function bind() {
+    document.querySelectorAll('[data-tab]').forEach(function (t) {
+      t.onclick = function () { tab = t.dataset.tab; render(); };
+    });
+    document.getElementById('fDept').onchange = function () { q.dept = this.value; render(); };
+    document.getElementById('fPost').onchange = function () { q.post = this.value; render(); };
+    document.getElementById('btnExport').onclick = exportCsv;
+    document.getElementById('btnBatch').onclick = function () {
+      var n = tab === 'missing' ? missingRows().length : invalidRows().length;
+      if (!n) { CJ.toast('当前清单为空'); return; }
+      CJ.confirm('将为 ' + n + ' 条记录生成取证/复审计划，并通知部门负责人？', function () {
+        CJ.toast('已生成 ' + n + ' 条取证待办');
+      }, '生成计划');
+    };
+    document.querySelectorAll('[data-plan]').forEach(function (b) {
+      b.onclick = function () {
+        var arr = b.dataset.plan.split('|');
+        CJ.toast('已为 ' + arr[0] + ' 创建取证待办（' + arr[1] + '）');
+      };
+    });
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '证照详情.html?id=' + b.dataset.view + '&mode=view'; };
+    });
+  }
+
+  function exportCsv() {
+    var lines;
+    if (tab === 'missing') {
+      lines = [['姓名', '工号', '部门', '岗位', '缺失证件', '具体要求', '强制/建议'].join(',')];
+      missingRows().forEach(function (r) {
+        lines.push([r.emp.name, r.emp.no, r.emp.dept, r.emp.post, ZZ.typeOf(r.req.type).name, r.req.scope, r.req.force]
+          .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+      });
+    } else {
+      lines = [['姓名', '工号', '部门', '岗位', '证件', '证书编号', '有效期止', '失效情况'].join(',')];
+      invalidRows().forEach(function (r) {
+        var c = r.cert;
+        lines.push([c.name, c.empNo, c.dept, c.post || '', c.certName, c.certNo, c.to,
+          c.state === 'revoked' ? '已注销' : '已过期 ' + (-ZZ.daysLeft(c)) + ' 天']
+          .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+      });
+    }
+    var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (tab === 'missing' ? '缺证人员清单_' : '证件失效清单_') + ZZ.fmt(new Date()) + '.csv';
+    a.click();
+    CJ.toast('已导出 ' + (lines.length - 1) + ' 条记录');
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

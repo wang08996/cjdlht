@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 证照统计</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;padding-top:6px;}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);}
+  .kpi{padding:14px 18px;border-right:1px solid #f0f3f8;}
+  .kpi:last-child{border-right:none;}
+  .kpi .k{font-size:12.5px;color:#8795a8;}
+  .kpi .v{font-size:24px;font-weight:600;font-family:var(--mono);line-height:1.4;}
+  .kpi .v.blue{color:var(--primary);}
+  .kpi .v.green{color:var(--success);}
+  .kpi .v.orange{color:var(--warning);}
+  .kpi .v red{color:var(--danger);}
+  .kpi .h{font-size:11.5px;color:#9aa7b8;margin-top:2px;}
+  .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;padding:14px 18px 18px;}
+  .panel{border:1px solid var(--line);border-radius:4px;background:#fff;}
+  .panel .ph{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid #f0f3f8;}
+  .panel .ph h4{margin:0;font-size:13px;font-weight:600;color:#12233a;}
+  .panel .ph .sub{margin-left:auto;font-size:11.5px;color:#8795a8;}
+  .panel .pb{padding:14px 16px;}
+  .bars{display:flex;align-items:flex-end;gap:9px;height:170px;padding-top:6px;}
+  .bcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;}
+  .bcol .num{font-size:11px;color:#5b6a7d;font-family:var(--mono);}
+  .bcol .bar{width:70%;min-height:3px;background:linear-gradient(180deg,#4a9ae8,#1a70d6);border-radius:2px 2px 0 0;}
+  .bcol .bar.warn{background:linear-gradient(180deg,#f0a457,#d9822b);}
+  .bcol .bar.red{background:linear-gradient(180deg,#e97b7b,#d64545);}
+  .bcol .lab{font-size:11px;color:#8795a8;white-space:nowrap;}
+  .rowline{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12.5px;}
+  .rowline .nm{width:150px;color:#33455c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rowline .track{flex:1;height:10px;background:#f1f4f9;border-radius:5px;overflow:hidden;}
+  .rowline .fill{height:100%;background:#4a9ae8;border-radius:5px;}
+  .rowline .fill.g{background:#12a05c;}
+  .rowline .fill.o{background:#d9822b;}
+  .rowline .val{width:62px;text-align:right;font-family:var(--mono);color:#5b6a7d;font-size:12px;}
+  .tbl small{color:#8795a8;}
+  .table td,.table th{font-size:12.5px;padding:8px 10px;}
+  .note{padding:0 18px 16px;font-size:12px;color:#8795a8;line-height:1.7;}
+  .rate{font-family:var(--mono);font-weight:600;}
+  .rate.g{color:#12a05c;}
+  .rate.o{color:#d9822b;}
+  .rate.r{color:#d64545;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="证件数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '证件资质' });
+
+  function staff() { return ZZ.EMPLOYEES.filter(function (e) { return e.state === '在职'; }); }
+  function activeCerts() {
+    return ZZ.CERTS.filter(function (c) {
+      return ZZ.isActive(c) && (ZZ.daysLeft(c) === null || ZZ.daysLeft(c) >= 0);
+    });
+  }
+  function specialCerts() {
+    return activeCerts().filter(function (c) { return ['DG', 'GC', 'HG', 'QZ'].indexOf(c.type) >= 0; });
+  }
+  function uniqPeople(list) {
+    var o = {}; list.forEach(function (c) { o[c.empNo] = 1; }); return Object.keys(o);
+  }
+  function rateCls(r) { return r >= 90 ? 'g' : r >= 70 ? 'o' : 'r'; }
+
+  function monthBuckets() {
+    var out = [];
+    var base = new Date();
+    for (var i = 0; i < 12; i++) {
+      var d = new Date(base.getFullYear(), base.getMonth() + i, 1);
+      var key = d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+      var cnt = activeCerts().filter(function (c) {
+        if (!c.to || c.to === '长期') return false;
+        return c.to.slice(0, 7) === key;
+      }).length;
+      out.push({ label: (d.getMonth() + 1) + '月', key: key, count: cnt });
+    }
+    return out;
+  }
+
+  function kpis() {
+    var s = staff().length;
+    var ac = activeCerts();
+    var sp = specialCerts();
+    var spPeople = uniqPeople(sp).length;
+    var spRate = s ? Math.round(spPeople / s * 100) : 0;
+    var d120 = ac.filter(function (c) { var d = ZZ.daysLeft(c); return d !== null && d >= 0 && d <= 120; }).length;
+    return '<div class="kpis">' +
+      '<div class="kpi"><div class="k">在岗员工</div><div class="v blue">' + s + '<small style="font-size:11px;color:#8795a8"> 人</small></div><div class="h">含 5 家区域公司及集团总部</div></div>' +
+      '<div class="kpi"><div class="k">有效证件总数</div><div class="v">' + ac.length + '<small style="font-size:11px;color:#8795a8"> 张</small></div><div class="h">人均 ' + (s ? (ac.length / s).toFixed(1) : 0) + ' 张</div></div>' +
+      '<div class="kpi"><div class="k">特种作业持证人数</div><div class="v ' + (spRate >= 90 ? 'green' : 'orange') + '">' + spPeople + '<small style="font-size:11px;color:#8795a8"> 人</small></div><div class="h">持电工/高处/焊工/起重证，占在岗 ' + spRate + '%</div></div>' +
+      '<div class="kpi"><div class="k">120 天内到期</div><div class="v orange">' + d120 + '<small style="font-size:11px;color:#8795a8"> 张</small></div><div class="h">需在 12 月前完成复审</div></div>' +
+      '</div>';
+  }
+
+  function monthChart() {
+    var arr = monthBuckets();
+    var max = Math.max.apply(null, arr.map(function (a) { return a.count; }).concat([1]));
+    var h = '<div class="panel"><div class="ph"><h4>未来 12 个月到期分布</h4><span class="sub">按有效期止统计</span></div><div class="pb"><div class="bars">';
+    arr.forEach(function (a, i) {
+      var hgt = Math.round(a.count / max * 125) + 3;
+      var cls = i < 3 && a.count ? 'red' : a.count > 6 ? 'warn' : '';
+      h += '<div class="bcol"><span class="num">' + (a.count || '') + '</span><span class="bar ' + cls + '" style="height:' + hgt + 'px"></span>' +
+        '<span class="lab">' + a.label + '</span></div>';
+    });
+    h += '</div><div style="margin-top:6px;font-size:11.5px;color:#8795a8">前 3 个月为紧迫档（红），单月超过 6 张标黄，便于提前安排培训批次。</div></div></div>';
+    return h;
+  }
+
+  function typePanel() {
+    var ac = activeCerts();
+    var stats = ZZ.TYPES.map(function (t) {
+      var arr = ac.filter(function (c) { return c.type === t.code; });
+      return { t: t, n: arr.length, p: uniqPeople(arr).length };
+    }).sort(function (a, b) { return b.n - a.n; });
+    var max = Math.max.apply(null, stats.map(function (s) { return s.n; }).concat([1]));
+    var h = '<div class="panel"><div class="ph"><h4>证件类型分布</h4><span class="sub">有效证件口径</span></div><div class="pb">';
+    stats.forEach(function (s) {
+      h += '<div class="rowline"><span class="nm" title="' + s.t.name + '">' + (s.t.short || s.t.name) + '</span>' +
+        '<span class="track"><span class="fill" style="width:' + Math.round(s.n / max * 100) + '%"></span></span>' +
+        '<span class="val">' + s.n + ' 张 / ' + s.p + ' 人</span></div>';
+    });
+    return h + '</div></div>';
+  }
+
+  function deptPanel() {
+    var roots = ZZ.DEPTS.map(function (d) { return d.name; });
+    var rows = roots.map(function (r) {
+      var s = staff().filter(function (e) { return e.dept === r || e.dept.indexOf(r + '/') === 0; });
+      var c = activeCerts().filter(function (x) { return x.dept === r || x.dept.indexOf(r + '/') === 0; });
+      var covered = uniqPeople(c).length;
+      return { r: r, s: s.length, c: c.length, covered: covered, rate: s.length ? Math.round(covered / s.length * 100) : 0 };
+    }).sort(function (a, b) { return b.rate - a.rate; });
+    var h = '<div class="panel"><div class="ph"><h4>各公司持证覆盖</h4><span class="sub">持有 ≥1 张有效证件的人数占比</span></div><div class="pb">';
+    rows.forEach(function (x) {
+      h += '<div class="rowline"><span class="nm">' + x.r + '</span>' +
+        '<span class="track"><span class="fill ' + (x.rate >= 90 ? 'g' : x.rate >= 70 ? 'o' : '') + '" style="width:' + x.rate + '%"></span></span>' +
+        '<span class="val">' + x.covered + '/' + x.s + ' 人</span>' +
+        '<span class="rate ' + rateCls(x.rate) + '" style="width:48px;text-align:right">' + x.rate + '%</span></div>';
+    });
+    return h + '</div></div>';
+  }
+
+  function quality() {
+    var all = ZZ.CERTS;
+    var scanned = all.filter(function (c) { return c.files > 0; }).length;
+    var verified = all.filter(function (c) { return c.verify === '已核验'; }).length;
+    var located = all.filter(function (c) { return c.origin !== '外借中'; }).length;
+    var total = all.length;
+    var h = '<div class="panel"><div class="ph"><h4>台账完整率</h4><span class="sub">数据治理指标</span></div><div class="pb">' +
+      barItem('已上传扫描件', scanned, total, '') +
+      barItem('已完成核验', verified, total, 'g') +
+      barItem('原件位置明确', located, total, 'o') +
+      '<div style="margin-top:8px;font-size:11.5px;color:#8795a8">完整率低于 90% 时，安全检查环节可能无法快速调阅证件。</div></div></div>';
+    return h;
+  }
+
+  function barItem(name, n, total, cls) {
+    var p = total ? Math.round(n / total * 100) : 0;
+    return '<div class="rowline"><span class="nm">' + name + '</span>' +
+      '<span class="track"><span class="fill ' + cls + '" style="width:' + p + '%"></span></span>' +
+      '<span class="val">' + p + '%</span></div>';
+  }
+
+  function render() {
+    content.innerHTML = '<div class="card flush"><div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>证件资质</b> / <b>证照统计</b></div>' +
+      '<h1>证照统计</h1>' +
+      '<div class="desc">面向管理层与安全检查的汇总口径：持证率、结构分布、到期趋势与台账完整度。</div></div>' +
+      '<div class="acts"><button class="btn" id="btnBack">返回台账</button><button class="btn btn-primary" id="btnExport">导出汇总</button></div></div>' +
+      kpis() + '<div class="grid2">' + monthChart() + quality() + typePanel() + deptPanel() + '</div>' +
+      '<div class="note">口径说明：有效证件 = 已终审生效且未过期，含复审中；特种作业持证人数按持电工、高处、焊接、起重四类证件去重人数统计；不含离职人员及审批中单据。</div>' +
+      '</div>';
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('btnBack').onclick = function () { location.href = '人员证件资质维护.html'; };
+    document.getElementById('btnExport').onclick = function () {
+      var s = staff().length, ac = activeCerts().length;
+      var lines = [['指标', '数值'].join(','),
+      ['在岗员工', s].join(','), ['有效证件总数', ac].join(','),
+      ['特种作业持证人数', uniqPeople(specialCerts()).length].join(',')];
+      monthBuckets().forEach(function (m) { lines.push([m.key + ' 到期', m.count].join(',')); });
+      var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '证照统计汇总_' + ZZ.fmt(new Date()) + '.csv';
+      a.click(); CJ.toast('统计汇总已导出');
+    };
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

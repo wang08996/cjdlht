@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 周计划</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .filter-panel{padding:16px 18px 4px;}
+  .f-row{display:flex;flex-wrap:wrap;gap:14px 26px;}
+  .f-item{display:flex;align-items:center;gap:8px;}
+  .f-item label{flex:0 0 auto;font-size:12.5px;color:#4d5c70;min-width:58px;text-align:right;}
+  .f-item input,.f-item select{height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;}
+  .f-item input{width:158px;}
+  .f-item select{width:132px;}
+  .f-actions{display:flex;gap:10px;padding:14px 0 16px;}
+  .plink{color:var(--primary);cursor:pointer;font-weight:600;}
+  .plink:hover{text-decoration:underline;}
+  .ops{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:12px;white-space:nowrap;}
+  .pick-list{border:1px solid #e8edf4;border-radius:4px;overflow:hidden;}
+  .pick-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #f0f3f8;font-size:12.5px;cursor:pointer;}
+  .pick-row:last-child{border-bottom:none;}
+  .pick-row:hover{background:#f7faff;}
+  .pick-row.checked{background:#eef4ff;}
+  .pick-row .pname{font-weight:600;color:#1d2733;}
+  .pick-row .pmeta{color:#8795a8;font-family:var(--mono);}
+  .pick-row .pmoney{margin-left:auto;color:#5b6a7d;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '周计划' });
+  var D = CJS;
+  var PLANS = D.WEEK_PLANS.slice();
+
+  var q = { name: '', week: '', dept: '', status: '' };
+
+  function stText(s) {
+    return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : s === 'published' ? '已发布' : '已归档';
+  }
+  function stCls(s) {
+    return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : s === 'published' ? 'tag-green' : 'tag-plain';
+  }
+  function taskCount(w) { return w.tasks.length; }
+  function md(s) { return s.slice(5).replace('-', '/'); }
+  function heads(w) { return w.tasks.reduce(function (a, t) { return a + (t.tech || 0) + (t.labor || 0); }, 0); }
+
+  function rows() {
+    return PLANS.filter(function (w) {
+      var okName = !q.name || w.name.indexOf(q.name) > -1 || w.creator.indexOf(q.name) > -1;
+      var okWeek = !q.week || String(w.week) === q.week;
+      var okDept = !q.dept || w.dept === q.dept;
+      var okStatus = !q.status || w.status === q.status;
+      return okName && okWeek && okDept && okStatus;
+    });
+  }
+
+  function render() {
+    var list = rows();
+    var depts = [];
+    PLANS.forEach(function (w) { if (depts.indexOf(w.dept) === -1) depts.push(w.dept); });
+
+    var h = '';
+
+    /* 筛选区 */
+    h += '<div class="card"><div class="filter-panel">' +
+      '<div class="f-row">' +
+        '<div class="f-item"><label>计划名称</label><input id="fName" value="' + D.esc(q.name) + '" placeholder="请输入计划名称 / 创建人"></div>' +
+        '<div class="f-item"><label>周次</label><select id="fWeek"><option value="">全部</option>' +
+          [48, 47, 46, 45, 44, 43, 42, 41].map(function (n) { return '<option value="' + n + '"' + (q.week === String(n) ? ' selected' : '') + '>第' + n + '周</option>'; }).join("") + '</select></div>' +
+        '<div class="f-item"><label>部门</label><select id="fDept"><option value="">全部</option>' +
+          depts.map(function (d) { return '<option' + (q.dept === d ? ' selected' : '') + '>' + d + '</option>'; }).join("") + '</select></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          [['draft', '草稿'], ['review', '待审核'], ['published', '已发布'], ['archived', '已归档']].map(function (s) {
+            return '<option value="' + s[0] + '"' + (q.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+          }).join("") + '</select></div>' +
+      '</div>' +
+      '<div class="f-actions">' +
+        '<button class="btn btn-primary" id="btnSearch">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn" id="btnNew" style="color:var(--primary);border-color:rgba(26,112,214,.35)">+ 新增周计划</button>' +
+      '</div>' +
+      '</div></div>';
+
+    /* 列表 */
+    h += '<div class="card flush">' +
+      '<div class="table-wrap"><table class="table" style="table-layout:fixed">' +
+      '<colgroup><col style="width:4%"><col style="width:13%"><col style="width:7%"><col style="width:12%"><col style="width:12%"><col style="width:7%"><col style="width:9%"><col style="width:7%"><col style="width:12%"><col style="width:17%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th>计划名称</th><th class="center">周次</th><th class="center">周期</th><th>部门</th><th class="center">创建人</th><th class="center">任务数</th><th class="center">状态</th><th class="center">创建时间</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) {
+      h += '<tr><td colspan="10" style="text-align:center;color:#a9b5c4;padding:46px">没有符合条件的周计划</td></tr>';
+    } else {
+      list.forEach(function (w, i) {
+        var ops = '<span class="ops">' +
+          '<span class="link" data-view="' + w.id + '">查看</span>' +
+          (w.status === 'draft' ? '<span class="link" data-edit="' + w.id + '">修改</span><span class="link danger" data-del="' + w.id + '">删除</span><span class="link" data-submit="' + w.id + '">提交审核</span>' : '') +
+          (w.status === 'review' ? '<span class="link" data-withdraw="' + w.id + '">撤回</span>' : '') +
+          '</span>';
+        h += '<tr>' +
+          '<td class="center num">' + (i + 1) + '</td>' +
+          '<td><span class="plink" data-view="' + w.id + '">' + w.name + '</span></td>' +
+          '<td class="center" style="white-space:nowrap">第' + w.week + '周</td>' +
+          '<td class="center num" style="white-space:nowrap">' + md(w.start) + '-' + md(w.end) + '</td>' +
+          '<td><div class="hint-text" style="margin:0">' + w.dept.split('/')[0] + '</div>' + w.dept.split('/')[1] + '</td>' +
+          '<td class="center">' + w.creator + '</td>' +
+          '<td class="center" style="white-space:nowrap">' + taskCount(w) + ' 项 / ' + heads(w) + ' 人</td>' +
+          '<td class="center"><span class="tag ' + stCls(w.status) + '">' + stText(w.status) + '</span></td>' +
+          '<td class="center num" style="white-space:nowrap">' + (w.createdAt || '—').split(' ')[0] + '<div class="hint-text">' + ((w.createdAt || '').split(' ')[1] || '') + '</div></td>' +
+          '<td class="center">' + ops + '</td></tr>';
+      });
+    }
+
+    h += '</tbody></table></div>' +
+      '<div class="toolbar" style="padding:10px 16px;border-top:1px solid #f0f3f8">' +
+        '<span class="hint-text">共 ' + list.length + ' 条 · 草稿 ' + list.filter(function (w) { return w.status === 'draft'; }).length +
+        ' · 待审核 ' + list.filter(function (w) { return w.status === 'review'; }).length + '</span>' +
+        '<span class="spacer"></span>' +
+        '<span class="hint-text">每页 10 条 · 第 1 / 1 页</span>' +
+        '<button class="btn" disabled style="margin-left:8px">上一页</button>' +
+        '<button class="btn" disabled>下一页</button>' +
+      '</div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    var nameEl = document.querySelector('#fName');
+    nameEl.onkeydown = function (e) { if (e.key === 'Enter') { q.name = this.value.trim(); render(); } };
+
+    document.querySelector('#btnSearch').onclick = function () {
+      q.name = nameEl.value.trim();
+      q.week = document.querySelector('#fWeek').value;
+      q.dept = document.querySelector('#fDept').value;
+      q.status = document.querySelector('#fStatus').value;
+      render(); CJ.toast('查询完成，共 ' + rows().length + ' 条');
+    };
+    document.querySelector('#btnReset').onclick = function () {
+      q = { name: '', week: '', dept: '', status: '' }; render();
+    };
+    document.querySelector('#btnNew').onclick = openNew;
+
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '周计划详情.html?id=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '周计划详情.html?id=' + b.dataset.edit + '&mode=edit'; };
+    });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.del;
+        var w = PLANS.filter(function (x) { return x.id === id; })[0];
+        CJ.confirm('删除后「' + w.name + '」及其任务安排不可恢复，确认删除？', function () {
+          var i = PLANS.indexOf(w); PLANS.splice(i, 1);
+          var j = D.WEEK_PLANS.indexOf(w); if (j > -1) D.WEEK_PLANS.splice(j, 1);
+          render(); CJ.toast('周计划已删除');
+        }, '删除');
+      };
+    });
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.submit;
+        var w = PLANS.filter(function (x) { return x.id === id; })[0];
+        if (!w.tasks.length) return CJ.toast('该周还没有任务安排，请先进入详情添加任务');
+        CJ.confirm('提交后由分公司经理审核，审核期间不可修改。确认提交「' + w.name + '」？', function () {
+          w.status = 'review'; render(); CJ.toast('已提交分公司经理审核');
+        }, '提交审核');
+      };
+    });
+    document.querySelectorAll('[data-withdraw]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.withdraw;
+        var w = PLANS.filter(function (x) { return x.id === id; })[0];
+        CJ.confirm('撤回后回到草稿状态，可继续修改，确认撤回？', function () {
+          w.status = 'draft'; render(); CJ.toast('已撤回，回到草稿');
+        }, '撤回');
+      };
+    });
+  }
+
+  /* 新增周计划：选择本周 / 下周 / 下下周 */
+  function openNew() {
+    var thisMon = D.mondayOf(new Date());
+    var thisWk = D.weekNoOf(thisMon);
+    var picked = -1;
+    for (var k = 0; k < 3; k++) { if (!PLANS.some(function (w) { return w.week === thisWk + k; })) { picked = k; break; } }
+    CJ.openModal({
+      title: '新增周计划', width: '580px',
+      html: '<div class="pick-list" id="nwl" style="max-height:300px"></div>' +
+        '<div class="hint-text" style="padding-top:10px">周一为周期起始日，当前可选择本周、下周、下下周；已创建的周次不可重复创建。</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="okNew">创建并进入详情</button>',
+      onMount: function (root, close) {
+        function list() {
+          var out = '';
+          for (var i = 0; i < 3; i++) {
+            var mon = new Date(thisMon); mon.setDate(mon.getDate() + i * 7);
+            var sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+            var wk = thisWk + i;
+            var exists = PLANS.some(function (w) { return w.week === wk; });
+            var label = i === 0 ? '本周' : i === 1 ? '下周' : '下下周';
+            out += '<div class="pick-row' + (picked === i ? ' checked' : '') + '" data-i="' + i + '"' + (exists ? ' style="opacity:.45;cursor:not-allowed"' : '') + '>' +
+              '<span class="pname">第' + wk + '周（' + label + '）</span>' +
+              '<span class="pmeta num">' + D.fmtMD(mon) + ' ~ ' + D.fmtMD(sun) + '</span>' +
+              '<span class="pmoney">' + (exists ? '已创建' : (picked === i ? '✓ 已选' : '')) + '</span></div>';
+          }
+          root.querySelector('#nwl').innerHTML = out;
+          root.querySelectorAll('#nwl .pick-row').forEach(function (r) {
+            if (r.style.opacity) return;
+            r.onclick = function () { picked = +r.dataset.i; list(); };
+          });
+        }
+        list();
+        root.querySelector('#okNew').onclick = function () {
+          var mon = new Date(thisMon); mon.setDate(mon.getDate() + picked * 7);
+          var sun = new Date(mon); sun.setDate(sun.getDate() + 6);
+          var wk = thisWk + picked;
+          if (PLANS.some(function (w) { return w.week === wk; })) return CJ.toast('第' + wk + '周计划已存在，不能重复创建');
+          var plan = {
+            id: 'W' + wk, name: '第' + wk + '周施工计划', week: wk,
+            start: D.fmtDate(mon), end: D.fmtDate(sun),
+            dept: D.DEPT, creator: D.ME, createdAt: D.fmtStamp(new Date()),
+            status: 'draft', remark: '', tasks: []
+          };
+          PLANS.unshift(plan); D.WEEK_PLANS.unshift(plan);
+          close();
+          location.href = '周计划详情.html?id=' + plan.id + '&mode=edit';
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

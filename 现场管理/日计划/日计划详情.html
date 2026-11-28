@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 日计划详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .p-head{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#f7f9fc;border-bottom:1px solid #eef2f8;}
+  .p-name{font-weight:700;color:#12233a;font-size:13px;}
+  .p-code{color:#8795a8;font-size:12px;font-family:var(--mono);}
+  .p-mgr{color:#6b7a8f;font-size:12px;}
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+
+  .pb{padding:16px 18px 4px;}
+  .pblk{border:1px solid #e5ecf5;border-radius:6px;background:#fff;margin-bottom:16px;overflow:hidden;}
+  .pblk-head{display:flex;align-items:center;gap:9px;padding:11px 14px;background:linear-gradient(90deg,#f4f8fe,#fbfdff);border-bottom:1px solid #edf2f9;}
+  .pblk-dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px;}
+  .pblk-name{font-size:14px;font-weight:700;color:#12233a;}
+  .pblk-code{font-family:var(--mono);font-size:11.5px;color:#5c7691;background:#e9f0fa;padding:1px 6px;border-radius:2px;}
+  .pblk-meta{font-size:12px;color:#7b8b9e;}
+  .pblk-right{margin-left:auto;display:flex;align-items:center;gap:12px;}
+  .pblk-num{font-size:12px;color:#8795a8;}
+  .tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;align-items:start;}
+  .tcard{border:1px solid #e7edf6;border-left:3px solid #94a7bf;border-radius:4px;background:#fff;padding:11px 13px 11px;}
+  .tcard-top{display:flex;align-items:flex-start;gap:8px;}
+  .tcard-name{font-size:14px;font-weight:600;color:#1b2c43;line-height:1.4;}
+  .tcard-top .ops{margin-left:auto;flex:0 0 auto;}
+  .tmeta{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:10px;}
+  .mi{min-width:0;}
+  .mk{display:block;font-size:11px;color:#95a3b5;margin-bottom:1px;}
+  .mv{font-size:12.5px;color:#3c4c60;line-height:1.5;word-break:break-all;}
+  .tnip{margin-top:10px;padding-top:8px;border-top:1px dashed #e8eef6;font-size:11.5px;color:#8a6d3b;line-height:1.6;}
+  .tadd{display:flex;align-items:center;justify-content:center;gap:6px;border:1px dashed #cfdcec;border-radius:4px;color:#5f7a95;font-size:12.5px;cursor:pointer;min-height:86px;}
+  .tadd:hover{border-color:var(--primary);color:var(--primary);background:#f7fbff;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '日计划' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var dateStr = qs.get('d') || D.fmtDate(D.dayOf(0));
+  var mode = qs.get('mode') === 'edit' ? 'edit' : 'view';
+  var dObj = new Date(dateStr.replace(/-/g, '/'));
+  var plan = D.dayPlanOf(dateStr);
+  if (mode === 'edit' && plan.status === 'published') plan.status = 'draft';
+
+  function stText(s) { return s === 'published' ? '已发布' : s === 'draft' ? '草稿' : '未排'; }
+  function stCls(s) { return s === 'published' ? 'tag-green' : s === 'draft' ? 'tag-orange' : 'tag-plain'; }
+  function riskColor(r) {
+    return { 'I': '#9aa9bc', 'II': '#3d86d8', 'III': '#e2a24a', 'IV': '#e05b5b', 'V': '#a82b2b' }[r] || '#9aa9bc';
+  }
+
+  function render() {
+    var c = D.dayCounts(plan);
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回日计划</span>' +
+        '<span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">' + D.fmtMD(dObj) + ' ' + D.WD[dObj.getDay()] + ' · 日计划' +
+          '<span class="tag ' + stCls(plan.status) + '">' + stText(plan.status) + '</span>' +
+          (plan.fromWeek ? '<span class="tag tag-orange">由周计划带出</span>' : '') + '</div>' +
+          '<div class="dt-sub">' + (plan.weekNo ? '第 ' + plan.weekNo + ' 周 · ' : '') + D.DEPT + ' · 填报人 ' + D.ME + ' · 计划日期 ' + dateStr + '</div></div>' +
+        (plan.status === 'published'
+          ? '<button class="btn" id="editBtn">修改</button><button class="btn btn-primary" disabled>已发布</button>'
+          : '<button class="btn" id="fromWeek">从周计划带出</button><button class="btn btn-primary" id="pubBtn">发布日计划</button>') +
+      '</div>';
+
+    h += '<div class="stat-row" style="border-bottom:none">' +
+      '<div class="stat"><div class="sk">涉及项目</div><div class="sv blue">' + c.proj + '</div></div>' +
+      '<div class="stat"><div class="sk">作业内容</div><div class="sv">' + c.work + '</div></div>' +
+      '<div class="stat"><div class="sk">上场人员</div><div class="sv">' + c.people + '</div></div>' +
+      '<div class="stat"><div class="sk">机械台数</div><div class="sv">' + c.mach + '</div></div>' +
+      '</div>';
+
+    if (!plan.tasks.length) {
+      h += '<div class="empty" style="padding:52px 0"><p>当天还没有日计划安排</p>' +
+        '<p class="hint-text" style="margin-top:6px">可从周计划带出本周粗排，或手动添加作业任务</p>' +
+        '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center">' +
+        '<button class="btn btn-primary" id="fromWeek2">从周计划带出</button>' +
+        '<button class="btn" id="addTask2">手动添加任务</button></div></div>';
+    } else {
+      var groups = {};
+      plan.tasks.forEach(function (x, i) { (groups[x.proj] = groups[x.proj] || []).push({ x: x, i: i }); });
+      h += '<div class="pb">';
+      Object.keys(groups).forEach(function (pn) {
+        var p = D.projByName(pn) || {};
+        var arr = groups[pn];
+        var head = 0;
+        arr.forEach(function (g) { head += (g.x.workers || []).length + (g.x.helpers || []).length; });
+        h += '<div class="pblk">' +
+          '<div class="pblk-head">' +
+            '<span class="pblk-dot" style="background:' + (p.color || '#1a70d6') + '"></span>' +
+            '<span class="pblk-name">' + pn + '</span>' +
+            '<span class="pblk-code">' + (p.code || '—') + '</span>' +
+            '<span class="pblk-meta">项目经理 ' + (p.manager || '—') + ' · ' + (p.dept || '—') + '</span>' +
+            '<span class="pblk-right"><span class="pblk-num">' + arr.length + ' 项任务 · ' + head + ' 人</span>' +
+              '<button class="btn" data-addproj="' + D.esc(pn) + '">+ 作业任务</button></span>' +
+          '</div><div class="tgrid">';
+        arr.forEach(function (g) {
+          var x = g.x;
+          h += '<div class="tcard" style="border-left-color:' + riskColor(x.risk) + '">' +
+            '<div class="tcard-top">' +
+              '<div class="tcard-name">' + x.task + '</div>' +
+              '<div class="ops"><span class="plink" data-et="' + g.i + '">编辑</span>' +
+                '<span class="plink" data-dt="' + g.i + '" style="color:#d9534f">删除</span></div>' +
+            '</div>' +
+            '<div class="tmeta">' +
+              '<div class="mi"><span class="mk">作业地点</span><span class="mv">' + (x.loc || '<span class="muted">未填写</span>') + '</span></div>' +
+              '<div class="mi"><span class="mk">风险等级</span><span class="mv">' + D.riskTag(x.risk) + '</span></div>' +
+              '<div class="mi"><span class="mk">负责人 / 队长</span><span class="mv">' + (x.leader || '—') + ' / ' + (x.captain || '—') + '</span></div>' +
+              '<div class="mi"><span class="mk">技工 · 副工</span><span class="mv"><span class="plink" data-team="' + g.i + '">' + (x.workers || []).length + ' / ' + (x.helpers || []).length + ' 人 · 查看名单</span></span></div>' +
+              '<div class="mi"><span class="mk">机械</span><span class="mv">' + (x.machine && x.machine !== '无' ? x.machine : '无') + '</span></div>' +
+            '</div>' +
+            (x.req ? '<div class="tnip">注意：' + x.req + '</div>' : '') +
+            '</div>';
+        });
+        h += '<div class="tadd" data-addproj2="' + D.esc(pn) + '">+ 给该项目添加作业任务</div>';
+        h += '</div></div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '日计划.html'; };
+    var fe = document.getElementById('fromWeek') || document.getElementById('fromWeek2');
+    if (fe) fe.onclick = function () {
+      var idx = (dObj.getDay() + 6) % 7;
+      var r = D.weekRough()[idx];
+      if (!r) return CJ.toast('周计划中没有该日的安排');
+      plan.tasks = r.map(function (t) {
+        return { proj: t.proj, task: t.task, risk: t.risk, req: t.req || '', loc: '由周计划带出，未填写作业地点', leader: t.leader, captain: '', workers: [], helpers: [], machine: t.machine || '无' };
+      });
+      plan.status = 'draft'; plan.fromWeek = true; render(); CJ.toast('已从周计划带出 ' + r.length + ' 项任务');
+    };
+    var at = document.getElementById('addTask2');
+    if (at) at.onclick = function () { openTask(-1, D.PROJECTS[0].name); };
+    document.querySelectorAll('[data-addproj]').forEach(function (b) { b.onclick = function () { openTask(-1, b.dataset.addproj); }; });
+    document.querySelectorAll('[data-addproj2]').forEach(function (b) { b.onclick = function () { openTask(-1, b.dataset.addproj2); }; });
+    document.querySelectorAll('[data-et]').forEach(function (b) { b.onclick = function () { openTask(+b.dataset.et); }; });
+    document.querySelectorAll('[data-dt]').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.dt;
+        CJ.confirm('确定删除这条作业任务？', function () { plan.tasks.splice(i, 1); render(); CJ.toast('已删除'); });
+      };
+    });
+    document.querySelectorAll('[data-team]').forEach(function (b) { b.onclick = function () { showTeam(+b.dataset.team); }; });
+    var eb = document.getElementById('editBtn');
+    if (eb) eb.onclick = function () { location.href = '日计划详情.html?d=' + dateStr + '&mode=edit'; };
+    var pb = document.getElementById('pubBtn');
+    if (pb) pb.onclick = function () {
+      if (plan.tasks.some(function (t) { return !t.loc; })) return CJ.toast('有任务未填写作业地点，请补充后再发布');
+      CJ.confirm('发布后现场人员可在手机端查看当日安排，确认发布？', function () {
+        plan.status = 'published'; render(); CJ.toast('日计划已发布');
+      }, '发布');
+    };
+  }
+
+  function openTask(i, projInit) {
+    var x = i < 0
+      ? { proj: projInit || '', task: '', risk: 'I', req: '', loc: '', leader: '', captain: '', workers: [], helpers: [], machine: '无' }
+      : plan.tasks[i];
+    var projOpts = D.PROJECTS.map(function (p) {
+      return '<option value="' + p.name + '"' + (p.name === x.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>';
+    }).join('');
+
+    CJ.openModal({
+      title: (i < 0 ? '添加作业任务' : '编辑作业任务') + ' · ' + D.fmtMD(dObj),
+      width: 'min(900px,94vw)',
+      html: '<div class="form-grid">' +
+        '<div class="field span2"><label>所属项目 <i>*</i></label><select id="dProj"><option value="">请选择项目</option>' + projOpts + '</select></div>' +
+        '<div class="field"><label>风险等级</label><div class="risk-pick" id="dRisk" style="display:flex;gap:8px">' +
+          ['I', 'II', 'III', 'IV', 'V'].map(function (r) { return '<span data-r="' + r + '">' + r + '</span>'; }).join('') +
+        '</div></div>' +
+        '<div class="field span2"><label>作业内容 <i>*</i></label><input id="dTask" value="' + D.esc(x.task) + '" placeholder="如：立杆 / 顶管 / 基础开挖"></div>' +
+        '<div class="field"><label>作业地点</label><input id="dLoc" value="' + D.esc(x.loc) + '" placeholder="如：苏仙区园垄线K2+300"></div>' +
+        '<div class="field span2"><label>注意事项</label><input id="dReq" value="' + D.esc(x.req) + '" placeholder="安全、质量要求"></div>' +
+        '<div class="field"><label>机械</label><div class="pickone" id="dMach">' + (x.machine || '无') + '</div></div>' +
+        '<div class="field"><label>负责人</label><div class="pickone" id="dLeader">' + (x.leader || '<span class="muted">点击选择</span>') + '</div></div>' +
+        '<div class="field"><label>队长</label><div class="pickone" id="dCaptain">' + (x.captain || '<span class="muted">点击选择</span>') + '</div></div>' +
+        '<div class="field"><label>技工（<span id="dWn">' + (x.workers || []).length + '</span> 人）</label><div class="pickone" id="dWorkers">' + ((x.workers || []).join('、') || '<span class="muted">点击选择</span>') + '</div></div>' +
+        '<div class="field"><label>副工（<span id="dHn">' + (x.helpers || []).length + '</span> 人）</label><div class="pickone" id="dHelpers">' + ((x.helpers || []).join('、') || '<span class="muted">点击选择</span>') + '</div></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="dSave">保存</button>',
+      onMount: function (root, close) {
+        var risk = { v: x.risk };
+        root.querySelectorAll('#dRisk span').forEach(function (s) {
+          if (s.dataset.r === x.risk) s.classList.add('on');
+          s.onclick = function () {
+            root.querySelectorAll('#dRisk span').forEach(function (y) { y.classList.remove('on'); });
+            s.classList.add('on'); risk.v = s.dataset.r;
+          };
+        });
+        root.querySelector('#dMach').onclick = function () {
+          D.pickMulti(D.MACHINES.map(function (m) { return { t: m.name, v: m.name + '1' + m.unit }; }),
+            x.machine && x.machine !== '无' ? x.machine.split('、') : [], function (sel) {
+              x.machine = sel.length ? sel.join('、') : '无';
+              root.querySelector('#dMach').innerHTML = x.machine;
+            }, '选择机械');
+        };
+        root.querySelector('#dLeader').onclick = function () {
+          D.pickWorker(function (n) { x.leader = n; root.querySelector('#dLeader').textContent = n; }, '选择负责人');
+        };
+        root.querySelector('#dCaptain').onclick = function () {
+          D.pickWorker(function (n) { x.captain = n; root.querySelector('#dCaptain').textContent = n; }, '选择队长');
+        };
+        root.querySelector('#dWorkers').onclick = function () {
+          D.pickMulti(D.WORKERS.filter(function (w) { return w.role !== '副工'; }).map(function (w) { return { t: w.name, v: w.name }; }),
+            x.workers || [], function (sel) {
+              x.workers = sel;
+              root.querySelector('#dWorkers').innerHTML = sel.join('、') || '<span class="muted">点击选择</span>';
+              root.querySelector('#dWn').textContent = sel.length;
+            }, '选择技工');
+        };
+        root.querySelector('#dHelpers').onclick = function () {
+          D.pickMulti(D.WORKERS.map(function (w) { return { t: w.name, v: w.name }; }), x.helpers || [], function (sel) {
+            x.helpers = sel;
+            root.querySelector('#dHelpers').innerHTML = sel.join('、') || '<span class="muted">点击选择</span>';
+            root.querySelector('#dHn').textContent = sel.length;
+          }, '选择副工');
+        };
+        root.querySelector('#dSave').onclick = function () {
+          var proj = root.querySelector('#dProj').value;
+          var task = root.querySelector('#dTask').value.trim();
+          if (!proj) return CJ.toast('请先选择项目');
+          if (!task) return CJ.toast('请填写作业内容');
+          var obj = {
+            proj: proj, task: task, risk: risk.v,
+            req: root.querySelector('#dReq').value.trim(),
+            loc: root.querySelector('#dLoc').value.trim(),
+            leader: x.leader || '', captain: x.captain || '',
+            workers: x.workers || [], helpers: x.helpers || [], machine: x.machine || '无'
+          };
+          if (i < 0) plan.tasks.push(obj); else plan.tasks[i] = obj;
+          if (plan.status === 'published') plan.status = 'draft';
+          close(); render(); CJ.toast('已保存');
+        };
+      }
+    });
+  }
+
+  function showTeam(i) {
+    var x = plan.tasks[i];
+    var row = function (k, v) { return '<div style="display:flex;gap:10px;padding:6px 0"><span style="flex:0 0 76px;color:#8795a8;font-size:12.5px">' + k + '</span><span style="font-size:12.5px">' + (v || '—') + '</span></div>'; };
+    CJ.openDrawer({
+      title: '人员名单 · ' + x.task, width: 'min(520px,94vw)',
+      html: '<div style="padding:16px 18px">' +
+        row('项目', x.proj) + row('作业内容', x.task) + row('风险等级', '风险 ' + x.risk) +
+        row('作业地点', x.loc) + row('注意事项', x.req) +
+        '<div style="margin:8px 0;border-top:1px solid var(--line)"></div>' +
+        row('负责人', x.leader) + row('队长', x.captain) + row('机械', x.machine) +
+        row('技工（' + (x.workers || []).length + '人）', (x.workers || []).join('、')) +
+        row('副工（' + (x.helpers || []).length + '人）', (x.helpers || []).join('、')) +
+        '<div class="hint-text" style="margin-top:14px">人员到场后由负责人在手机端确认，考勤与保险状态以人员档案为准。</div></div>',
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

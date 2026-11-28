@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目实施准备</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../框架/框架.css">
+<style>
+  .proj-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .proj-bar label{color:var(--muted);font-size:12.5px;}
+  .proj-bar select{height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;min-width:340px;color:var(--text);}
+  .proj-bar .meta{color:var(--muted);font-size:12.5px;}
+  .legend{display:flex;gap:16px;color:var(--muted);font-size:12px;padding:0 16px 10px;}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle;}
+</style>
+</head>
+<body>
+<script src="../框架/菜单.js"></script>
+<script src="../框架/框架.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', page: '项目实施准备' });
+
+  var PROJECTS = [
+    { no:'XM20261112000002', name:'桂阳本力电子有限公司 能源管理协议补充协议（一期储能）' },
+    { no:'XM20261008000010', name:'嘉禾县裕丰铸业有限公司光储项目施工合同' },
+    { no:'XM20261011000003', name:'郴州北湖机场分布式光伏发电项目' }
+  ];
+
+  /* 工期计划 */
+  var PLAN = [
+    { step:'施工准备与进场', owner:'刘奕彤', team:'综合班', people:6, start:'2026-11-20', end:'2026-11-22', days:3, status:'已完成', pct:[0,18] },
+    { step:'屋面支架安装', owner:'邓邝新', team:'安装一班', people:8, start:'2026-11-23', end:'2026-11-29', days:7, status:'进行中', pct:[16,55] },
+    { step:'组件安装与布线', owner:'邓邝新', team:'安装一班', people:10, start:'2026-11-30', end:'2026-12-08', days:9, status:'未开始', pct:[54,82] },
+    { step:'逆变器与并网柜安装', owner:'邝嘉勉', team:'电气班', people:5, start:'2026-12-09', end:'2026-12-13', days:5, status:'未开始', pct:[81,92] },
+    { step:'调试并网与验收', owner:'刘奕彤', team:'调试组', people:4, start:'2026-12-14', end:'2026-12-18', days:5, status:'未开始', pct:[91,100] }
+  ];
+
+  /* 保险申请 */
+  var INSURANCE = [
+    { no:'BX20261118000001', proj:'桂阳本力电子有限公司 能源管理协议补充协议（一期储能）', kind:'建筑工程团体意外险', people:18, fee:3240, status:'待审批', applicant:'刘奕彤', date:'2026-11-18' },
+    { no:'BX20261112000002', proj:'嘉禾县裕丰铸业有限公司光储项目施工合同', kind:'建筑工程团体意外险', people:24, fee:4320, status:'已通过', applicant:'邓邝新', date:'2026-11-12' },
+    { no:'BX20261105000001', proj:'郴州北湖机场分布式光伏发电项目', kind:'高处作业意外险', people:9, fee:2700, status:'已通过', applicant:'邝嘉勉', date:'2026-11-05' },
+    { no:'BX20261028000003', proj:'嘉禾县裕丰铸业有限公司光储项目施工合同', kind:'第三者责任险', people:1, fee:1800, status:'已退回', applicant:'曹张平', date:'2026-10-28' }
+  ];
+
+  var state = { tab: '工期计划及人员安排', page: 1, pageSize: 10, keyword: '', status: '' };
+
+  content.innerHTML =
+    '<div class="card flush">' +
+      '<div class="proj-bar">' +
+        '<label>当前项目</label>' +
+        '<select id="projSel">' + PROJECTS.map(function (p) { return '<option>' + p.name + '（' + p.no + '）</option>'; }).join('') + '</select>' +
+        '<span class="meta" id="projMeta">项目阶段：项目实施准备　项目经理：刘奕彤　合同金额：¥ 1,860,000.00</span>' +
+      '</div>' +
+      '<div class="subtabs" id="subtabs">' +
+        '<span class="subtab active" data-tab="工期计划及人员安排">工期计划及人员安排</span>' +
+        '<span class="subtab" data-tab="保险购买申请">保险购买申请</span>' +
+      '</div>' +
+      '<div id="pane"></div>' +
+    '</div>';
+
+  function render() {
+    var pane = document.getElementById('pane');
+    document.querySelectorAll('.subtab').forEach(function (t) {
+      t.classList.toggle('active', t.dataset.tab === state.tab);
+    });
+    pane.innerHTML = state.tab === '工期计划及人员安排' ? planHtml() : insuranceHtml();
+    bind();
+  }
+
+  /* ---------------- 工期计划 ---------------- */
+  function planHtml() {
+    return '<div class="stat-row">' +
+      '<div class="stat"><div class="sk">计划总工期</div><div class="sv blue">29 <small style="font-size:12px;font-weight:400">天</small></div></div>' +
+      '<div class="stat"><div class="sk">已排人员</div><div class="sv">33 <small style="font-size:12px;font-weight:400">人</small></div></div>' +
+      '<div class="stat"><div class="sk">今日出勤</div><div class="sv green">14 <small style="font-size:12px;font-weight:400">人</small></div></div>' +
+      '<div class="stat"><div class="sk">计划完成度</div><div class="sv orange">18<small style="font-size:12px;font-weight:400">%</small></div></div>' +
+      '</div>' +
+      '<div class="toolbar"><button class="btn btn-primary" id="addPlan">新增工期计划</button>' +
+      '<button class="btn" id="importPeople">导入人员</button><button class="btn" id="exportPlan">导出</button>' +
+      '<span class="spacer"></span><span class="hint-text">按工序排定工期，人员从劳务人员库中选择</span></div>' +
+      '<div class="gantt" style="border-bottom:1px solid var(--line)">' +
+        PLAN.map(function (p) {
+          return '<div class="gantt-row"><span class="gname">' + p.step + '　<span class="hint-text">' + p.start.slice(5) + ' 至 ' + p.end.slice(5) + '</span></span>' +
+            '<div class="gantt-track"><div class="gantt-bar" style="left:' + p.pct[0] + '%;width:' + (p.pct[1] - p.pct[0]) + '%;background:' +
+            (p.status === '已完成' ? '#12a05c' : p.status === '进行中' ? '#1a70d6' : '#b9c6d8') + '">' + p.people + ' 人</div></div></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="legend"><span><i style="background:#12a05c"></i>已完成</span><span><i style="background:#1a70d6"></i>进行中</span><span><i style="background:#b9c6d8"></i>未开始</span></div>' +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:22%"><col style="width:10%"><col style="width:11%">' +
+      '<col style="width:7%"><col style="width:11%"><col style="width:11%"><col style="width:7%"><col style="width:10%"><col style="width:11%"></colgroup>' +
+      '<thead><tr><th>工序</th><th>负责人</th><th>班组</th><th class="center">人数</th><th class="center">计划开始</th>' +
+      '<th class="center">计划结束</th><th class="center">工期</th><th class="center">状态</th><th class="center">操作</th></tr></thead><tbody>' +
+      PLAN.map(function (p, i) {
+        var tag = p.status === '已完成' ? 'tag-green' : p.status === '进行中' ? 'tag-blue' : 'tag-gray';
+        return '<tr><td>' + p.step + '</td><td>' + p.owner + '</td><td>' + p.team + '</td><td class="center">' + p.people + '</td>' +
+          '<td class="center num">' + p.start + '</td><td class="center num">' + p.end + '</td><td class="center">' + p.days + ' 天</td>' +
+          '<td class="center"><span class="tag ' + tag + '">' + p.status + '</span></td>' +
+          '<td class="center"><span class="link" data-plan="' + i + '">查看</span> <span class="link" data-editplan="' + i + '">编辑</span></td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  /* ---------------- 保险申请 ---------------- */
+  function insuranceHtml() {
+    var rows = INSURANCE.filter(function (x) {
+      if (state.keyword && x.no.indexOf(state.keyword) === -1 && x.proj.indexOf(state.keyword) === -1) return false;
+      if (state.status && x.status !== state.status) return false;
+      return true;
+    });
+    var start = (state.page - 1) * state.pageSize;
+    var pageRows = rows.slice(start, start + state.pageSize);
+    var tagMap = { '待审批':'tag-gray', '已通过':'tag-green', '已退回':'tag-red' };
+    return '<div class="filter-bar">' +
+      '<div class="filter-item"><label>申请单号 / 项目</label><input id="insKw" placeholder="按申请单号或项目名称模糊搜索" style="min-width:280px" value="' + state.keyword + '"></div>' +
+      '<div class="filter-item"><label>单据状态</label><select id="insStatus"><option value="">请选择</option><option>待审批</option><option>已通过</option><option>已退回</option></select></div>' +
+      '<div class="filter-actions"><button class="btn btn-primary" id="insSearch">查询</button><button class="btn" id="insReset">重置</button></div>' +
+      '</div>' +
+      '<div class="toolbar"><button class="btn btn-primary" id="addIns">新增保险购买申请</button>' +
+      '<button class="btn" id="insExport">导出</button><span class="spacer"></span>' +
+      '<span class="hint-text">保费按险种与人数自动试算，提交后进入审批流程</span></div>' +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:15%"><col style="width:26%"><col style="width:16%">' +
+      '<col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:10%"></colgroup>' +
+      '<thead><tr><th>申请单号</th><th>项目名称</th><th>险种</th><th class="center">人数</th><th class="right">保费（元）</th>' +
+      '<th class="center">状态</th><th class="center">申请人</th><th class="center">操作</th></tr></thead><tbody>' +
+      (pageRows.length ? pageRows.map(function (x) {
+        return '<tr><td class="num">' + x.no + '</td><td class="cell-proj">' + x.proj + '</td><td>' + x.kind + '</td>' +
+          '<td class="center">' + x.people + '</td><td class="right num">' + CJ.money(x.fee) + '</td>' +
+          '<td class="center"><span class="tag ' + (tagMap[x.status] || 'tag-gray') + '">' + x.status + '</span></td>' +
+          '<td class="center">' + x.applicant + '</td>' +
+          '<td class="center"><span class="link" data-ins="' + INSURANCE.indexOf(x) + '">查看</span></td></tr>';
+      }).join('') : '<tr><td colspan="8" class="table-empty">暂无保险购买申请</td></tr>') +
+      '</tbody></table></div>' + CJ.pager(rows.length, state.page, state.pageSize);
+  }
+
+  /* ---------------- 交互绑定 ---------------- */
+  function bind() {
+    var addPlan = document.getElementById('addPlan');
+    if (addPlan) addPlan.addEventListener('click', openPlanForm);
+    var importP = document.getElementById('importPeople');
+    if (importP) importP.addEventListener('click', function () { CJ.toast('从劳务人员库导入（演示）'); });
+    var exp = document.getElementById('exportPlan');
+    if (exp) exp.addEventListener('click', function () { CJ.toast('已导出工期计划（演示）'); });
+    document.querySelectorAll('[data-plan]').forEach(function (a) {
+      a.addEventListener('click', function () { CJ.toast('工序详情在后续批次补充（演示）'); });
+    });
+    document.querySelectorAll('[data-editplan]').forEach(function (a) {
+      a.addEventListener('click', function () { openPlanForm(+a.dataset.editplan); });
+    });
+
+    var addIns = document.getElementById('addIns');
+    if (addIns) addIns.addEventListener('click', openInsForm);
+    var exp2 = document.getElementById('insExport');
+    if (exp2) exp2.addEventListener('click', function () { CJ.toast('已导出保险申请清单（演示）'); });
+    var kw = document.getElementById('insKw');
+    if (kw) {
+      kw.addEventListener('input', function (e) { state.keyword = e.target.value.trim(); state.page = 1; render(); });
+      document.getElementById('insStatus').value = state.status;
+    }
+    var st = document.getElementById('insStatus');
+    if (st) st.addEventListener('change', function (e) { state.status = e.target.value; state.page = 1; render(); });
+    var reset = document.getElementById('insReset');
+    if (reset) reset.addEventListener('click', function () {
+      state.keyword = ''; state.status = ''; state.page = 1; render();
+    });
+    var search = document.getElementById('insSearch');
+    if (search) search.addEventListener('click', function () {
+      var k = document.getElementById('insKw');
+      state.keyword = k.value.trim(); render();
+    });
+    document.querySelectorAll('[data-ins]').forEach(function (a) {
+      a.addEventListener('click', function () { openInsDetail(+a.dataset.ins); });
+    });
+    document.querySelectorAll('#pane .pager .pg').forEach(function (pg) {
+      pg.addEventListener('click', function () {
+        var t = pg.textContent;
+        var pages = Math.max(1, Math.ceil(INSURANCE.length / state.pageSize));
+        if (/^\d+$/.test(t)) { state.page = +t; render(); }
+        else if (t === '<' && state.page > 1) { state.page--; render(); }
+        else if (t === '>' && state.page < pages) { state.page++; render(); }
+      });
+    });
+  }
+
+  function openPlanForm(i) {
+    var p = (i !== undefined && i >= 0) ? PLAN[i] : {};
+    CJ.openModal({
+      title: p.step ? '编辑工期计划 · ' + p.step : '新增工期计划',
+      width: 'min(760px,94vw)',
+      html: '<div class="form-group"><h4>工序与工期</h4><div class="form-grid">' +
+        '<div class="field span2"><label>工序名称<span class="req">*</span></label><input id="pStep" value="' + (p.step || '') + '" placeholder="如：屋面支架安装"></div>' +
+        '<div class="field"><label>负责人</label><select id="pOwner"><option>刘奕彤</option><option>邓邝新</option><option>邝嘉勉</option></select></div>' +
+        '<div class="field"><label>班组</label><select id="pTeam"><option>综合班</option><option>安装一班</option><option>电气班</option><option>调试组</option></select></div>' +
+        '<div class="field"><label>计划人数</label><input id="pPeople" type="number" value="' + (p.people || 6) + '" min="1"></div>' +
+        '<div class="field"><label>计划开始</label><input id="pStart" type="date" value="' + (p.start || '2026-11-20') + '"></div>' +
+        '<div class="field"><label>计划结束</label><input id="pEnd" type="date" value="' + (p.end || '2026-11-22') + '"></div>' +
+        '<div class="field span3"><label>人员名单</label><textarea placeholder="从劳务人员库选择，或手动输入姓名（逗号分隔）"></textarea></div>' +
+        '</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="savePlan">保存</button>',
+      onMount: function (root, close) {
+        root.querySelector('#savePlan').addEventListener('click', function () {
+          var step = root.querySelector('#pStep').value.trim();
+          if (!step) { CJ.toast('请填写工序名称'); return; }
+          var s = root.querySelector('#pStart').value, e = root.querySelector('#pEnd').value;
+          var days = Math.max(1, Math.round((new Date(e) - new Date(s)) / 86400000) + 1);
+          var data = {
+            step: step, owner: root.querySelector('#pOwner').value, team: root.querySelector('#pTeam').value,
+            people: +root.querySelector('#pPeople').value || 1, start: s, end: e, days: days,
+            status: p.status || '未开始', pct: p.pct || [0, 20]
+          };
+          if (p.step) { Object.assign(p, data); CJ.toast('工期计划已更新'); }
+          else { PLAN.push(data); CJ.toast('已新增工期计划'); }
+          close(); render();
+        });
+      }
+    });
+  }
+
+  function openInsForm() {
+    CJ.openModal({
+      title: '新增保险购买申请',
+      width: 'min(760px,94vw)',
+      html: '<div class="form-group"><h4>申请信息</h4><div class="form-grid">' +
+        '<div class="field span2"><label>项目<span class="req">*</span></label><select id="iProj">' + PROJECTS.map(function (p) { return '<option>' + p.name + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>申请人</label><input value="刘奕彤" readonly></div>' +
+        '<div class="field"><label>险种<span class="req">*</span></label><select id="iKind"><option>建筑工程团体意外险</option><option>高处作业意外险</option><option>第三者责任险</option></select></div>' +
+        '<div class="field"><label>被保险人数<span class="req">*</span></label><input id="iPeople" type="number" value="18" min="1"></div>' +
+        '<div class="field"><label>人均保费（元）</label><input id="iUnit" type="number" value="180"></div>' +
+        '<div class="field span3"><label>人员名单</label><textarea placeholder="从劳务人员库勾选，或粘贴姓名，一行一人"></textarea></div>' +
+        '<div class="field span3"><label>备注</label><textarea placeholder="保险生效时间、雇主责任等特殊要求"></textarea></div>' +
+        '</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="saveIns">提交申请</button>',
+      onMount: function (root, close) {
+        root.querySelector('#saveIns').addEventListener('click', function () {
+          var people = +root.querySelector('#iPeople').value || 0;
+          var unit = +root.querySelector('#iUnit').value || 0;
+          INSURANCE.unshift({
+            no: 'BX2026111800' + String(INSURANCE.length + 1).padStart(4, '0'),
+            proj: root.querySelector('#iProj').value,
+            kind: root.querySelector('#iKind').value,
+            people: people, fee: people * unit, status: '待审批',
+            applicant: '刘奕彤', date: '2026-11-18'
+          });
+          state.tab = '保险购买申请'; state.page = 1;
+          close(); render(); CJ.toast('保险申请已提交审批');
+        });
+      }
+    });
+  }
+
+  function openInsDetail(i) {
+    var x = INSURANCE[i];
+    CJ.openDrawer({
+      title: '保险购买申请 · ' + x.no,
+      width: 'min(720px,92vw)',
+      html: '<div class="form-group"><h4>申请信息</h4><div class="kv-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+        kv('申请单号', x.no) + kv('申请人', x.applicant) +
+        kv('项目', x.proj, 'full') + kv('险种', x.kind) +
+        kv('被保险人数', x.people + ' 人') + kv('保费合计', '¥ ' + CJ.money(x.fee)) +
+        kv('申请日期', x.date) + kv('单据状态', '<span class="tag ' + (x.status === '已通过' ? 'tag-green' : x.status === '已退回' ? 'tag-red' : 'tag-gray') + '">' + x.status + '</span>') +
+        '</div></div>' +
+        '<div class="form-group" style="border-bottom:0"><h4>审批流程</h4>' +
+        '<div style="font-size:12.5px;line-height:2;color:#7b8798">' +
+        '· 2026-11-18　刘奕彤　提交申请<br>· 2026-11-18　张君彦　部门审核（已通过）<br>· 待流转　财务复核</div></div>',
+      footer: '<button class="btn" data-close="1">关闭</button><button class="btn btn-primary" id="printIns">打印保单信息</button>',
+      onMount: function (root, close) {
+        root.querySelector('#printIns').addEventListener('click', function () { close(); CJ.toast('已生成保单信息（演示）'); });
+      }
+    });
+  }
+
+  function kv(k, v, cls) {
+    return '<div class="kv ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+  }
+
+  /* 页签切换 */
+  document.getElementById('subtabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.subtab');
+    if (!t) return;
+    state.tab = t.dataset.tab; state.page = 1;
+    render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>

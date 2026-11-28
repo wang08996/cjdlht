@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 日完工详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .money-cell{font-family:var(--mono);font-size:12.5px;text-align:right;}
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .big-photo{width:150px;height:104px;border-radius:4px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#7c8fa6;font-size:12px;cursor:pointer;}
+  .big-photo:hover{border-color:#b9d2f0;}
+  .ph-row{display:flex;gap:10px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '日完工' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var dateStr = qs.get('d') || D.fmtDate(D.dayOf(0));
+  var proj = qs.get('p') || '';
+  var mode = qs.get('mode') === 'edit' ? 'edit' : 'view';
+  var curTab = 'point';
+  var dd = D.dayDoneOf(dateStr);
+  if (mode === 'edit') dd.submitted = false;
+
+  function sub(k) { return proj ? dd[k].filter(function (x) { return x.proj === proj; }) : dd[k]; }
+  function all(k) { return dd[k]; }
+
+  function sums() {
+    var pt = sub('point'), mc = sub('machine'), sb = sub('sub'), op = sub('output');
+    var people = {}, man = 0;
+    pt.forEach(function (p) { people[p.name] = 1; man += (+p.days || 0); });
+    return {
+      people: Object.keys(people).length, man: D.trimNum(man),
+      machFee: mc.reduce(function (a, m) { return a + m.hours * m.price; }, 0),
+      subFee: sb.reduce(function (a, s) { return a + (+s.amount || 0); }, 0),
+      outVal: op.reduce(function (a, o) { return a + o.qty * o.price; }, 0)
+    };
+  }
+
+  function render() {
+    var s = sums();
+    var dObj = new Date(dateStr.replace(/-/g, '/'));
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回日完工</span><span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">' + dateStr + ' ' + D.WD[dObj.getDay()] + ' · 日完工' +
+          '<span class="tag ' + (dd.submitted ? 'tag-green' : 'tag-orange') + '">' + (dd.submitted ? '已提交' : '草稿') + '</span></div>' +
+          '<div class="dt-sub">项目 ' + (proj || '全部项目') + ' · 填报人 ' + D.ME + ' · ' + D.DEPT + '</div></div>' +
+        (dd.submitted
+          ? '<button class="btn" id="editBtn">修改</button><button class="btn" id="withdraw">撤回提交</button>'
+          : '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submitAll">提交日完工</button>') +
+      '</div>' +
+      '<div class="stat-row" style="border-bottom:none">' +
+        '<div class="stat"><div class="sk">上场人数</div><div class="sv blue">' + s.people + '</div></div>' +
+        '<div class="stat"><div class="sk">人天合计</div><div class="sv">' + s.man + '</div></div>' +
+        '<div class="stat"><div class="sk">机械台班费</div><div class="sv orange">' + D.money(s.machFee) + '</div></div>' +
+        '<div class="stat"><div class="sk">完成产值</div><div class="sv green">' + D.money(s.outVal) + '</div></div>' +
+      '</div>';
+
+    /* 现场整体 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">现场整体</div><div style="display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap">' +
+      '<div style="flex:0 0 320px"><div class="ph-row" id="overallPhoto">' +
+        '<div class="big-photo" id="addOverallPhoto">' + (dd.photos ? '<span style="font-size:13px;color:#4d5c70">已拍 ' + dd.photos + ' 张</span><span style="font-size:11px">点击补充</span>' : '<span style="font-size:20px">+</span><span>拍一张现场整体</span>') + '</div>' +
+      '</div></div>' +
+      '<div style="flex:1;min-width:280px"><textarea id="overallNote" style="width:100%;min-height:84px;border:1px solid #dbe4ef;border-radius:4px;padding:8px 10px;font-size:12.5px;line-height:1.7;resize:vertical;font-family:inherit" placeholder="记录当日整体施工情况、天气影响、遗留问题">' + D.esc(dd.note) + '</textarea></div>' +
+      '</div></div>';
+
+    var tabs = [
+      ['point', '日点工（' + sub('point').length + '）'], ['machine', '机械工时（' + sub('machine').length + '）'],
+      ['sub', '外协工时（' + sub('sub').length + '）'], ['output', '完成产值（' + sub('output').length + '）'],
+      ['hidden', '隐蔽工程（' + sub('hidden').length + '）']
+    ];
+    h += '<div class="subtabs">' + tabs.map(function (t) {
+      return '<div class="subtab' + (curTab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</div>';
+    }).join('') + '</div><div id="pane">' + pane() + '</div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function pane() {
+    if (curTab === 'point') return panePoint();
+    if (curTab === 'machine') return paneMachine();
+    if (curTab === 'sub') return paneSub();
+    if (curTab === 'output') return paneOutput();
+    return paneHidden();
+  }
+
+  function bar(hint, extra, addLabel, addKind) {
+    return '<div class="toolbar" style="padding:10px 16px;border-bottom:1px solid #f0f3f8">' +
+      '<span class="hint-text">' + hint + '</span><span class="spacer"></span>' +
+      (extra || '') + (addKind ? '<button class="btn" data-add="' + addKind + '">' + addLabel + '</button>' : '') + '</div>';
+  }
+
+  function panePoint() {
+    var pt = sub('point');
+    var man = pt.reduce(function (a, p) { return a + (+p.days || 0); }, 0);
+    var ot = pt.reduce(function (a, p) { return a + (+p.ot || 0); }, 0);
+    return bar('按项目登记上场人员，天数支持 0.5 / 1 / 自定义；加班按小时记录，不折算人天。',
+      '<span class="hint-text" style="margin-right:12px">人天合计 <b style="color:#1b2c43">' + D.trimNum(man) + '</b> · 加班 ' + ot + ' 小时</span>', '+ 添加点工', 'point') +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:32%"><col style="width:12%"><col style="width:12%"><col style="width:10%"><col style="width:22%"><col style="width:14%"></colgroup>' +
+      '<thead><tr><th>项目</th><th class="center">姓名</th><th class="center">工日</th><th class="center">加班(小时)</th><th>备注</th><th class="center">操作</th></tr></thead><tbody>' +
+      (pt.length ? pt.map(function (p, i) {
+        return '<tr><td>' + p.proj + '</td><td class="center">' + p.name + '</td>' +
+          '<td class="center num">' + p.days + '</td><td class="center num">' + (p.ot || 0) + '</td>' +
+          '<td>' + (p.note || '<span class="muted">—</span>') + '</td>' +
+          '<td class="center"><div class="ops"><span class="plink" data-edit="point" data-i="' + i + '">编辑</span><span class="plink" data-del="point" data-i="' + i + '" style="color:#d9534f">删除</span></div></td></tr>';
+      }).join('') : '<tr><td colspan="6" class="table-empty">暂无点工记录</td></tr>') +
+      '</tbody></table></div>';
+  }
+
+  function paneMachine() {
+    var mc = sub('machine');
+    var fee = mc.reduce(function (a, m) { return a + m.hours * m.price; }, 0);
+    return bar('机械工时来自「机械申请」中已安排的机械，按实际进退场时间自动计算；也可补录临时机械。',
+      '<span class="hint-text" style="margin-right:12px">台班费合计 <b style="color:#1b2c43">' + D.money(fee) + '</b></span>', '+ 补录机械', 'machine') +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:9%"><col style="width:20%"><col style="width:10%"><col style="width:11%"><col style="width:6%"><col style="width:7%"><col style="width:10%"><col style="width:13%"><col style="width:14%"></colgroup>' +
+      '<thead><tr><th>机械</th><th>项目</th><th class="center">车牌 / 编号</th><th class="center">用机时段</th><th class="center">工时</th><th class="center">单价</th><th class="right">金额</th><th>来源</th><th class="center">操作</th></tr></thead><tbody>' +
+      (mc.length ? mc.map(function (m, i) {
+        return '<tr><td>' + m.machine + '</td><td>' + m.proj + '</td><td class="center num">' + m.plate + '</td>' +
+          '<td class="center num">' + m.start + '–' + m.end + '</td><td class="center num">' + m.hours + '</td>' +
+          '<td class="center num">' + m.price + '</td><td class="money-cell">' + D.money(m.hours * m.price) + '</td>' +
+          '<td><span class="tag tag-plain">' + m.from + '</span></td>' +
+          '<td class="center"><div class="ops"><span class="plink" data-edit="machine" data-i="' + i + '">编辑</span><span class="plink" data-del="machine" data-i="' + i + '" style="color:#d9534f">删除</span></div></td></tr>';
+      }).join('') : '<tr><td colspan="9" class="table-empty">暂无机械工时</td></tr>') +
+      '</tbody></table></div>';
+  }
+
+  function paneSub() {
+    var sb = sub('sub');
+    var fee = sb.reduce(function (a, s) { return a + (+s.amount || 0); }, 0);
+    return bar('外协单位按工作量结算，单位支持 米 / 方 / 项 / 人天 / 台班。',
+      '<span class="hint-text" style="margin-right:12px">外协费合计 <b style="color:#1b2c43">' + D.money(fee) + '</b></span>', '+ 外协工时', 'sub') +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:22%"><col style="width:22%"><col style="width:12%"><col style="width:8%"><col style="width:14%"><col style="width:16%"><col style="width:8%"></colgroup>' +
+      '<thead><tr><th>外协单位</th><th>项目</th><th class="center">工作量</th><th class="center">单位</th><th class="right">金额</th><th>备注</th><th class="center">操作</th></tr></thead><tbody>' +
+      (sb.length ? sb.map(function (s, i) {
+        return '<tr><td>' + s.unit + '</td><td>' + s.proj + '</td><td class="center num">' + s.qty + '</td>' +
+          '<td class="center">' + s.unitName + '</td><td class="money-cell">' + D.money(s.amount) + '</td>' +
+          '<td>' + (s.note || '<span class="muted">—</span>') + '</td>' +
+          '<td class="center"><div class="ops"><span class="plink" data-edit="sub" data-i="' + i + '">编辑</span><span class="plink" data-del="sub" data-i="' + i + '" style="color:#d9534f">删除</span></div></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="table-empty">暂无外协工时</td></tr>') +
+      '</tbody></table></div>';
+  }
+
+  function paneOutput() {
+    var op = sub('output');
+    var val = op.reduce(function (a, o) { return a + o.qty * o.price; }, 0);
+    return bar('从项目立项工程量清单选择条目，按当日完成数量 × 综合单价计入产值。',
+      '<span class="hint-text" style="margin-right:12px">产值合计 <b style="color:#1b2c43">' + D.money(val) + '</b></span>', '+ 登记产值', 'output') +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:28%"><col style="width:22%"><col style="width:8%"><col style="width:10%"><col style="width:12%"><col style="width:14%"><col style="width:8%"></colgroup>' +
+      '<thead><tr><th>项目</th><th>清单条目</th><th class="center">单位</th><th class="center">数量</th><th class="center">综合单价</th><th class="right">金额</th><th class="center">操作</th></tr></thead><tbody>' +
+      (op.length ? op.map(function (o, i) {
+        return '<tr><td>' + o.proj + '</td><td>' + o.item + '</td><td class="center">' + o.unit + '</td>' +
+          '<td class="center num">' + o.qty + '</td><td class="center num">' + D.money(o.price) + '</td>' +
+          '<td class="money-cell">' + D.money(o.qty * o.price) + '</td>' +
+          '<td class="center"><div class="ops"><span class="plink" data-edit="output" data-i="' + i + '">编辑</span><span class="plink" data-del="output" data-i="' + i + '" style="color:#d9534f">删除</span></div></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="table-empty">暂无产值登记</td></tr>') +
+      '</tbody></table></div>';
+  }
+
+  function paneHidden() {
+    var hd = sub('hidden');
+    return bar('日完工登记的隐蔽工程会自动进入「隐蔽工程」台账，照片为必填项。', '', '+ 登记隐蔽工程', 'hidden') +
+      (hd.length ? hd.map(function (x, i) {
+        return '<div style="display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid #f0f3f8">' +
+          '<div style="flex:1;min-width:0"><div class="strong" style="margin-bottom:4px">' + x.proj + '</div>' +
+          '<div style="font-size:12.5px;color:#4d5c70;line-height:1.7">' + x.note + '</div></div>' +
+          '<div style="flex:0 0 auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          '<span class="tag tag-plain">照片 ' + x.photos + ' 张</span>' +
+          '<span class="plink" data-edit="hidden" data-i="' + i + '">编辑</span>' +
+          '<span class="plink" data-del="hidden" data-i="' + i + '" style="color:#d9534f">删除</span></div></div>';
+      }).join('') : '<div class="empty" style="padding:44px 0"><p>当日没有隐蔽工程登记</p></div>');
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '日完工.html'; };
+    document.getElementById('addOverallPhoto').onclick = function () {
+      if (dd.photos >= 3) return CJ.toast('现场整体照片最多 3 张');
+      dd.photos++; render(); D.saveDayDone(); CJ.toast('已拍照（演示：模拟调用摄像头）');
+    };
+    var note = document.getElementById('overallNote');
+    if (note) note.onchange = function () { dd.note = this.value; D.saveDayDone(); CJ.toast('备注已暂存'); };
+    var sd = document.getElementById('saveDraft');
+    if (sd) sd.onclick = function () { D.saveDayDone(); CJ.toast('日完工草稿已保存，考勤表可带出最新点工'); };
+    var eb = document.getElementById('editBtn');
+    if (eb) eb.onclick = function () { location.href = '日完工详情.html?d=' + dateStr + '&p=' + encodeURIComponent(proj) + '&mode=edit'; };
+    var wd = document.getElementById('withdraw');
+    if (wd) wd.onclick = function () { CJ.confirm('撤回后当日数据可继续修改，确认撤回？', function () { dd.submitted = false; D.saveDayDone(); render(); CJ.toast('已撤回'); }, '撤回'); };
+    var sa = document.getElementById('submitAll');
+    if (sa) sa.onclick = function () {
+      if (!all('point').length) return CJ.toast('请先登记日点工');
+      if (!dd.photos) return CJ.toast('请先拍摄现场整体照片');
+      CJ.confirm('提交后进入项目部审核，确认提交？', function () { dd.submitted = true; D.saveDayDone(); render(); CJ.toast('日完工已提交'); }, '提交');
+    };
+    document.querySelectorAll('.subtab').forEach(function (t) { t.onclick = function () { curTab = t.dataset.tab; render(); }; });
+    document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { openEditor(b.dataset.add, -1); }; });
+    document.querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { openEditor(b.dataset.edit, +b.dataset.i); }; });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.del, i = +b.dataset.i;
+        CJ.confirm('确定删除这条记录？', function () {
+          var arr = proj ? dd[k].filter(function (x) { return x.proj === proj; }) : dd[k];
+          var target = arr[i];
+          var idx = dd[k].indexOf(target);
+          if (idx >= 0) dd[k].splice(idx, 1);
+          D.saveDayDone();
+          render(); CJ.toast('已删除');
+        });
+      };
+    });
+  }
+
+  function fld(label, inner, span) { return '<div class="field' + (span ? ' ' + span : '') + '"><label>' + label + '</label>' + inner + '</div>'; }
+  function inp(id, val, ph) { return '<input id="' + id + '" value="' + D.esc(val == null ? '' : val) + '" placeholder="' + (ph || '') + '">'; }
+  function sel(id, opts, val) {
+    return '<select id="' + id + '">' + opts.map(function (o) {
+      var v = typeof o === 'string' ? o : o.v, t = typeof o === 'string' ? o : o.t;
+      return '<option value="' + D.esc(v) + '"' + (v === val ? ' selected' : '') + '>' + t + '</option>';
+    }).join('') + '</select>';
+  }
+
+  function openEditor(kind, i) {
+    var list = proj ? dd[kind].filter(function (x) { return x.proj === proj; }) : dd[kind];
+    var x = i < 0 ? { proj: proj } : list[i];
+    var projOpts = D.PROJECTS.map(function (p) { return { v: p.name, t: p.name }; });
+    var mOpts = D.MACHINES.map(function (m) { return { v: m.name, t: m.name + '（' + m.unit + '）' }; });
+    var title = { point: '日点工', machine: '机械工时', sub: '外协工时', output: '完成产值', hidden: '隐蔽工程' }[kind];
+    var body = '';
+
+    if (kind === 'point') {
+      body = '<div class="form-grid">' +
+        fld('项目', sel('k1', projOpts, x.proj), 'span2') +
+        fld('姓名', '<div class="pickone" id="k2">' + (x.name || '<span class="muted">点击选择人员</span>') + '</div>') +
+        fld('工日', inp('k3', x.days == null ? 1 : x.days, '0.5 / 1 / 自定义'), 'span2') +
+        fld('加班（小时）', inp('k4', x.ot || 0)) +
+        fld('备注', inp('k5', x.note, '如：带队放线 / 夜间看护'), 'span3') + '</div>';
+    } else if (kind === 'machine') {
+      body = '<div class="form-grid">' +
+        fld('机械类型', sel('k1', mOpts, x.machine), 'span2') +
+        fld('车牌 / 编号', inp('k2', x.plate)) +
+        fld('项目', sel('k3', projOpts, x.proj), 'span2') +
+        fld('单价（元/台班）', inp('k4', x.price || 1800)) +
+        fld('进场时间', inp('k5', x.start || '08:00')) +
+        fld('退场时间', inp('k6', x.end || '17:00')) +
+        fld('实际工时（小时）', inp('k7', x.hours || 8)) +
+        fld('来源', inp('k8', x.from || '临时补录'), 'span2') + '</div>';
+    } else if (kind === 'sub') {
+      body = '<div class="form-grid">' +
+        fld('外协单位', inp('k1', x.unit, '如：郴州宏基建工队'), 'span2') +
+        fld('项目', sel('k3', projOpts, x.proj), 'span2') +
+        fld('工作量', inp('k2', x.qty, '如：26'), '') +
+        fld('单位', inp('k4', x.unitName || '方'), '') +
+        fld('金额（元）', inp('k6', x.amount, '如：2340'), 'span2') +
+        fld('备注', inp('k5', x.note, '如：基础开挖土方外运'), 'span3') + '</div>';
+    } else if (kind === 'output') {
+      body = '<div class="form-grid">' +
+        fld('项目', sel('k1', projOpts, x.proj), 'span2') +
+        fld('清单条目', inp('k2', x.item, '如：砖砌检查井'), 'span2') +
+        fld('单位', inp('k3', x.unit || '座'), '') +
+        fld('完成数量', inp('k4', x.qty), '') +
+        fld('综合单价（元）', inp('k5', x.price), '') + '</div>';
+    } else {
+      body = '<div class="form-grid">' +
+        fld('项目', sel('k1', projOpts, x.proj), 'span2') +
+        fld('隐蔽照片数量', inp('k2', x.photos || 1, '1-6'), '') +
+        fld('隐蔽部位 / 做法 / 验收结论', '<textarea id="k3" style="min-height:78px;border:1px solid #dbe4ef;border-radius:4px;padding:8px;font-size:12.5px;font-family:inherit;width:100%">' + D.esc(x.note || '') + '</textarea>', 'span3') + '</div>';
+    }
+
+    CJ.openModal({
+      title: (i < 0 ? '添加' : '编辑') + ' · ' + title, width: 'min(760px,94vw)',
+      html: body,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="ok">保存</button>',
+      onMount: function (root, close) {
+        if (kind === 'point') {
+          root.querySelector('#k2').onclick = function () {
+            D.pickWorker(function (n) { x.name = n; root.querySelector('#k2').textContent = n; }, '选择人员');
+          };
+        }
+        root.querySelector('#ok').onclick = function () {
+          var v = function (id) { var el = root.querySelector('#' + id); return el ? el.value.trim() : ''; };
+          var obj = { proj: v('k1') || x.proj };
+          if (!obj.proj) return CJ.toast('请选择项目');
+          if (kind === 'point') {
+            if (!x.name) return CJ.toast('请选择人员');
+            obj.name = x.name; obj.days = parseFloat(v('k3')) || 1; obj.ot = parseFloat(v('k4')) || 0; obj.note = v('k5');
+            obj.by = D.ME; obj.at = D.fmtStamp(new Date());
+          } else if (kind === 'machine') {
+            obj.machine = v('k1'); obj.plate = v('k2'); obj.price = parseFloat(v('k4')) || 0;
+            obj.start = v('k5'); obj.end = v('k6'); obj.hours = parseFloat(v('k7')) || 8; obj.from = v('k8') || '临时补录';
+          } else if (kind === 'sub') {
+            obj.unit = v('k1'); obj.qty = parseFloat(v('k2')) || 0; obj.unitName = v('k4'); obj.amount = parseFloat(v('k6')) || 0; obj.note = v('k5');
+          } else if (kind === 'output') {
+            obj.item = v('k2'); obj.unit = v('k3'); obj.qty = parseFloat(v('k4')) || 0; obj.price = parseFloat(v('k5')) || 0;
+            if (!obj.item) return CJ.toast('请填写清单条目');
+          } else {
+            obj.photos = parseInt(v('k2'), 10) || 1; obj.note = v('k3');
+            if (!obj.note) return CJ.toast('请填写隐蔽部位与验收结论');
+          }
+          if (i < 0) dd[kind].push(obj); else {
+            var target = list[i], idx = dd[kind].indexOf(target);
+            if (idx >= 0) dd[kind][idx] = obj; else dd[kind].push(obj);
+          }
+          if (dd.submitted) dd.submitted = false;
+          D.saveDayDone();
+          close(); render(); CJ.toast('已保存，项目考勤表可带出该点工');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 岗位必备证件</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;padding-top:6px;}
+  .split{display:flex;align-items:stretch;min-height:560px;}
+  .post-col{width:250px;flex:0 0 250px;border-right:1px solid var(--line);padding:8px 0;max-height:720px;overflow:auto;}
+  .post-row{display:flex;align-items:center;gap:8px;padding:9px 16px;cursor:pointer;font-size:13px;color:#33455c;}
+  .post-row:hover{background:#f7faff;}
+  .post-row.on{background:#eaf3fe;color:var(--primary);font-weight:600;box-shadow:inset 2px 0 0 var(--primary);}
+  .post-row .cnt{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:#8795a8;}
+  .cfg{flex:1;min-width:0;}
+  .cfg-head{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line);background:#fbfdff;flex-wrap:wrap;}
+  .cfg-head h3{margin:0;font-size:15px;font-weight:700;color:#12233a;}
+  .cfg-head .meta{color:#8795a8;font-size:12px;}
+  .cfg-head .acts{margin-left:auto;display:flex;gap:8px;}
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);}
+  .sum .s{padding:11px 18px;border-right:1px solid #f0f3f8;}
+  .sum .s:last-child{border-right:none;}
+  .sum .k{font-size:12px;color:#8795a8;}
+  .sum .v{font-size:17px;font-weight:600;font-family:var(--mono);line-height:1.5;}
+  .sum .v.green{color:var(--success);}
+  .sum .v.red{color:var(--danger);}
+  .sum .v.blue{color:var(--primary);}
+  .table td{font-size:12.5px;}
+  .req-tip{padding:10px 18px;background:#fffbf2;border-bottom:1px solid #f6e7c8;font-size:12px;color:#8a6428;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="证件数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '证件资质' });
+  var cur = '项目经理';
+
+  function reqOf(post) { return ZZ.POST_REQ.filter(function (r) { return r.post === post; }); }
+  function staffOf(post) { return ZZ.EMPLOYEES.filter(function (e) { return e.post === post && e.state === '在职'; }); }
+
+  function certsOf(name, typeCode) {
+    return ZZ.CERTS.filter(function (c) {
+      return c.name === name && c.type === typeCode && ZZ.isActive(c) && (ZZ.daysLeft(c) === null || ZZ.daysLeft(c) >= 0);
+    });
+  }
+
+  function qualified(emp, req) {
+    return certsOf(emp.name, req.type).length > 0;
+  }
+
+  function checkStaff(post) {
+    var reqs = reqOf(post).filter(function (r) { return r.force === '强制'; });
+    var staff = staffOf(post);
+    var ok = staff.filter(function (e) {
+      return reqs.every(function (r) { return qualified(e, r); });
+    });
+    return { staff: staff.length, ok: ok.length, reqs: reqs };
+  }
+
+  function posts() {
+    var h = '<div class="post-col">';
+    ZZ.POSTS.forEach(function (p) {
+      var n = staffOf(p).length;
+      h += '<div class="post-row' + (cur === p ? ' on' : '') + '" data-post="' + p + '">' + p +
+        '<span class="cnt">' + (n ? n + ' 人' : '—') + '</span></div>';
+    });
+    return h + '</div>';
+  }
+
+  function cfg() {
+    var reqs = reqOf(cur);
+    var chk = checkStaff(cur);
+    var h = '<div class="cfg"><div class="cfg-head"><h3>' + cur + ' · 必备证件要求</h3>' +
+      '<span class="meta">配置用于缺证清单判定与后续派工校验</span>' +
+      '<div class="acts"><button class="btn btn-sm" id="btnAddReq">+ 新增要求</button>' +
+      '<button class="btn btn-sm btn-primary" id="btnSave">保存配置</button></div></div>' +
+      '<div class="sum"><div class="s"><div class="k">在职人数</div><div class="v blue">' + chk.staff + '<small style="font-size:11px;color:#8795a8"> 人</small></div></div>' +
+      '<div class="s"><div class="k">满足全部强制证件</div><div class="v green">' + chk.ok + '<small style="font-size:11px;color:#8795a8"> 人</small></div></div>' +
+      '<div class="s"><div class="k">缺证 / 证件失效</div><div class="v red">' + (chk.staff - chk.ok) + '<small style="font-size:11px;color:#8795a8"> 人</small></div></div></div>';
+
+    if (cur === '项目经理') {
+      h += '<div class="req-tip">提示：项目经理岗位强制要求“安全生产考核合格证 B 类”，高压电工证为建议项；无 B 证不得担任项目负责人。</div>';
+    }
+
+    h += '<div class="table-wrap"><table class="table"><colgroup><col style="width:26%"><col style="width:26%"><col style="width:10%"><col style="width:26%"><col style="width:12%"></colgroup>' +
+      '<thead><tr><th class="center">证件类型</th><th class="center">具体要求（作业类别 / 等级）</th><th class="center">是否强制</th>' +
+      '<th class="center">说明</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!reqs.length) {
+      h += '<tr><td colspan="5" class="table-empty">该岗位暂未配置证件要求</td></tr>';
+    }
+    reqs.forEach(function (r, i) {
+      var t = ZZ.typeOf(r.type);
+      h += '<tr><td><span class="tag ' + (t ? t.tag : 'tag-gray') + '">' + (t ? t.name : r.type) + '</span></td>' +
+        '<td>' + (r.scope || '不限') + '</td>' +
+        '<td class="center"><span class="tag ' + (r.force === '强制' ? 'tag-red' : 'tag-gray') + '">' + r.force + '</span></td>' +
+        '<td style="color:#5b6a7d">' + (r.memo || '—') + '</td>' +
+        '<td class="center"><span class="plink" data-editreq="' + i + '">编辑</span> ' +
+        '<span class="plink" style="color:#d64545" data-delreq="' + i + '">删除</span></td></tr>';
+    });
+    h += '</tbody></table></div>';
+
+    h += '<div style="padding:14px 18px"><div class="sec-title" style="padding:0 0 10px;border:none"><h3>该岗位人员持证情况</h3>' +
+      '<span class="sub">按强制要求判定</span></div>';
+    var staff = staffOf(cur);
+    if (!staff.length) {
+      h += '<span class="hint-text">该岗位暂无在职人员</span>';
+    } else {
+      h += '<table class="table"><colgroup><col style="width:14%"><col style="width:26%"><col style="width:14%"><col style="width:46%"></colgroup>' +
+        '<thead><tr><th class="center">姓名</th><th class="center">部门</th><th class="center">结论</th><th class="center">证件情况</th></tr></thead><tbody>';
+      staff.forEach(function (e) {
+        var miss = reqs.filter(function (r) { return r.force === '强制' && !qualified(e, r); });
+        var all = reqs.filter(function (r) { return qualified(e, r); });
+        h += '<tr><td class="center"><b>' + e.name + '</b></td><td>' + e.dept + '</td>' +
+          '<td class="center">' + (miss.length ? '<span class="tag tag-red">缺 ' + miss.length + ' 项</span>' : '<span class="tag tag-green">符合</span>') + '</td>' +
+          '<td style="color:#5b6a7d">' + (all.length ? '已持：' + all.map(function (r) { return ZZ.typeOf(r.type).name.replace(/（.*/, '') + '（' + r.scope.split('（')[0] + '）'; }).join('、') : '无有效证件') +
+          (miss.length ? '<br><span style="color:#d64545">缺：' + miss.map(function (r) { return ZZ.typeOf(r.type).name + '（' + r.scope + '）'; }).join('、') + '</span>' : '') + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  function render() {
+    content.innerHTML = '<div class="card flush"><div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>证件资质</b> / <b>岗位必备证件</b></div>' +
+      '<h1>岗位必备证件配置</h1>' +
+      '<div class="desc">定义每个岗位必须持有哪些证件，作为“缺证清单”和派工校验的判断依据；修改需集团 HR 权限。</div></div>' +
+      '<div class="acts"><button class="btn" id="btnBack">返回台账</button></div></div>' +
+      '<div class="split">' + posts() + cfg() + '</div></div>';
+    bind();
+  }
+
+  function bind() {
+    document.querySelectorAll('[data-post]').forEach(function (p) {
+      p.onclick = function () { cur = p.dataset.post; render(); };
+    });
+    document.getElementById('btnBack').onclick = function () { location.href = '人员证件资质维护.html'; };
+    document.getElementById('btnAddReq').onclick = function () { reqDialog(-1); };
+    document.getElementById('btnSave').onclick = function () {
+      ZZ.saveReq(); CJ.toast('岗位「' + cur + '」的证件要求已保存');
+    };
+    document.querySelectorAll('[data-editreq]').forEach(function (b) {
+      b.onclick = function () { reqDialog(+b.dataset.editreq); };
+    });
+    document.querySelectorAll('[data-delreq]').forEach(function (b) {
+      b.onclick = function () {
+        var idx = +b.dataset.delreq;
+        var r = reqOf(cur)[idx];
+        CJ.confirm('确认删除「' + cur + '」的「' + ZZ.typeOf(r.type).name + '」要求？', function () {
+          var gi = ZZ.POST_REQ.indexOf(r);
+          ZZ.POST_REQ.splice(gi, 1);
+          ZZ.saveReq(); render(); CJ.toast('已删除该证件要求');
+        });
+      };
+    });
+  }
+
+  function reqDialog(idx) {
+    var r = idx >= 0 ? reqOf(cur)[idx] : { post: cur, type: 'DG', scope: '', force: '强制', memo: '' };
+    var typeOpts = ZZ.TYPES.map(function (t) {
+      return '<option value="' + t.code + '"' + (r.type === t.code ? ' selected' : '') + '>' + t.name + '</option>';
+    }).join('');
+    CJ.openModal({
+      title: (idx >= 0 ? '编辑' : '新增') + '证件要求 · ' + cur,
+      width: '580px',
+      html: '<div class="form-grid">' +
+        '<div class="field span2"><label>证件类型<i>*</i></label><select id="qType">' + typeOpts + '</select></div>' +
+        '<div class="field"><label>是否强制</label><select id="qForce"><option' + (r.force === '强制' ? ' selected' : '') + '>强制</option><option' + (r.force === '建议' ? ' selected' : '') + '>建议</option></select></div>' +
+        '<div class="field span2"><label>具体要求（作业类别 / 等级）</label><input id="qScope" value="' + (r.scope || '') + '" placeholder="如：高压电工作业 / B类（项目负责人）"></div>' +
+        '<div class="field"><label>说明</label><input id="qMemo" value="' + (r.memo || '') + '" placeholder="可选"></div>' +
+        '</div><span class="hint-text">强制项缺失将进入缺证清单，并在派工选择人员时提示。</span>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="qOk">保存</button>',
+      onMount: function (root, close) {
+        root.querySelector('#qOk').onclick = function () {
+          var obj = {
+            post: cur,
+            type: root.querySelector('#qType').value,
+            scope: root.querySelector('#qScope').value.trim(),
+            force: root.querySelector('#qForce').value,
+            memo: root.querySelector('#qMemo').value.trim()
+          };
+          if (idx >= 0) {
+            var old = reqOf(cur)[idx];
+            ZZ.POST_REQ[ZZ.POST_REQ.indexOf(old)] = obj;
+          } else {
+            ZZ.POST_REQ.push(obj);
+          }
+          ZZ.saveReq(); close(); render(); CJ.toast('已保存，记得点击“保存配置”落库');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

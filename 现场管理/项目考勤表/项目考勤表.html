@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目考勤表</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .app{min-width:940px;}
+  .kq-filter{padding:16px 18px 2px;}
+  .kq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 26px;}
+  .kq-f{display:flex;align-items:center;gap:8px;min-width:0;}
+  .kq-f label{flex:0 0 72px;text-align:right;font-size:12.5px;color:#4d5c70;}
+  .kq-f input,.kq-f select{height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;min-width:0;flex:1;}
+  .kq-f input:focus,.kq-f select:focus{border-color:var(--primary);outline:none;}
+  .kq-actions{display:flex;align-items:center;gap:8px;padding:14px 0 15px;flex-wrap:wrap;}
+  .kq-actions .grow{flex:1;}
+  .kq-table{min-width:1390px;}
+  .kq-table th:last-child,.kq-table td:last-child{position:sticky;right:0;z-index:3;background:#fff;box-shadow:-5px 0 7px -4px rgba(23,54,92,.18);}
+  .kq-table th:last-child{background:#f7f9fc;z-index:7;}
+  .kq-table tbody tr:hover td{background:#f8fbff;}
+  .kq-table tbody tr:hover td:last-child{background:#f8fbff;}
+  .kq-ops{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;white-space:nowrap;font-size:12px;}
+  .kq-ops .link{white-space:nowrap;}
+  .kq-people{display:block;max-width:196px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .kq-pager{display:flex;align-items:center;gap:7px;padding:11px 16px;border-top:1px solid #f0f3f8;font-size:12.5px;color:#7b8899;flex-wrap:wrap;}
+  .kq-pager .grow{flex:1;}
+  .kq-pager .pg{min-width:27px;height:27px;border:1px solid #dbe4ef;background:#fff;border-radius:3px;color:#4d5c70;cursor:pointer;padding:0 6px;}
+  .kq-pager .pg.cur{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .kq-pager .pg[disabled]{opacity:.45;cursor:not-allowed;}
+  .kq-count{font-size:12.5px;color:#8795a8;}
+  .kq-tip{padding:9px 16px;background:#f7faff;border-bottom:1px solid #eef3fa;color:#6b7a8d;font-size:12.5px;line-height:1.6;}
+  .kq-rv-head{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .kq-rv-hero{flex:1;min-width:260px;padding:11px 12px;border:1px solid #e8edf5;border-radius:5px;background:#fbfcfe;}
+  .kq-rv-hero .n{font-size:15px;font-weight:700;color:#1d2733;}
+  .kq-rv-hero .s{font-size:12px;color:#8b97a8;margin-top:5px;line-height:1.6;}
+  .kq-rv-nums{display:flex;gap:8px;flex-wrap:wrap;}
+  .kq-rv-num{min-width:92px;padding:9px 11px;border:1px solid #e8edf5;border-radius:5px;background:#fff;text-align:center;}
+  .kq-rv-num b{display:block;font-family:var(--mono);font-size:17px;color:#1a70d6;line-height:1.2;}
+  .kq-rv-num span{display:block;font-size:11.5px;color:#8b97a8;margin-top:4px;}
+  .kq-rv-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .kq-rv-table th,.kq-rv-table td{border:1px solid #e8edf5;padding:7px 8px;text-align:center;}
+  .kq-rv-table th{background:#f7f9fc;color:#4d5c70;font-weight:600;}
+  .kq-rv-table td.name{text-align:left;}
+  .kq-rv-note{margin-top:12px;}
+  .kq-rv-note label{display:block;font-size:12px;color:#68778c;margin-bottom:5px;}
+  .kq-rv-note textarea{width:100%;height:70px;border:1px solid #dbe4ef;border-radius:4px;padding:8px 9px;font-size:12.5px;resize:vertical;}
+  .kq-rv-note textarea:focus{border-color:var(--primary);outline:none;}
+  .kq-rv-alert{padding:9px 11px;border:1px solid #f3d6d6;background:#fff8f8;border-radius:4px;color:#b23b3a;font-size:12px;line-height:1.6;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="../劳务库/劳务库数据.js"></script>
+<script src="考勤数据.js"></script>
+<script src="../自营队工资/工资数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '项目考勤表' });
+  var LIST = KQ.load();
+  var q = { id: '', name: '', type: '', status: '', month: '', dept: '', person: '' };
+  var page = 1, size = 10;
+
+  var TYPES = ['自营队', '外包'];
+  var STATUSES = ['pending', 'submitted', 'reviewing', 'approved', 'rejected', 'completed'];
+
+  function filtered() {
+    return LIST.filter(function (r) {
+      if (q.id && r.id.indexOf(q.id) === -1) return false;
+      if (q.name && r.name.indexOf(q.name) === -1) return false;
+      if (q.type && r.type !== q.type) return false;
+      if (q.status && r.status !== q.status) return false;
+      if (q.month && r.month !== q.month) return false;
+      if (q.dept && r.dept !== q.dept) return false;
+      if (q.person) {
+        var hit = KQ.peopleOf(r).some(function (p) { return p.name.indexOf(q.person) > -1; });
+        if (!hit) return false;
+      }
+      return true;
+    });
+  }
+
+  function timeCells(stamp) {
+    var s = stamp || '';
+    if (!s) return '<span class="muted">—</span>';
+    var parts = s.split(' ');
+    return '<span class="num">' + KQ.esc(parts[0].slice(5)) + '</span><div class="hint-text">' + KQ.esc(parts[1] || '') + '</div>';
+  }
+
+  function deptCell(d) {
+    var a = String(d || '').split('/');
+    return '<span class="strong">' + KQ.esc(a[0]) + '</span><div class="hint-text">' + KQ.esc(a[1] || '') + '</div>';
+  }
+
+  function ops(r) {
+    var h = '<div class="kq-ops"><span class="link" data-view="' + r.id + '">查看</span>' +
+      '<span class="link" data-printone="' + r.id + '">打印</span>';
+    if (r.status === 'pending' || r.status === 'rejected') {
+      h += '<span class="link" data-edit="' + r.id + '">修改</span>' +
+        '<span class="link danger" data-del="' + r.id + '">删除</span>' +
+        '<span class="link" data-submit="' + r.id + '">提交审核</span>';
+    } else if (r.status === 'submitted' || r.status === 'reviewing') {
+      h += '<span class="link" data-withdraw="' + r.id + '">撤回审核</span>';
+    }
+    return h + '</div>';
+  }
+
+  function render() {
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / size));
+    if (page > pages) page = pages;
+    var shown = list.slice((page - 1) * size, page * size);
+
+    var depts = [];
+    LIST.forEach(function (r) { if (depts.indexOf(r.dept) === -1) depts.push(r.dept); });
+
+    var h = '<div class="card"><div class="kq-filter">' +
+      '<div class="kq-grid">' +
+        '<div class="kq-f"><label>单号</label><input id="fId" value="' + KQ.esc(q.id) + '" placeholder="请输入考勤单号"></div>' +
+        '<div class="kq-f"><label>名称</label><input id="fName" value="' + KQ.esc(q.name) + '" placeholder="请输入考勤表名称"></div>' +
+        '<div class="kq-f"><label>类型</label><select id="fType"><option value="">全部</option>' +
+          TYPES.map(function (t) { return '<option' + (q.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="kq-f"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          STATUSES.map(function (s) { return '<option value="' + s + '"' + (q.status === s ? ' selected' : '') + '>' + KQ.statusText(s) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="kq-f"><label>考勤月份</label><input type="month" id="fMonth" value="' + KQ.esc(q.month) + '"></div>' +
+        '<div class="kq-f"><label>部门</label><select id="fDept"><option value="">全部</option>' +
+          depts.map(function (d) { return '<option' + (q.dept === d ? ' selected' : '') + '>' + KQ.esc(d) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="kq-f"><label>姓名</label><input id="fPerson" value="' + KQ.esc(q.person) + '" placeholder="按考勤人姓名筛选"></div>' +
+      '</div>' +
+      '<div class="kq-actions">' +
+        '<button class="btn btn-primary" id="btnSearch">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<span class="grow"></span>' +
+        '<button class="btn btn-primary" id="btnNew">+ 新增</button>' +
+        '<button class="btn" id="btnExport">导出Excel</button>' +
+      '</div></div></div>';
+
+    h += '<div class="card flush">' +
+      '<div class="toolbar"><span class="kq-count">考勤列表 · 共 <b>' + list.length + '</b> 条</span><span class="grow"></span>' +
+        '<span class="kq-count">待提交 ' + LIST.filter(function (r) { return r.status === 'pending'; }).length +
+        ' · 待审核 ' + LIST.filter(function (r) { return r.status === 'submitted'; }).length +
+        ' · 已驳回 ' + LIST.filter(function (r) { return r.status === 'rejected'; }).length + '</span></div>' +
+      '<div class="kq-tip">提交审核前可新增、修改、删除；提交后进入审核，审核通过即锁定考勤并生成自营队工资底账，不能再修改。退回后可调整重提。</div>' +
+      '<div class="table-wrap"><table class="table kq-table" style="table-layout:fixed">' +
+      '<colgroup><col style="width:50px"><col style="width:122px"><col style="width:236px"><col style="width:78px"><col style="width:92px"><col style="width:196px"><col style="width:150px"><col style="width:103px"><col style="width:92px"><col style="width:105px"><col style="width:186px"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th>单号</th><th>名称</th><th class="center">类型</th><th class="center">考勤月份</th><th>考勤人</th><th>部门</th><th class="center">状态</th><th class="center">审核节点</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!shown.length) {
+      h += '<tr><td colspan="11" style="text-align:center;color:#a9b5c4;padding:52px">没有符合条件的考勤表</td></tr>';
+    } else {
+      shown.forEach(function (r, i) {
+        h += '<tr>' +
+          '<td class="center num">' + ((page - 1) * size + i + 1) + '</td>' +
+          '<td class="num"><span class="link" data-view="' + r.id + '">' + KQ.esc(r.id) + '</span></td>' +
+          '<td><span class="plink" data-view="' + r.id + '">' + KQ.esc(r.name) + '</span></td>' +
+          '<td class="center">' + KQ.esc(r.type) + '</td>' +
+          '<td class="center num">' + KQ.esc(r.month) + '</td>' +
+          '<td><span class="kq-people" title="' + KQ.esc(KQ.peopleOf(r).map(function (p) { return p.name; }).join('、')) + '">' + KQ.esc(KQ.peopleSummary(r)) + '</span></td>' +
+          '<td>' + deptCell(r.dept) + '</td>' +
+          '<td class="center"><span class="tag ' + KQ.statusCls(r.status) + '">' + KQ.statusText(r.status) + '</span></td>' +
+          '<td class="center">' + KQ.esc(r.node || '—') + '</td>' +
+          '<td class="center">' + KQ.esc(r.creator) + '<div class="hint-text">' + timeCells(r.createdAt).replace(/<span class="num">/g, '').replace('</span>', '') + '</div></td>' +
+          '<td class="center">' + ops(r) + '</td></tr>';
+      });
+    }
+
+    h += '</tbody></table></div><div class="kq-pager">' +
+      '<span>共 ' + list.length + ' 条 · 每页 ' + size + ' 条</span><span class="grow"></span>' +
+      '<button class="pg" data-pg="prev"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    for (var n = 1; n <= pages; n++) {
+      if (pages > 7 && n > 2 && n < pages - 1 && Math.abs(n - page) > 1) {
+        if (n === 3) h += '<span>…</span>';
+        continue;
+      }
+      h += '<button class="pg' + (n === page ? ' cur' : '') + '" data-pg="' + n + '">' + n + '</button>';
+    }
+    h += '<button class="pg" data-pg="next"' + (page >= pages ? ' disabled' : '') + '>下一页</button></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    var fName = document.querySelector('#fName');
+    fName.onkeydown = function (e) { if (e.key === 'Enter') doSearch(); };
+    document.querySelector('#fPerson').onkeydown = function (e) { if (e.key === 'Enter') doSearch(); };
+    document.querySelector('#btnSearch').onclick = doSearch;
+    document.querySelector('#btnReset').onclick = function () {
+      q = { id: '', name: '', type: '', status: '', month: '', dept: '', person: '' };
+      page = 1; render();
+    };
+    document.querySelector('#btnNew').onclick = function () { location.href = '考勤表编制.html?mode=new'; };
+    document.querySelector('#btnExport').onclick = exportExcel;
+
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '考勤表编制.html?mode=view&id=' + b.dataset.view; };
+    });
+    document.querySelectorAll('[data-printone]').forEach(function (b) {
+      b.onclick = function () { printSheet(find(b.dataset.printone)); };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '考勤表编制.html?mode=edit&id=' + b.dataset.edit; };
+    });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var r = find(b.dataset.del);
+        if (!r) return;
+        CJ.confirm('删除后「' + r.name + '」及其考勤明细不可恢复，确认删除？', function () {
+          var i = LIST.indexOf(r);
+          if (i > -1) LIST.splice(i, 1);
+          KQ.save(LIST);
+          render();
+          CJ.toast('考勤表已删除');
+        }, '删除');
+      };
+    });
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        var r = find(b.dataset.submit);
+        if (!r) return;
+        if (!r.people.length) return CJ.toast('请先进入考勤表选择人员并录入考勤');
+        CJ.confirm('提交后进入「项目负责人」审核，审核期间不可修改，只能查看详情或撤回。确认提交「' + r.name + '」？', function () {
+          r.status = 'submitted'; r.node = '项目负责人'; r.submittedAt = KQ.todayStamp();
+          KQ.save(LIST); render(); CJ.toast('已提交审核');
+        }, '提交审核');
+      };
+    });
+    document.querySelectorAll('[data-withdraw]').forEach(function (b) {
+      b.onclick = function () {
+        var r = find(b.dataset.withdraw);
+        if (!r) return;
+        CJ.confirm('撤回后回到「待提交审核」，可继续修改和删除。确认撤回「' + r.name + '」？', function () {
+          r.status = 'pending'; r.node = '项目负责人'; r.submittedAt = '';
+          KQ.save(LIST); render(); CJ.toast('已撤回，可继续编辑');
+        }, '撤回审核');
+      };
+    });
+    document.querySelectorAll('[data-review]').forEach(function (b) {
+      b.onclick = function () { openReview(find(b.dataset.review)); };
+    });
+    document.querySelectorAll('[data-pg]').forEach(function (b) {
+      b.onclick = function () {
+        var v = b.dataset.pg;
+        if (v === 'prev') page = Math.max(1, page - 1);
+        else if (v === 'next') page = Math.min(Math.ceil(filtered().length / size), page + 1);
+        else page = +v;
+        render();
+      };
+    });
+  }
+
+  function doSearch() {
+    q.id = document.querySelector('#fId').value.trim();
+    q.name = document.querySelector('#fName').value.trim();
+    q.type = document.querySelector('#fType').value;
+    q.status = document.querySelector('#fStatus').value;
+    q.month = document.querySelector('#fMonth').value;
+    q.dept = document.querySelector('#fDept').value;
+    q.person = document.querySelector('#fPerson').value.trim();
+    page = 1; render();
+    CJ.toast('查询完成，共 ' + filtered().length + ' 条');
+  }
+
+  function find(id) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];
+    return null;
+  }
+
+  function openReview(r) {
+    if (!r) return;
+    if (r.status !== 'submitted' && r.status !== 'reviewing') return CJ.toast('该考勤表当前不在审核环节');
+    var total = KQ.totalStats(r);
+    var people = KQ.peopleOf(r);
+    var rows = people.map(function (p, i) {
+      var s = KQ.stats(r, p.id);
+      return '<tr><td>' + (i + 1) + '</td><td class="name">' + KQ.esc(p.name) + '<div class="hint-text">' + KQ.esc(p.idCard || '') + '</div></td>' +
+        '<td>' + KQ.esc(p.trade || '') + '</td><td>' + KQ.esc(p.type || '') + '</td>' +
+        '<td class="num">' + KQ.esc(s.days) + '</td><td class="num">' + KQ.esc(s.ot) + '</td>' +
+        '<td>' + KQ.esc(p.team || '—') + '</td></tr>';
+    }).join('');
+
+    var html = '<div class="kq-rv-head"><div class="kq-rv-hero"><div class="n">' + KQ.esc(r.name) + '</div>' +
+      '<div class="s">' + KQ.esc(r.id) + ' · ' + KQ.esc(r.type) + ' · ' + KQ.esc(r.dept) + '</div>' +
+      '<div class="s">考勤月份 ' + KQ.esc(r.month) + ' · 提交人 ' + KQ.esc(r.creator) + ' · ' + KQ.esc(r.submittedAt || '—') + '</div>' +
+      (r.remark ? '<div class="s">备注：' + KQ.esc(r.remark) + '</div>' : '') + '</div>' +
+      '<div class="kq-rv-nums"><div class="kq-rv-num"><b>' + people.length + '</b><span>考勤人数</span></div>' +
+      '<div class="kq-rv-num"><b>' + KQ.esc(total.days) + '</b><span>合计工日</span></div>' +
+      '<div class="kq-rv-num"><b>' + KQ.esc(total.ot) + '</b><span>加班小时</span></div></div></div>' +
+      '<div class="kq-rv-alert">审核通过后，本月考勤将锁定，不能修改；系统按人员工价生成自营队工资底账，加班费只在年底/离职清算时按“日工价 ÷ 8”计算。扣款、预支不在此环节处理。</div>' +
+      '<div class="table-wrap" style="max-height:330px;overflow:auto"><table class="kq-rv-table"><thead><tr><th style="width:40px">序</th><th>姓名 / 身份证</th><th>工种</th><th>用工</th><th style="width:70px">出勤工日</th><th style="width:76px">加班时</th><th>施工队</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="7" style="padding:20px;color:#a7b2c1">没有考勤人员</td></tr>') + '</tbody></table></div>' +
+      '<div class="kq-rv-note"><label>审核意见（驳回时必填）</label><textarea id="kq_rv_note" placeholder="通过可填“同意”；驳回请说明原因"></textarea></div>';
+
+    CJ.openModal({
+      title: '考勤表审核', width: '860px', html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn danger" id="kq_rv_reject">驳回</button><button class="btn btn-primary" id="kq_rv_pass">审核通过</button>',
+      onMount: function (root, close) {
+        root.querySelector('#kq_rv_reject').onclick = function () {
+          var note = root.querySelector('#kq_rv_note').value.trim();
+          if (!note) return CJ.toast('驳回必须填写原因');
+          r.status = 'rejected';
+          r.node = '项目负责人';
+          r.reviewer = '王春海';
+          r.reviewedAt = KQ.todayStamp();
+          r.reviewNote = note;
+          KQ.save(LIST); close(); render(); CJ.toast('已驳回，编制人可修改后重新提交');
+        };
+        root.querySelector('#kq_rv_pass').onclick = function () {
+          var note = root.querySelector('#kq_rv_note').value.trim() || '同意';
+          CJ.confirm('审核通过后「' + r.name + '」考勤将锁定，并按审核出勤生成自营队工资底账。确认通过？', function () {
+            r.status = 'approved';
+            r.node = '公司领导';
+            r.reviewer = '王春海';
+            r.reviewedAt = KQ.todayStamp();
+            r.approvedAt = r.reviewedAt;
+            r.reviewNote = note;
+            var syncMsg = '';
+            if (window.PAY && PAY.syncAttendance) {
+              try {
+                var ledger = PAY.syncAttendance(r);
+                syncMsg = '，已生成/更新 ' + (ledger ? ledger.length : 0) + ' 条工资底账';
+              } catch (e) {
+                syncMsg = '，但工资底账生成失败：' + (e && e.message ? e.message : e);
+              }
+            }
+            KQ.save(LIST); close(); render(); CJ.toast('考勤已审核通过' + syncMsg);
+          }, '审核通过');
+        };
+      }
+    });
+  }
+
+  function filterText() {
+    var out = [];
+    if (q.id) out.push('单号：' + q.id);
+    if (q.name) out.push('名称：' + q.name);
+    if (q.type) out.push('类型：' + q.type);
+    if (q.status) out.push('状态：' + KQ.statusText(q.status));
+    if (q.month) out.push('考勤月份：' + q.month);
+    if (q.dept) out.push('部门：' + q.dept);
+    if (q.person) out.push('姓名：' + q.person);
+    return out.length ? out.join('；') : '全部';
+  }
+
+  function exportExcel() {
+    var rows = filtered();
+    if (!rows.length) return CJ.toast('当前没有可导出的数据');
+    var h = '<html><head><meta charset="utf-8"></head><body><table border="1">' +
+      '<tr><td colspan="11" style="font-size:18px;font-weight:700;text-align:center">项目考勤表</td></tr>' +
+      '<tr><td colspan="11">筛选条件：' + KQ.esc(filterText()) + '　导出时间：' + KQ.esc(KQ.todayStamp()) + '</td></tr>' +
+      '<tr><th>序号</th><th>单号</th><th>名称</th><th>类型</th><th>考勤月份</th><th>考勤人数</th><th>考勤人</th><th>部门</th><th>状态</th><th>审核节点</th><th>创建人</th></tr>';
+    rows.forEach(function (r, i) {
+      h += '<tr><td>' + (i + 1) + '</td><td>' + KQ.esc(r.id) + '</td><td>' + KQ.esc(r.name) + '</td><td>' + KQ.esc(r.type) + '</td><td>' + KQ.esc(r.month) + '</td><td>' + r.people.length + '</td><td>' + KQ.esc(KQ.peopleOf(r).map(function (p) { return p.name; }).join('、')) + '</td><td>' + KQ.esc(r.dept) + '</td><td>' + KQ.statusText(r.status) + '</td><td>' + KQ.esc(r.node) + '</td><td>' + KQ.esc(r.creator + ' ' + r.createdAt) + '</td></tr>';
+    });
+    h += '</table></body></html>';
+    var blob = new Blob(['\ufeff' + h], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '项目考勤表_' + KQ.todayStamp().slice(0, 10).replace(/-/g, '') + '.xls';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    CJ.toast('已导出 ' + rows.length + ' 条考勤表');
+  }
+
+  function numText(n) {
+    n = Math.round((Number(n) || 0) * 10) / 10;
+    if (!n) return '';
+    return n % 1 === 0 ? String(n) : n.toFixed(1);
+  }
+
+  function monthCn(m) {
+    var a = String(m || '').split('-');
+    return a.length > 1 ? a[0] + '年 ' + Number(a[1]) + ' 月' : (m || '—');
+  }
+
+  function buildSheetHtml(rec) {
+    var people = KQ.peopleOf(rec);
+    var days = KQ.monthDates(rec.month);
+    var dayHead = days.map(function (d) { return '<th class="day">' + d.day + '</th>'; }).join('');
+    var dayCol = days.map(function () { return '<col style="width:2.05%">'; }).join('');
+
+    var rows = people.map(function (p, i) {
+      var cells = (rec.cells || {})[p.id] || [];
+      var st = KQ.stats(rec, p.id);
+      var dayCells = days.map(function (d) {
+        var c = cells[d.day - 1] || {};
+        return '<td class="day">' + (Number(c.a) > 0 ? '√' : '') + '</td>';
+      }).join('');
+      return '<tr><td>' + (i + 1) + '</td><td class="nm">' + KQ.esc(p.name) + '</td>' + dayCells +
+        '<td>' + (st.days ? numText(st.days) : '0') + '</td>' +
+        '<td>' + numText(st.ot) + '</td><td></td></tr>';
+    }).join('');
+
+    var teamParts = String(rec.dept || '').split('/');
+    var team = (teamParts[1] || teamParts[0] || '').trim();
+    var style = 'body{margin:0;padding:0;color:#000;font-family:"SimSun","Microsoft YaHei",Arial,sans-serif;}' +
+      '.sheet{width:100%;}' +
+      'h1{font-family:"SimHei","Microsoft YaHei",Arial,sans-serif;font-size:18pt;font-weight:700;letter-spacing:3pt;text-align:center;margin:0 0 2.5mm;}' +
+      '.meta{display:flex;box-sizing:border-box;width:100%;justify-content:space-between;align-items:flex-end;font-size:10pt;margin:0;padding:0 1mm 1.6mm;}' +
+      'table{width:100%;border-collapse:collapse;table-layout:fixed;}' +
+      'th,td{border:1px solid #000;text-align:center;vertical-align:middle;height:9.2mm;padding:0;font-size:9pt;}' +
+      'th{font-weight:700;background:#fff;}' +
+      'th.day{font-size:8pt;font-weight:400;}' +
+      'td.day{font-size:10.5pt;}' +
+      'td.nm{font-size:9.5pt;white-space:nowrap;overflow:hidden;}' +
+      'thead{display:table-header-group;}' +
+      'tr{page-break-inside:avoid;}' +
+      '.sign{display:flex;box-sizing:border-box;width:100%;gap:100mm;padding:0 2mm;margin-top:26mm;font-size:10.5pt;page-break-inside:avoid;}' +
+      '@page{size:A4 landscape;margin:8mm 7mm 10mm;}' +
+      '@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}';
+
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>民技工考勤表-' + KQ.esc(rec.id) + '</title><style>' + style + '</style></head><body>' +
+      '<div class="sheet"><h1>民技工考勤表</h1>' +
+      '<div class="meta"><span>考勤月份：' + KQ.esc(monthCn(rec.month)) + '</span><span>分包队伍：' + KQ.esc(team || '—') + '</span></div>' +
+      '<table><colgroup><col style="width:3.4%"><col style="width:8.4%">' + dayCol +
+      '<col style="width:5.6%"><col style="width:5.4%"><col style="width:13.2%"></colgroup>' +
+      '<thead><tr><th>序号</th><th>姓名</th>' + dayHead + '<th>出勤<br>天数</th><th>加班<br>小时</th><th>签字确认</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' +
+      '<div class="sign"><span>技经室复核：</span><span>施工队负责人：</span></div></div>' +
+      '</body></html>';
+  }
+
+  function printSheet(rec) {
+    if (!rec) return CJ.toast('请选择要打印的考勤表');
+    if (!rec.people || !rec.people.length) return CJ.toast('该考勤表没有人员明细');
+    openPrintWindow(buildSheetHtml(rec));
+  }
+
+  function openPrintWindow(h) {
+    var w = window.open('', '_blank', 'width=1280,height=900');
+    if (w) {
+      w.document.open(); w.document.write(h); w.document.close();
+      w.focus(); setTimeout(function () { w.print(); }, 400);
+      return;
+    }
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write(h); fr.contentDocument.close();
+    setTimeout(function () {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { CJ.toast('打印失败，请允许浏览器弹窗后重试'); }
+    }, 400);
+    setTimeout(function () { fr.remove(); }, 5000);
+    CJ.toast('已调起打印');
+  }
+
+  render();
+});
+</script>
+</body>
+</html>
+

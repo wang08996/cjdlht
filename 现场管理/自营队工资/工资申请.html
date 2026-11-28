@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 工资申请</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .app{min-width:980px;}
+  .gp-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:14px 16px;}
+  .gp-title{font-size:17px;font-weight:700;color:#1d2733;display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .gp-sub{font-size:12px;color:#8b97a8;margin-top:4px;line-height:1.6;}
+  .gp-top .grow{flex:1;}
+  .gp-header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;padding:14px 16px 12px;}
+  .gp-meta-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;min-width:0;}
+  .gp-form-row4{grid-column:1/-1;display:grid;grid-template-columns:1.55fr .9fr 1fr 1fr;gap:0 18px;min-width:0;}
+  .gp-field{min-width:0;padding:5px 0;display:flex;align-items:center;gap:9px;}
+  .gp-field label{display:block;font-size:12px;color:#68778c;margin-bottom:0;flex:0 0 70px;width:70px;white-space:nowrap;}
+  .gp-field label i{color:#c23a3a;font-style:normal;margin-left:2px;}
+  .gp-field input,.gp-field select,.gp-field textarea{height:32px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;width:auto;min-width:0;flex:1;box-sizing:border-box;}
+  .gp-field textarea{height:58px;padding:7px 9px;resize:vertical;}
+  .gp-field input:focus,.gp-field select:focus,.gp-field textarea:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 2px rgba(26,112,214,.07);}
+  .gp-field input[readonly]{background:#f7f9fc;color:#4d5c70;}
+  .gp-span2{grid-column:span 2;}
+  .gp-span3{grid-column:span 3;}
+  .gp-range{display:flex;align-items:center;gap:7px;flex:1;min-width:0;}
+  .gp-range input{flex:1;width:auto;min-width:0;}
+  .gp-range span{font-size:12px;color:#8b97a8;white-space:nowrap;}
+  .gp-name-box{border:1px solid #e8edf5;background:#f8fafd;border-radius:4px;min-height:32px;padding:7px 10px;font-size:12.5px;color:#1a70d6;line-height:1.45;word-break:break-all;flex:1;min-width:0;box-sizing:border-box;}
+  .gp-name-input{color:#1a70d6;font-size:12.5px;}
+  .gp-remark-attach{grid-column:1/-1;display:grid;grid-template-columns:1.5fr 1fr;gap:0 18px;align-items:start;min-width:0;}
+  .gp-remark-attach .gp-field{align-items:flex-start;}
+  .gp-remark-attach .gp-field>label{padding-top:7px;line-height:18px;}
+  .gp-ro{border:1px solid #eef2f7;background:#f8fafd;border-radius:4px;min-height:32px;padding:7px 10px;font-size:12.5px;color:#4d5c70;line-height:1.45;word-break:break-all;flex:1;min-width:0;box-sizing:border-box;}
+  .gp-attach-box{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0;min-height:38px;padding:5px 8px;border:1px dashed #dbe4ef;background:#fafbfd;border-radius:4px;box-sizing:border-box;}
+  .gp-attach-box .btn{height:28px;padding:0 10px;font-size:12px;flex:0 0 auto;}
+  .gp-attach-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:0;}
+  .gp-attach-item{display:flex;align-items:center;gap:6px;max-width:100%;padding:3px 8px;border:1px solid #e3eaf4;background:#fff;border-radius:4px;font-size:11.5px;color:#4d5c70;}
+  .gp-attach-item .nm{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .gp-attach-item .sz{color:#98a4b4;font-size:11px;white-space:nowrap;}
+  .gp-attach-item .link{font-size:11px;}
+  .gp-attach-empty{font-size:11.5px;color:#a7b2c1;}
+  .gp-attach-box .gp-hint{flex:0 0 100%;font-size:11px;line-height:1.4;}
+  .gp-th-set{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;}
+  .gp-th-set .link{font-size:11px;font-weight:400;}
+  .gp-bulk-form{padding:2px;}
+  .gp-bulk-row{display:flex;align-items:center;gap:9px;margin-top:12px;}
+  .gp-bulk-row label{font-size:12px;color:#68778c;flex:0 0 70px;}
+  .gp-bulk-row input{height:34px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:13px;width:220px;font-family:var(--mono);box-sizing:border-box;}
+  .gp-bulk-row .unit{font-size:12px;color:#8b97a8;}
+  .gp-total{color:#b23b3b;font-weight:700;font-family:var(--mono);font-size:15px;}
+  .gp-body-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;border-bottom:1px solid var(--line);}
+  .gp-sec-title{font-size:14px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:8px;}
+  .gp-sec-title::before{content:"";width:3px;height:13px;background:var(--primary);border-radius:2px;}
+  .gp-hint{font-size:11.5px;color:#8b97a8;line-height:1.5;}
+  .gp-body-head .grow{flex:1;}
+  .gp-total-inline{font-size:12.5px;color:#68778c;}
+  .gp-total-inline b{font-family:var(--mono);font-size:14px;color:#b23b3b;}
+  .gp-table{min-width:1000px;}
+  .gp-table th,.gp-table td{padding:8px 7px;}
+  .gp-final-table{min-width:1306px;}
+  .gp-pname{font-weight:600;color:#1d2733;line-height:1.45;white-space:nowrap;}
+  .gp-subline{font-size:11px;color:#8b97a8;line-height:1.45;margin-top:3px;white-space:nowrap;}
+  .gp-tagline{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;}
+  .gp-tagline .tag{height:18px;font-size:11px;padding:0 5px;}
+  .gp-money{font-family:var(--mono);font-size:12.5px;color:#2f3d4f;white-space:nowrap;}
+  .gp-final-table .gp-money{color:#b23b3b;}
+  .gp-money.red{color:#b23b3b;}
+  .gp-money.green{color:var(--success);}
+  .gp-money-input{height:28px;border:1px solid #dbe4ef;border-radius:3px;padding:0 7px;width:100px;text-align:right;font-family:var(--mono);font-size:12.5px;color:#b23b3b;}
+  .gp-money-input:focus{border-color:var(--primary);outline:none;}
+  .gp-remark-input{height:28px;border:1px solid #dbe4ef;border-radius:3px;padding:0 7px;width:100%;font-size:11.5px;}
+  .gp-remark-input:focus{border-color:var(--primary);outline:none;}
+  .gp-ops{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;white-space:nowrap;}
+  .gp-empty{padding:42px 12px;text-align:center;color:#a7b2c1;line-height:1.9;}
+  .gp-empty b{color:var(--primary);cursor:pointer;}
+  .gp-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid #f0f3f8;background:#fbfcfe;}
+  .gp-foot .grow{flex:1;}
+  .gp-foot .sum{font-size:12.5px;color:#68778c;}
+  .gp-foot .sum b{font-family:var(--mono);font-size:17px;color:#b23b3b;margin-left:4px;}
+  .gp-alert{margin:12px 16px 0;padding:9px 11px;border:1px solid #f3d6d6;background:#fff8f8;border-radius:4px;color:#b23b3b;font-size:12px;line-height:1.6;}
+  .gp-info{margin:12px 16px 16px;}
+  .gp-info-title{font-size:13px;font-weight:600;color:#1d2733;margin-bottom:8px;display:flex;align-items:center;gap:7px;}
+  .gp-info-title::before{content:"";width:3px;height:12px;background:var(--primary);}
+  .gp-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;}
+  .gp-info-field{font-size:12px;color:#68778c;line-height:1.55;}
+  .gp-info-field label{display:block;color:#8b97a8;font-size:11.5px;margin-bottom:1px;}
+  .gp-info-field .v{color:#2f3d4f;word-break:break-all;}
+  .gp-info-note{grid-column:span 3;}
+  .gp-pick-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px;}
+  .gp-pick-head input{height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;width:260px;}
+  .gp-pick-head .grow{flex:1;}
+  .gp-pick-count{font-size:12px;color:#8b97a8;}
+  .gp-pick-scroll{max-height:430px;overflow:auto;border:1px solid #e8edf5;border-radius:4px;}
+  .gp-pick-table{width:100%;border-collapse:collapse;font-size:12px;min-width:1020px;}
+  .gp-pick-table th,.gp-pick-table td{border-bottom:1px solid #eef2f7;padding:7px 8px;text-align:center;white-space:nowrap;}
+  .gp-pick-table th{position:sticky;top:0;background:#f7f9fc;color:#4d5c70;font-weight:600;z-index:2;}
+  .gp-pick-table td.name{text-align:left;}
+  .gp-pick-table tr.disabled{opacity:.45;}
+  .gp-pick-table .tag{height:18px;font-size:11px;padding:0 5px;}
+  .gp-pick-table .muted{color:#a7b2c1;}
+  .gp-ded-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .gp-ded-table th,.gp-ded-table td{border:1px solid #e8edf5;padding:7px 8px;text-align:center;}
+  .gp-ded-table th{background:#f7f9fc;color:#4d5c70;}
+  .gp-ded-table td.name{text-align:left;}
+  .gp-note-box{padding:9px 11px;background:#fff8f8;border:1px solid #f3d6d6;border-radius:4px;font-size:12px;color:#b23b3b;line-height:1.6;margin-bottom:10px;}
+  .gp-person-link{cursor:pointer;color:#1a70d6;display:inline-block;}
+  .gp-person-link:hover{text-decoration:underline;}
+  .gp-person-hint{display:inline-block;margin-left:6px;padding:0 4px;font-size:10.5px;font-weight:400;color:#1a70d6;border:1px solid #cfe0f7;background:#f2f7fe;border-radius:3px;vertical-align:1px;}
+  .gp-pd{padding:14px 18px 18px;}
+  .gp-pd-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding:11px 12px;background:#f8fafd;border:1px solid #e8edf5;border-radius:5px;}
+  .gp-pd-f{min-width:0;}
+  .gp-pd-f label{display:block;font-size:11px;color:#8b97a8;line-height:1.5;}
+  .gp-pd-f .v{font-size:12.5px;color:#2f3d4f;line-height:1.6;word-break:break-all;}
+  .gp-pd-table-wrap{margin-top:12px;border:1px solid #e8edf5;border-radius:5px;overflow:auto;}
+  .gp-pd-table{width:100%;min-width:840px;border-collapse:collapse;font-size:12px;}
+  .gp-pd-table th,.gp-pd-table td{border-bottom:1px solid #eef2f7;padding:8px 8px;text-align:right;white-space:nowrap;}
+  .gp-pd-table th{position:sticky;top:0;background:#f7f9fc;color:#4d5c70;font-weight:600;z-index:1;}
+  .gp-pd-table th:first-child,.gp-pd-table td:first-child{text-align:left;}
+  .gp-pd-table .center{text-align:center;}
+  .gp-pd-table tr:last-child td{border-bottom:0;}
+  .gp-pd-table tfoot td{background:#fbfcfe;font-weight:600;color:#2f3d4f;}
+  .gp-pd-table .money{font-family:var(--mono);color:#b23b3b;}
+  .gp-pd-table .muted{color:#a7b2c1;font-family:var(--mono);}
+  .gp-pd-month{font-weight:600;color:#1d2733;line-height:1.5;}
+  .gp-pd-period{font-size:10.5px;color:#8b97a8;line-height:1.45;margin-top:2px;}
+  .gp-pd-sum{margin-top:13px;padding:12px;border:1px solid #e8edf5;border-radius:5px;background:#fff;}
+  .gp-pd-sum-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#1d2733;margin-bottom:9px;}
+  .gp-pd-sum-title::before{content:"";width:3px;height:12px;background:var(--primary);border-radius:2px;}
+  .gp-pd-sum-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .gp-pd-sum-item{padding:8px 10px;border:1px solid #eef2f7;border-radius:4px;background:#fbfcfe;min-width:0;}
+  .gp-pd-sum-item label{display:block;font-size:11px;color:#8b97a8;line-height:1.5;}
+  .gp-pd-sum-item b{display:block;margin-top:2px;font-family:var(--mono);font-size:13.5px;color:#2f3d4f;line-height:1.45;word-break:break-all;}
+  .gp-pd-sum-item.green b{color:#1e8f5b;}
+  .gp-pd-sum-item.red b{color:#b23b3b;}
+  .gp-pd-sum-item.final{background:#fff8f8;border-color:#f1d6d6;}
+  .gp-pd-sum-item.final b{color:#b23b3b;font-size:18px;}
+  .gp-pd-note{margin-top:9px;font-size:11px;color:#8b97a8;line-height:1.6;}
+  .gp-att{padding:14px 18px 18px;}
+  .gp-att-hero{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;}
+  .gp-att-hero .nm{font-size:18px;font-weight:700;color:#1d2733;}
+  .gp-att-hero .sub{font-size:12px;color:#8b97a8;}
+  .gp-att-hero .grow{flex:1;}
+  .gp-att-hero .kq-tag{font-size:11px;}
+  .gp-att-month{font-size:11.5px;color:#8b97a8;line-height:1.5;padding:4px 9px;border:1px solid #e3ebf5;border-radius:3px;background:#f7fafe;}
+  .gp-att-month b{font-family:var(--mono);color:#1a70d6;font-size:12px;margin-left:4px;}
+  .gp-att-src{margin-top:12px;padding:11px 12px;border:1px solid #e8edf5;border-radius:5px;background:#fbfcfe;}
+  .gp-att-src-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#1d2733;margin-bottom:9px;}
+  .gp-att-src-head::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--primary);}
+  .gp-att-src-head .tag{margin-left:2px;}
+  .gp-att-src-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px;}
+  .gp-att-src-grid label{display:block;font-size:11px;color:#8b97a8;line-height:1.5;}
+  .gp-att-src-grid .v{font-size:12.5px;color:#2f3d4f;line-height:1.55;word-break:break-all;}
+  .gp-att-empty{margin-top:12px;padding:15px 16px;border:1px solid #f1d1cf;border-left:3px solid #b23b3b;border-radius:5px;background:#fff8f7;color:#8d2b28;font-size:12.5px;line-height:1.7;}
+  .gp-att-empty b{display:block;color:#b23b3b;font-size:13px;margin-bottom:3px;}
+  .gp-att-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px;}
+  .gp-att-sum-item{padding:9px 10px;border:1px solid #eef2f7;border-radius:4px;background:#fbfcfe;}
+  .gp-att-sum-item label{display:block;font-size:11px;color:#8b97a8;line-height:1.5;}
+  .gp-att-sum-item b{display:block;margin-top:2px;font-family:var(--mono);font-size:15px;color:#2f3d4f;}
+  .gp-att-sec{margin-top:14px;}
+  .gp-att-sec-title{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#1d2733;margin-bottom:8px;}
+  .gp-att-sec-title::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--primary);}
+  .gp-att-sec-title .hint{font-weight:400;font-size:11px;color:#8b97a8;margin-left:auto;}
+  .gp-att-proj{width:100%;border-collapse:collapse;font-size:12px;}
+  .gp-att-proj th,.gp-att-proj td{border-bottom:1px solid #eef2f7;padding:8px 9px;text-align:right;}
+  .gp-att-proj th{background:#f7f9fc;color:#4d5c70;font-weight:600;}
+  .gp-att-proj th:first-child,.gp-att-proj td:first-child{text-align:left;}
+  .gp-att-proj tfoot td{background:#fbfcfe;font-weight:600;color:#2f3d4f;}
+  .gp-att-proj .proj{font-weight:600;color:#1d2733;line-height:1.45;}
+  .gp-att-proj .code{font-size:10.5px;color:#8b97a8;font-family:var(--mono);line-height:1.45;}
+  .gp-att-proj .num{font-family:var(--mono);color:#2f3d4f;}
+  .gp-att-proj .warn{display:block;font-size:10.5px;color:#b23b3b;margin-top:2px;}
+  .gp-att-proj-empty{padding:13px 10px;border:1px dashed #dfe7f1;border-radius:4px;background:#fbfcfe;color:#9aa8ba;font-size:12px;}
+  .gp-att-cal{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;}
+  .gp-att-cal th{border:1px solid #eef2f7;background:#f7f9fc;color:#4d5c70;font-weight:600;padding:5px 0;text-align:center;}
+  .gp-att-cal th.month{font-size:13px;color:#1d2733;background:#f2f7fe;letter-spacing:1px;padding:6px 0;}
+  .gp-att-cal th.sun{color:#c9302c;}
+  .gp-att-cal td{height:56px;border:1px solid #eef2f7;vertical-align:top;padding:4px 6px;background:#fff;}
+  .gp-att-cal td.off{background:#fafbfd;}
+  .gp-att-cal td.weekend{background:#fbfcfe;}
+  .gp-att-cal .d{font-size:10.5px;color:#8b97a8;line-height:1.3;}
+  .gp-att-cal .d.sun{color:#c9302c;}
+  .gp-att-cal .a{display:block;font-family:var(--mono);font-size:11.5px;color:#1e8f5b;line-height:1.5;margin-top:2px;}
+  .gp-att-cal .o{display:block;font-family:var(--mono);font-size:11px;color:#b23b3b;line-height:1.45;}
+  .gp-att-cal .mut{display:block;font-size:10px;color:#c2cbd6;line-height:1.5;margin-top:4px;}
+  .gp-att-cal-note{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#8b97a8;margin:6px 0;}
+  .gp-att-cal-note b{font-weight:500;color:#1e8f5b;}
+  .gp-att-note{margin-top:9px;font-size:11px;color:#8b97a8;line-height:1.65;}
+  @media (max-width:900px){
+    .gp-pd-top,.gp-pd-sum-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  @media (max-width:1200px){
+    .gp-header{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .gp-span2,.gp-span3{grid-column:span 2;}
+    .gp-form-row4{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .gp-form-row4 .gp-name-field,.gp-form-row4 .gp-total-field{grid-column:1/-1;}
+    .gp-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .gp-info-note{grid-column:span 2;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="../劳务库/劳务库数据.js"></script>
+<script src="../项目考勤表/考勤数据.js"></script>
+<script src="工资数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '自营队工资' });
+  var params = new URLSearchParams(location.search);
+  var mode = params.get('mode') || 'new';
+  var id = params.get('id') || '';
+  var isNew = mode === 'new';
+  var isView = mode === 'view';
+  var rec = null;
+
+  var DEPTS = PAY.deptOptions();
+  var NOW = new Date();
+  var YEAR = NOW.getFullYear();
+
+  function prevMonth() {
+    var d = new Date(NOW.getFullYear(), NOW.getMonth() - 1, 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function monthOptions() {
+    var out = [];
+    for (var i = 1; i <= 12; i++) {
+      var d = new Date(NOW.getFullYear(), NOW.getMonth() - i, 1);
+      out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+    }
+    return out;
+  }
+
+  function prevMonthLabel(m) {
+    var a = String(m || '').split('-');
+    var y = Number(a[0]), mo = Number(a[1]) - 1;
+    if (!y || !mo) return '上月';
+    if (mo === 0) { mo = 12; y -= 1; }
+    return y + '年' + mo + '月';
+  }
+
+  function prevMonthOf(m) {
+    var a = String(m || '').split('-');
+    var y = Number(a[0]), mo = Number(a[1]) - 1;
+    if (!y || !mo) return '';
+    if (mo === 0) { mo = 12; y -= 1; }
+    return y + '-' + String(mo).padStart(2, '0');
+  }
+
+  function currentName() {
+    if (!rec.dept) return '选择申请部门后自动生成';
+    var m = rec.type === 'advance' ? rec.month : (rec.type === 'resign' ? rec.leaveDate : rec.periodEnd);
+    return PAY.autoName(rec.type, rec.dept, m, rec.leaveDate);
+  }
+
+  function cutoffOf(r) {
+    return r.type === 'resign' ? (r.leaveDate || r.periodEnd) : (r.periodEnd || '');
+  }
+
+  function normalizeLabor(v) {
+    v = String(v || '').trim();
+    return v === '临时' ? '临时工' : v;
+  }
+
+  function laborOptions() {
+    return [
+      { value: '', text: '全部类型' },
+      { value: '自有', text: '自有' },
+      { value: '外包', text: '外包' },
+      { value: '临时工', text: '临时工' }
+    ];
+  }
+
+  function groupOptions() {
+    var seen = {}, out = [];
+    function put(v) {
+      v = String(v || '').trim();
+      if (!v || seen[v]) return;
+      seen[v] = 1;
+      out.push({ value: v, text: v });
+    }
+    (PAY.loadLedger() || []).forEach(function (e) {
+      if (rec.dept && e.dept !== rec.dept) return;
+      put(e.team);
+    });
+    (rec.items || []).forEach(function (it) { put(it.team); });
+    if (!out.length && window.LW && LW.load) {
+      (LW.load() || []).forEach(function (p) { put(p.team); });
+    }
+    put(rec.group);
+    return [{ value: '', text: '全部组别' }].concat(out);
+  }
+
+  function effectiveLabor() {
+    if (rec.laborType) return normalizeLabor(rec.laborType);
+    var types = {};
+    (rec.items || []).forEach(function (it) {
+      var t = normalizeLabor(it.employType);
+      if (t) types[t] = 1;
+    });
+    var keys = Object.keys(types);
+    return keys.length === 1 ? keys[0] : (keys.length ? '混合' : '');
+  }
+
+  function effectiveGroup() {
+    if (rec.group) return rec.group;
+    var teams = {};
+    (rec.items || []).forEach(function (it) {
+      if (it.team) teams[it.team] = 1;
+    });
+    var keys = Object.keys(teams);
+    return keys.length === 1 ? keys[0] : (keys.length ? '多个组别' : '');
+  }
+
+  if (isNew) {
+    rec = PAY.appRecord({
+      type: 'advance', dept: '', month: prevMonth(), periodStart: '',
+      periodEnd: '', leaveDate: '', leaveReason: '',
+      applicant: '王春海', applyAt: PAY.todayStamp(), status: 'draft', items: []
+    });
+  } else {
+    rec = PAY.findApp(id);
+    if (!rec) {
+      content.innerHTML = '<div class="card"><div class="gp-empty">未找到该工资单，可能已被删除。<div style="margin-top:12px"><button class="btn btn-primary" id="errBack">返回工资列表</button></div></div></div>';
+      document.querySelector('#errBack').onclick = function () { location.href = '自营队工资.html'; };
+      return;
+    }
+    if (mode === 'edit' && !(rec.status === 'draft' || rec.status === 'rejected')) {
+      isView = true; mode = 'view';
+      CJ.toast('该工资单已提交审核或已审核，只能查看');
+    }
+    rec.laborType = normalizeLabor(rec.laborType);
+    rec.group = String(rec.group || '');
+    rec.attachments = (rec.attachments || []).slice();
+  }
+
+  if (!isView && rec.type !== 'advance') refreshFinalItems(true);
+
+  function setType(t) {
+    rec.type = t;
+    rec.items = [];
+    if (t === 'advance') {
+      rec.month = prevMonth(); rec.periodStart = ''; rec.periodEnd = ''; rec.leaveDate = ''; rec.leaveReason = '';
+    } else {
+      rec.month = ''; rec.periodStart = YEAR + '-01-01';
+      if (t === 'yearEnd') {
+        rec.periodEnd = YEAR + '-12-31'; rec.leaveDate = ''; rec.leaveReason = '';
+      } else {
+        rec.leaveDate = PAY.todayStr(); rec.periodEnd = rec.leaveDate; rec.leaveReason = '';
+      }
+    }
+    rec.name = currentName();
+  }
+
+  function changeWithClear(msg, fn) {
+    if (rec.items && rec.items.length) {
+      CJ.confirm(msg, function () { fn(); render(); }, '继续');
+    } else {
+      fn(); render();
+    }
+  }
+
+  function syncAdvanceItems() {
+    var rows = PAY.advanceRows(rec.month, rec.dept);
+    var map = {};
+    rows.forEach(function (r) { map[r.name] = r; });
+    var lost = [];
+    rec.items = (rec.items || []).map(function (it) {
+      var r = map[it.name];
+      if (!r) { lost.push(it.name); return null; }
+      return {
+        name: r.name, laborId: r.laborId, idCard: r.idCard, trade: r.trade,
+        employType: r.employType, team: r.team, company: r.company,
+        wage: r.wage, days: r.days, normalWage: r.normalWage,
+        paidAdvance: r.paidAdvance, available: r.available,
+        amount: Number(it.amount) || 0, remark: it.remark || '',
+        month: rec.month, dept: rec.dept
+      };
+    }).filter(Boolean);
+    return lost;
+  }
+
+  function refreshFinalItems(silent) {
+    if (rec.type === 'advance' || !rec.dept) return [];
+    var cutoff = cutoffOf(rec);
+    if (!cutoff) return [];
+    var rows = PAY.settlementRows(rec.dept, cutoff);
+    var map = {};
+    rows.forEach(function (r) { map[r.name] = r; });
+    var dropped = [];
+    rec.items = (rec.items || []).map(function (it) {
+      var r = map[it.name];
+      if (!r) { dropped.push(it.name); return null; }
+      var ni = PAY.buildSettlementItem(r);
+      ni.otherSubsidy = Number(it.otherSubsidy) || 0;
+      ni.otherDeduction = Number(it.otherDeduction) || 0;
+      ni.otherRemark = it.otherRemark || "";
+      ni.remark = it.remark || "";
+      PAY.recalcSettlementItem(ni);
+      return ni;
+    }).filter(Boolean);
+    rec.total = PAY.appTotal(rec);
+    if (!silent && dropped.length) CJ.toast('已移除不在当前区间/已结清的 ' + dropped.length + ' 人');
+    return dropped;
+  }
+
+  function field(label, control, cls) {
+    return '<div class="gp-field ' + (cls || '') + '"><label>' + label + '</label>' + control + '</div>';
+  }
+  function roField(label, value, cls) {
+    return field(label, '<div class="gp-ro">' + (value || '—') + '</div>', cls);
+  }
+  function input(id, value, ph, type, cls) {
+    return '<input id="' + id + '" type="' + (type || 'text') + '" value="' + PAY.esc(value || '') + '" placeholder="' + PAY.esc(ph || '') + '"' + (cls ? ' class="' + cls + '"' : '') + '>';
+  }
+  function select(id, value, options, cls) {
+    return '<select id="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + options.map(function (o) {
+      var v = typeof o === 'string' ? o : o.value, t = typeof o === 'string' ? o : o.text;
+      return '<option value="' + PAY.esc(v) + '"' + (value === v ? ' selected' : '') + '>' + PAY.esc(t) + '</option>';
+    }).join('') + '</select>';
+  }
+
+  function sizeText(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function attachmentItemsHtml(editable) {
+    var arr = rec.attachments || [];
+    if (!arr.length) return '<span class="gp-attach-empty">未上传附件</span>';
+    return arr.map(function (a, i) {
+      var link = a.data ? '<a class="link" href="' + PAY.esc(a.data) + '" download="' + PAY.esc(a.name) + '">下载</a>' : '';
+      return '<span class="gp-attach-item"><span class="nm" title="' + PAY.esc(a.name) + '">📎 ' + PAY.esc(a.name) + '</span>' +
+        '<span class="sz">' + sizeText(a.size) + '</span>' + link +
+        (editable ? '<span class="link danger" data-attach-del="' + i + '">删除</span>' : '') + '</span>';
+    }).join('');
+  }
+
+  function attachmentsControl() {
+    var editable = !isView;
+    var h = '<div class="gp-attach-box">' +
+      (editable ? '<button type="button" class="btn" id="btnAttach">＋ 上传附件</button><input type="file" id="f_attach" multiple style="display:none">' : '') +
+      '<div class="gp-attach-list" id="attachList">' + attachmentItemsHtml(editable) + '</div>' +
+      (editable ? '<span class="gp-hint">支持图片/PDF/Word/Excel，单个≤2MB，合计≤3MB</span>' : '') +
+      '</div>';
+    return h;
+  }
+
+  function refreshAttachList() {
+    var box = document.querySelector('#attachList');
+    if (box) box.innerHTML = attachmentItemsHtml(!isView);
+    bindAttachDelete();
+  }
+
+  function bindAttachDelete() {
+    document.querySelectorAll('[data-attach-del]').forEach(function (b) {
+      b.onclick = function () {
+        rec.attachments.splice(+b.dataset.attachDel, 1);
+        refreshAttachList();
+        CJ.toast('已移除附件');
+      };
+    });
+  }
+
+  function addAttachments(files) {
+    var picked = Array.prototype.slice.call(files || []);
+    if (!picked.length) return;
+    var current = rec.attachments || (rec.attachments = []);
+    var total = current.reduce(function (s, a) { return s + (Number(a.size) || 0); }, 0);
+    var ok = [], bad = [];
+    picked.forEach(function (f) {
+      if (f.size > 2 * 1024 * 1024) bad.push(f.name + '（超过 2MB）');
+      else if (total + f.size > 3 * 1024 * 1024) bad.push(f.name + '（合计超过 3MB）');
+      else { total += f.size; ok.push(f); }
+    });
+    if (bad.length) CJ.toast('未上传：' + bad.join('、'));
+    if (!ok.length) return;
+    var pending = ok.length;
+    ok.forEach(function (f) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        current.push({ name: f.name, size: f.size, type: f.type || '', data: String(reader.result || '') });
+        if (--pending === 0) { refreshAttachList(); CJ.toast('已添加 ' + ok.length + ' 个附件'); }
+      };
+      reader.onerror = function () {
+        if (--pending === 0) { refreshAttachList(); CJ.toast('附件读取失败，请重试'); }
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
+  function periodControl() {
+    if (isView) {
+      if (rec.type === 'advance') return '<div class="gp-ro">' + PAY.esc(PAY.monthText(rec.month)) + '</div>';
+      if (rec.type === 'resign') return '<div class="gp-ro">' + PAY.esc(rec.periodStart || '—') + '</div>';
+      return '<div class="gp-range"><input type="text" readonly value="' + PAY.esc(rec.periodStart || '—') + '"><span>至</span><input type="text" readonly value="' + PAY.esc(cutoffOf(rec) || '—') + '"></div>';
+    }
+    if (rec.type === 'advance') {
+      return select('f_month', rec.month, monthOptions());
+    }
+    if (rec.type === 'resign') return input('f_periodStart', rec.periodStart, '', 'date');
+    return '<div class="gp-range">' + input('f_periodStart', rec.periodStart, '', 'date') +
+      '<span>至</span>' + input('f_periodEnd', cutoffOf(rec), '', 'date') + '</div>';
+  }
+
+  function headerSection() {
+    var typeControl = isView ? '<div class="gp-ro">' + PAY.esc(PAY.typeText(rec.type)) + '</div>' :
+      select('f_type', rec.type, Object.keys(PAY.TYPE_TEXT).map(function (t) { return { value: t, text: PAY.TYPE_TEXT[t] }; }));
+    var deptControl = isView ? '<div class="gp-ro">' + PAY.esc(rec.dept || '—') + '</div>' :
+      select('f_dept', rec.dept, [{ value: '', text: '请选择申请部门' }].concat(DEPTS.map(function (d) { return { value: d, text: d }; })));
+    var status = '<div class="gp-ro"><span class="tag ' + PAY.statusCls(rec.status) + '">' + PAY.statusText(rec.status) + '</span></div>';
+    var laborControl = isView ? '<div class="gp-ro">' + PAY.esc(effectiveLabor() || '—') + '</div>' :
+      select('f_laborType', normalizeLabor(rec.laborType), laborOptions());
+    var groupControl = isView ? '<div class="gp-ro">' + PAY.esc(effectiveGroup() || '—') + '</div>' :
+      select('f_group', rec.group, groupOptions());
+    var isSettlement = rec.type === 'yearEnd' || rec.type === 'resign';
+    var h = '<div class="card"><div class="gp-top"><div><div class="gp-title">' +
+      (isView ? '查看工资单' : (isNew ? '新增工资单' : '修改工资单')) + ' ' +
+      '<span class="tag ' + PAY.statusCls(rec.status) + '">' + PAY.statusText(rec.status) + '</span>' +
+      (rec.id ? ' <span class="tag tag-plain" style="font-weight:500">' + PAY.esc(rec.id) + '</span>' : '') +
+      '</div><div class="gp-sub">审核通过即视为工资已发放；月度预支不结加班费、不扣考核罚款，清算时统一结算。</div></div>' +
+      '<span class="grow"></span>' +
+      (isView ? '<button class="btn" id="btnBack">返回</button>' +
+        ((rec.status === 'draft' || rec.status === 'rejected') ? '<button class="btn btn-primary" id="btnEdit">修改</button>' : '')
+        : '<button class="btn btn-primary" id="btnSave">保存草稿</button><button class="btn" id="btnSubmit">提交审核</button><button class="btn" id="btnBack">返回</button>') +
+      '</div><div class="gp-header">' +
+      '<div class="gp-meta-row">' +
+        roField('申请人', PAY.esc(rec.applicant)) +
+        roField('申请单号', rec.id ? PAY.esc(rec.id) : '保存后自动生成') +
+        field('状态', status) +
+      '</div>' +
+      field(rec.type === 'resign' ? '计薪开始日期<i>*</i>' : (rec.type === 'advance' ? '工资月份<i>*</i>' : '计薪期间'), periodControl()) +
+      (rec.type === 'resign' ? field('离职日期<i>*</i>', isView ? '<div class="gp-ro">' + PAY.esc(rec.leaveDate || '—') + '</div>' : input('f_leaveDate', rec.leaveDate, '', 'date')) : '') +
+      field('类型<i>*</i>', typeControl) +
+      field('申请部门<i>*</i>', deptControl) +
+      '<div class="gp-form-row4">' +
+        '<div class="gp-field gp-name-field' + (isSettlement ? ' gp-span3' : '') + '"><label>名称</label>' + (isView ? '<div class="gp-name-box">' + PAY.esc(rec.name || currentName()) + '</div>' : '<input id="f_name" class="gp-name-input" type="text" value="' + PAY.esc(rec.name || '') + '" placeholder="选择申请部门后自动生成">') + '</div>' +
+        (isSettlement ? '' : field('劳务类型', laborControl) + field('组别', groupControl)) +
+        roField('总金额', '<span class="gp-total" id="totalText">¥' + PAY.moneyText(PAY.appTotal(rec)) + '</span>', 'gp-total-field') +
+      '</div>' +
+      (rec.type === 'resign' ?
+        field('离职原因<i>*</i>', isView ? '<div class="gp-ro">' + PAY.esc(rec.leaveReason || '—') + '</div>' : input('f_leaveReason', rec.leaveReason, '如：个人原因离职、辞退', 'text'), 'gp-span3') : '') +
+      '<div class="gp-remark-attach">' +
+        field('备注', isView ? '<div class="gp-ro">' + PAY.esc(rec.remark || '—') + '</div>' : '<textarea id="f_remark" placeholder="说明本次工资发放的范围、口径或特殊情况">' + PAY.esc(rec.remark || '') + '</textarea>') +
+        field('附件', attachmentsControl()) +
+      '</div>' +
+      '</div></div>';
+    return h;
+  }
+
+  function emptyRow(cols) {
+    return '<tr><td colspan="' + cols + '"><div class="gp-empty">还没有工资明细<br><b id="emptyPick">＋ 选择劳务人员</b></div></td></tr>';
+  }
+
+  function advanceTable() {
+    var prevLabel = prevMonthLabel(rec.month);
+    var h = '<div class="table-wrap"><table class="table gp-table" style="table-layout:fixed">' +
+      '<colgroup><col style="width:44px"><col style="width:160px"><col style="width:150px"><col style="width:82px"><col style="width:100px"><col style="width:95px"><col style="width:85px"><col style="width:100px"><col style="width:95px"><col style="width:50px"></colgroup>' +
+      '<thead><tr><th class="center">序</th><th>姓名 / 工种</th><th>施工队 / 劳务公司</th><th class="right">工价</th><th class="center">' + PAY.esc(prevLabel) + '出勤</th><th class="right">' + PAY.esc(prevLabel) + '应发</th><th class="right">已预支</th><th class="right"><span class="gp-th-set">本次预支' + (isView ? '' : '<a href="javascript:;" class="link" id="bulkSet">设置</a>') + '</span></th><th>备注</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!rec.items.length) h += emptyRow(10);
+    rec.items.forEach(function (it, i) {
+      h += '<tr data-idx="' + i + '"><td class="center num">' + (i + 1) + '</td>' +
+        '<td><div class="gp-pname gp-person-link" data-att-person="' + i + '" title="查看该人上月月度考勤明细">' + PAY.esc(it.name) + '<span class="gp-person-hint">月度考勤</span></div><div class="gp-subline">' + PAY.esc(it.idCard || '') + '</div><div class="gp-tagline"><span class="tag tag-plain">' + PAY.esc(it.trade || '') + '</span><span class="tag tag-blue">' + PAY.esc(it.employType || '—') + '</span></div></td>' +
+        '<td><div class="gp-pname" style="font-weight:500">' + PAY.esc(it.team || '—') + '</div><div class="gp-subline">' + PAY.esc(it.company || '') + '</div></td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(it.wage) + '</span><div class="gp-subline">元/工日</div></td>' +
+        '<td class="center num">' + PAY.esc(it.days) + '</td>' +
+        '<td class="right"><span class="gp-money red">¥' + PAY.moneyText(it.normalWage) + '</span></td>' +
+        '<td class="right"><span class="gp-money red">¥' + PAY.moneyText(it.paidAdvance) + '</span></td>' +
+        '<td class="right">' + (isView ? '<span class="gp-money red">¥' + PAY.moneyText(it.amount) + '</span>' :
+          '<input class="gp-money-input" data-amount="' + i + '" type="number" min="0" step="0.01" value="' + Number(it.amount || 0).toFixed(2) + '">') + '</td>' +
+        '<td>' + (isView ? '<span class="gp-subline">' + PAY.esc(it.remark || '—') + '</span>' : '<input class="gp-remark-input" data-remark="' + i + '" value="' + PAY.esc(it.remark || '') + '" placeholder="选填">') + '</td>' +
+        '<td class="center"><span class="gp-ops">' + (isView ? '—' : '<span class="link danger" data-del-row="' + i + '">删除</span>') + '</span></td></tr>';
+    });
+    h += '</tbody></table></div>';
+    return h;
+  }
+
+  function netCellHtml(it) {
+    return '<span class="gp-money red">¥' + PAY.moneyText(it.payable) + '</span>' +
+      (it.carry > 0 ? '<div class="gp-subline" style="color:#c23a3a">不足 ¥' + PAY.moneyText(it.carry) + '</div>' : '');
+  }
+
+  function itemWage(it) {
+    var wage = Number(it.wage) || 0;
+    var days = Number(it.days) || 0;
+    if (!wage && days) wage = (Number(it.normalWage) || 0) / days;
+    return wage;
+  }
+
+  function itemGross(it) {
+    return (Number(it.normalWage) || 0) + (Number(it.overtimePay) || 0);
+  }
+
+  function monthEndOf(m) {
+    var p = String(m || '').split('-');
+    var y = Number(p[0]), mo = Number(p[1]);
+    if (!y || !mo) return m || '';
+    var last = new Date(y, mo, 0).getDate();
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(last).padStart(2, '0');
+  }
+
+  function monthLabelOf(m) {
+    var p = String(m || '').split('-');
+    if (!p[0] || !p[1]) return m || '—';
+    return p[0] + '年' + String(p[1]).padStart(2, '0') + '月';
+  }
+
+  function monthlyRowsOf(it) {
+    var cutoff = cutoffOf(rec);
+    var advMap = (PAY.advanceByMonth ? PAY.advanceByMonth(it.name, rec.dept, cutoff) : {}) || {};
+    var rows;
+    if (it.monthRows && it.monthRows.length) {
+      rows = it.monthRows.filter(function (r) { return !cutoff || r.month <= cutoff; }).map(function (r) {
+        return {
+          month: r.month, days: Number(r.days) || 0, wage: Number(r.wage) || 0,
+          normalWage: Number(r.normalWage) || 0, ot: Number(r.ot) || 0,
+          overtimePay: Number(r.overtimePay) || 0, advance: r.advance
+        };
+      });
+    } else {
+      var byMonth = {};
+      ((PAY.loadLedger && PAY.loadLedger()) || []).forEach(function (e) {
+        if (e.name !== it.name || e.dept !== rec.dept) return;
+        if (cutoff && e.month > cutoff) return;
+        if (!byMonth[e.month]) byMonth[e.month] = { month: e.month, days: 0, wage: 0, normalWage: 0, ot: 0, overtimePay: 0 };
+        var x = byMonth[e.month];
+        x.days += Number(e.days) || 0;
+        x.normalWage += Number(e.normalWage) || 0;
+        x.ot += Number(e.ot) || 0;
+        x.overtimePay += Number(e.overtimePay) || 0;
+        if (!x.wage) x.wage = Number(e.wage) || 0;
+      });
+      rows = Object.keys(byMonth).map(function (m) { return byMonth[m]; });
+    }
+    rows.sort(function (a, b) { return a.month < b.month ? -1 : a.month > b.month ? 1 : 0; });
+    rows.forEach(function (r) {
+      if (!r.wage && r.days) r.wage = Math.round((r.normalWage / r.days) * 100) / 100;
+      if (r.advance === undefined || r.advance === null || r.advance === '') r.advance = Number(advMap[r.month]) || 0;
+      r.gross = Math.round(((Number(r.normalWage) || 0) + (Number(r.overtimePay) || 0)) * 100) / 100;
+      r.balance = Math.round((r.gross - (Number(r.advance) || 0)) * 100) / 100;
+    });
+    return rows;
+  }
+
+  function pdField(label, value) {
+    return '<div class="gp-pd-f"><label>' + PAY.esc(label) + '</label><div class="v">' + PAY.esc(value || '—') + '</div></div>';
+  }
+
+  function pdSum(label, value, cls) {
+    return '<div class="gp-pd-sum-item ' + (cls || '') + '"><label>' + PAY.esc(label) + '</label><b>' + PAY.esc(value) + '</b></div>';
+  }
+
+  function personDetailHtml(it) {
+    var rows = monthlyRowsOf(it);
+    var cutoff = cutoffOf(rec);
+    var sum = { days: 0, normalWage: 0, ot: 0, overtimePay: 0, gross: 0, advance: 0, balance: 0 };
+    rows.forEach(function (r) {
+      sum.days += r.days;
+      sum.normalWage += r.normalWage;
+      sum.ot += r.ot;
+      sum.overtimePay += r.overtimePay;
+      sum.gross += r.gross;
+      sum.advance += (Number(r.advance) || 0);
+      sum.balance += r.balance;
+    });
+    var team = [it.team, it.company].filter(Boolean).join(' / ') || '—';
+    var period = (it.periodStart || '—') + ' 至 ' + (it.periodEnd || cutoff || '—');
+    var h = '<div class="gp-pd">' +
+      '<div class="gp-pd-top">' +
+        pdField('姓名', it.name) +
+        pdField('身份证号', it.idCard) +
+        pdField('工种', it.trade) +
+        pdField('用工类型', it.employType) +
+        pdField('施工队/劳务公司', team) +
+        pdField('计薪区间', period) +
+      '</div>' +
+      '<div class="gp-pd-table-wrap"><table class="gp-pd-table"><thead><tr>' +
+        '<th>月份 / 计薪区间</th><th class="center">出勤工日</th><th>日工价</th><th>出勤工资</th>' +
+        '<th class="center">加班工时</th><th>加班费</th><th>当月应发工资</th><th>当月已预支</th><th>预支后余额</th>' +
+      '</tr></thead><tbody>';
+    if (!rows.length) {
+      h += '<tr><td colspan="9" style="text-align:center;color:#a7b2c1;padding:26px 8px">暂无月度明细</td></tr>';
+    } else {
+      rows.forEach(function (r) {
+        var end = monthEndOf(r.month);
+        if (rec.type === 'resign' && cutoff && cutoff.slice(0, 7) === r.month) end = cutoff;
+        var bal = '<span class="money">¥' + PAY.moneyText(r.balance) + '</span>';
+        h += '<tr>' +
+          '<td><div class="gp-pd-month">' + PAY.esc(monthLabelOf(r.month)) + '</div><div class="gp-pd-period">' + PAY.esc(r.month + '-01 至 ' + end) + '</div></td>' +
+          '<td class="center">' + PAY.esc(r.days) + '</td>' +
+          '<td><span class="money">¥' + PAY.moneyText(r.wage) + '</span></td>' +
+          '<td><span class="money">¥' + PAY.moneyText(r.normalWage) + '</span></td>' +
+          '<td class="center">' + PAY.esc(r.ot) + '</td>' +
+          '<td><span class="money">¥' + PAY.moneyText(r.overtimePay) + '</span></td>' +
+          '<td><span class="money">¥' + PAY.moneyText(r.gross) + '</span></td>' +
+          '<td><span class="money">¥' + PAY.moneyText(r.advance) + '</span></td>' +
+          '<td>' + bal + '</td>' +
+        '</tr>';
+      });
+    }
+    h += '</tbody>';
+    if (rows.length) {
+      h += '<tfoot><tr><td>合计</td><td class="center">' + PAY.esc(sum.days) + '</td><td></td>' +
+        '<td><span class="money">¥' + PAY.moneyText(sum.normalWage) + '</span></td>' +
+        '<td class="center">' + PAY.esc(sum.ot) + '</td>' +
+        '<td><span class="money">¥' + PAY.moneyText(sum.overtimePay) + '</span></td>' +
+        '<td><span class="money">¥' + PAY.moneyText(sum.gross) + '</span></td>' +
+        '<td><span class="money">¥' + PAY.moneyText(sum.advance) + '</span></td>' +
+        '<td><span class="money">¥' + PAY.moneyText(sum.balance) + '</span></td></tr></tfoot>';
+    }
+    h += '</table></div>' +
+      '<div class="gp-pd-note">当月应发工资 = 出勤工资 + 加班费，不含其他补助；当月预支只统计已审核通过、本次可抵扣的预支单。</div>' +
+      '<div class="gp-pd-sum"><div class="gp-pd-sum-title">整单结算汇总</div><div class="gp-pd-sum-grid">' +
+        pdSum('应发工资（出勤+加班）', '¥' + PAY.moneyText((Number(it.normalWage) || 0) + (Number(it.overtimePay) || 0)), '') +
+        pdSum('其他补助（不计入应发）', '+¥' + PAY.moneyText(it.otherSubsidy), 'green') +
+        pdSum('待扣款（考核罚款）', '-¥' + PAY.moneyText(it.deduction), 'red') +
+        pdSum('其他扣款', '-¥' + PAY.moneyText(it.otherDeduction), 'red') +
+        pdSum('已预支（本次抵扣）', '-¥' + PAY.moneyText(it.paidAdvance), 'red') +
+        pdSum('本次实发', '¥' + PAY.moneyText(it.payable), 'final') +
+      '</div><div class="gp-pd-note">其他补助、扣款和已预支是整单级数据，不按月分摊；最终金额以“本次实发”为准。</div></div>' +
+      '</div>';
+    return h;
+  }
+
+  function openPersonDetail(it) {
+    if (!it) return;
+    CJ.openDrawer({
+      title: '人员月度明细 · ' + PAY.esc(it.name),
+      width: '920px',
+      html: personDetailHtml(it),
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  function attNum(v) {
+    return String(Math.round((Number(v) || 0) * 10) / 10);
+  }
+
+  function projCodeOf(name) {
+    var list = (window.CJS && CJS.PROJECTS) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i].code || '';
+    return '';
+  }
+
+  function attendanceSourceFor(it) {
+    var month = prevMonthOf(rec.month);
+    var list = [];
+    try { list = KQ.load() || []; } catch (e) { list = []; }
+    var found = [];
+    list.forEach(function (att) {
+      if (!att || att.month !== month) return;
+      if (String(att.dept || '') !== String(rec.dept || '')) return;
+      if (att.type !== '自营队') return;
+      if (att.status !== 'approved' && att.status !== 'completed') return;
+      var pid = '';
+      (att.people || []).forEach(function (id) {
+        var p = KQ.personById(id);
+        if (p && p.name === it.name) pid = id;
+      });
+      if (pid) found.push({ att: att, pid: pid });
+    });
+    found.sort(function (a, b) {
+      return String(b.att.createdAt || '').localeCompare(String(a.att.createdAt || ''));
+    });
+    return { month: month, att: found.length ? found[0].att : null, pid: found.length ? found[0].pid : '' };
+  }
+
+  function projectRowsOfAttendance(att, pid) {
+    var rows = [];
+    var raw = att.projectRows && att.projectRows[pid];
+    if (Array.isArray(raw)) rows = raw.slice();
+    if (!rows.length && window.CJS && CJS.DAY_DONE) {
+      var p = KQ.personById(pid);
+      var map = {};
+      Object.keys(CJS.DAY_DONE).forEach(function (date) {
+        if (date.slice(0, 7) !== att.month) return;
+        ((CJS.DAY_DONE[date] || {}).point || []).forEach(function (x) {
+          if (!p || x.name !== p.name) return;
+          var proj = String(x.proj || '').trim();
+          if (!map[proj]) map[proj] = { proj: proj, days: 0, ot: 0 };
+          map[proj].days += Number(x.days) || 0;
+          map[proj].ot += Number(x.ot) || 0;
+        });
+      });
+      rows = Object.keys(map).map(function (k) {
+        return { proj: map[k].proj, days: map[k].days, ot: map[k].ot };
+      });
+    }
+    rows = rows.map(function (r) {
+      var proj = String((r && r.proj) || '').trim();
+      if (proj === '未分配项目') proj = '';
+      return { proj: proj, days: attNum(r && r.days), ot: attNum(r && r.ot) };
+    });
+    rows.sort(function (a, b) {
+      if (Number(b.days) !== Number(a.days)) return Number(b.days) - Number(a.days);
+      return String(a.proj).localeCompare(String(b.proj), 'zh-CN');
+    });
+    return rows;
+  }
+
+  function attendanceCalendarHtml(att, pid) {
+    var dates = KQ.monthDates(att.month);
+    var cells = att.cells[pid] || [];
+    var y = Number(String(att.month).slice(0, 4));
+    var m = Number(String(att.month).slice(5, 7));
+    var lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    var total = Math.ceil((lead + dates.length) / 7);
+    var week = ['一', '二', '三', '四', '五', '六', '日'];
+    var h = '<div class="gp-att-cal-note"><span>上：出勤天数</span><span>下：加班小时</span><span>格内“—”表示 0</span></div>' +
+      '<table class="gp-att-cal"><thead><tr><th class="month" colspan="7">' + PAY.esc(PAY.monthText(att.month)) + '</th></tr><tr>';
+    week.forEach(function (w, i) { h += '<th class="' + (i === 6 ? 'sun' : '') + '">' + w + '</th>'; });
+    h += '</tr></thead><tbody>';
+    for (var row = 0; row < total; row++) {
+      h += '<tr>';
+      for (var col = 0; col < 7; col++) {
+        var idx = row * 7 + col - lead;
+        if (idx < 0 || idx >= dates.length) { h += '<td class="off"></td>'; continue; }
+        var d = dates[idx];
+        var c = cells[d.day - 1] || {};
+        var a = Number(c.a) || 0, o = Number(c.o) || 0;
+        var body = '';
+        if (a) body += '<span class="a">出 ' + attNum(a) + '</span>';
+        if (o) body += '<span class="o">加 ' + attNum(o) + 'H</span>';
+        if (!body) body = '<span class="mut">—</span>';
+        h += '<td class="' + (d.weekend ? 'weekend' : '') + '"><div class="d' + (d.sunday ? ' sun' : '') + '">' + d.day + '</div>' + body + '</td>';
+      }
+      h += '</tr>';
+    }
+    return h + '</tbody></table>';
+  }
+
+  function attendanceDetailHtml(it, src) {
+    var month = src.month;
+    var att = src.att, pid = src.pid;
+    var p = (pid && KQ.personById(pid)) || {};
+    var s = att ? KQ.stats(att, pid) : { days: 0, ot: 0 };
+    var prows = att ? projectRowsOfAttendance(att, pid) : [];
+    var pd = 0, po = 0;
+    prows.forEach(function (r) { pd += Number(r.days) || 0; po += Number(r.ot) || 0; });
+    var pBad = Math.abs(pd - s.days) > 0.05 || Math.abs(po - s.ot) > 0.05;
+    var team = [it.team, it.company].filter(Boolean).join(' / ') || '—';
+    var h = '<div class="gp-att">' +
+      '<div class="gp-att-hero"><div><div class="nm">' + PAY.esc(it.name) + '</div>' +
+        '<div class="sub">' + PAY.esc(it.idCard || p.idcard || '—') + ' · ' + PAY.esc(it.trade || p.trade || '—') + ' · ' + PAY.esc(it.employType || p.employ || '—') + '</div></div>' +
+        '<span class="grow"></span>' +
+        '<div class="gp-att-month">工资月 <b>' + PAY.esc(PAY.monthText(rec.month)) + '</b></div>' +
+        '<div class="gp-att-month">考勤月 <b>' + PAY.esc(PAY.monthText(month)) + '</b></div>' +
+      '</div>' +
+      '<div class="gp-pd-top">' +
+        pdField('姓名', it.name) +
+        pdField('身份证号', it.idCard || p.idcard) +
+        pdField('工种', it.trade || p.trade) +
+        pdField('用工类型', it.employType || p.employ) +
+        pdField('施工队 / 劳务公司', team) +
+        pdField('工资单月份', PAY.monthText(rec.month)) +
+      '</div>';
+
+    if (!att) {
+      h += '<div class="gp-att-empty"><b>未找到 ' + PAY.esc(PAY.monthText(month)) + ' 的审核通过考勤</b>' +
+        '该工资单的取数月份为 ' + PAY.esc(PAY.monthText(month)) + '，但未找到该人员在本部门“审核通过/已完成”的自营队考勤表。' +
+        '可能原因：考勤尚未编制、尚未提交、仍在 OA 审核中，或部门/用工类型不一致。当前工资单仍可继续填写，请先核对考勤来源。</div>' +
+        '</div>';
+      return h;
+    }
+
+    h += '<div class="gp-att-src"><div class="gp-att-src-head">来源考勤 <span class="tag ' + KQ.statusCls(att.status) + '">' + PAY.esc(KQ.statusText(att.status)) + '</span></div>' +
+      '<div class="gp-att-src-grid">' +
+        '<div><label>考勤单号</label><div class="v">' + PAY.esc(att.id) + '</div></div>' +
+        '<div><label>考勤表名称</label><div class="v">' + PAY.esc(att.name) + '</div></div>' +
+        '<div><label>审核节点</label><div class="v">' + PAY.esc(att.node || '—') + '</div></div>' +
+        '<div><label>编制人</label><div class="v">' + PAY.esc(att.creator || '—') + '</div></div>' +
+        '<div><label>提交时间</label><div class="v">' + PAY.esc(att.submittedAt || '—') + '</div></div>' +
+        '<div><label>考勤月份</label><div class="v">' + PAY.esc(PAY.monthText(att.month)) + '</div></div>' +
+      '</div></div>' +
+      '<div class="gp-att-sum">' +
+        '<div class="gp-att-sum-item"><label>出勤合计</label><b>' + attNum(s.days) + ' 天</b></div>' +
+        '<div class="gp-att-sum-item"><label>加班合计</label><b>' + attNum(s.ot) + ' H</b></div>' +
+        '<div class="gp-att-sum-item"><label>项目数量</label><b>' + prows.length + ' 个</b></div>' +
+        '<div class="gp-att-sum-item"><label>工资单取数</label><b>' + attNum(it.days) + ' 天</b></div>' +
+      '</div>' +
+      '<div class="gp-att-sec"><div class="gp-att-sec-title">项目分摊<span class="hint">来源考勤项目出勤 / 加班</span></div>';
+    if (!prows.length) {
+      h += '<div class="gp-att-proj-empty">该考勤单未记录项目分摊明细，仅能查看考勤合计与每日出勤。</div>';
+    } else {
+      h += '<table class="gp-att-proj"><thead><tr><th>项目名称</th><th>出勤（天）</th><th>加班（H）</th></tr></thead><tbody>';
+      prows.forEach(function (r) {
+        var code = r.proj ? projCodeOf(r.proj) : '';
+        h += '<tr><td><div class="proj">' + PAY.esc(r.proj || '待选择项目') + '</div>' + (code ? '<div class="code">' + PAY.esc(code) + '</div>' : '') + '</td>' +
+          '<td class="num">' + attNum(r.days) + '</td><td class="num">' + attNum(r.ot) + '</td></tr>';
+      });
+      h += '</tbody><tfoot><tr><td>项目合计' + (pBad ? '<span class="warn">与考勤合计不一致</span>' : '') + '</td>' +
+        '<td class="num">' + attNum(pd) + '</td><td class="num">' + attNum(po) + '</td></tr></tfoot></table>';
+    }
+    h += '</div>' +
+      '<div class="gp-att-sec"><div class="gp-att-sec-title">每日考勤<span class="hint">' + PAY.esc(PAY.monthText(att.month)) + '</span></div>' +
+      attendanceCalendarHtml(att, pid) + '</div>' +
+      '<div class="gp-att-note">本明细为只读数据，取自审核通过/已完成的月度考勤表；空白格按 0 计。如与工资单取数不一致，请先核对原考勤表。</div>' +
+      '</div>';
+    return h;
+  }
+
+  function openAttendanceDetail(it) {
+    if (!it) return;
+    var src = attendanceSourceFor(it);
+    var has = !!src.att;
+    var dr = CJ.openDrawer({
+      title: '人员月度考勤明细 · ' + PAY.esc(it.name) + ' · ' + PAY.esc(PAY.monthText(src.month)),
+      width: 'min(1080px, 96vw)',
+      html: attendanceDetailHtml(it, src),
+      footer: (has ? '<button class="btn" id="attOpenSource">查看原考勤表</button>' : '') + '<button class="btn" data-close="1">关闭</button>',
+      onMount: function (root) {
+        var b = root.querySelector('#attOpenSource');
+        if (b) b.onclick = function () {
+          window.open('../项目考勤表/考勤表编制.html?mode=view&id=' + encodeURIComponent(src.att.id), '_blank');
+        };
+      }
+    });
+    return dr;
+  }
+
+  function finalTable() {
+    var isSettlement = rec.type === 'yearEnd' || rec.type === 'resign';
+    var h = '<div class="table-wrap"><table class="table gp-table gp-final-table" style="table-layout:fixed">' +
+      '<colgroup><col style="width:44px"><col style="width:160px"><col style="width:120px"><col style="width:70px"><col style="width:56px"><col style="width:84px"><col style="width:92px"><col style="width:92px"><col style="width:88px"><col style="width:84px"><col style="width:88px"><col style="width:70px"><col style="width:96px"><col style="width:112px"><col style="width:50px"></colgroup>' +
+      '<thead><tr><th class="center">序</th><th>姓名 / 工种</th><th>计薪区间</th><th class="right">工价</th><th class="center">出勤工日</th><th class="right">出勤工资</th><th class="right">加班费</th><th class="right">应发工资</th><th class="right">其他补助</th><th class="right">待扣款</th><th class="right">其他扣款</th><th class="right">已预支</th><th class="right">本次实发</th><th>备注</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!rec.items.length) h += emptyRow(15);
+    rec.items.forEach(function (it, i) {
+      var dedLink = '<span class="gp-money red">¥' + PAY.moneyText(it.deduction) + '</span>' +
+        (it.deductionIds && it.deductionIds.length ? '<div class="gp-subline"><a href="javascript:;" class="link" data-ded="' + i + '">' + it.deductionIds.length + '笔</a></div>' : '');
+      h += '<tr data-idx="' + i + '"><td class="center num">' + (i + 1) + '</td>' +
+        '<td><div class="gp-pname' + (isSettlement ? ' gp-person-link' : '') + '"' + (isSettlement ? ' data-person-detail="' + i + '" title="查看人员月度明细"' : '') + '>' + PAY.esc(it.name) + (isSettlement ? '<span class="gp-person-hint">月度明细</span>' : '') + '</div><div class="gp-subline">' + PAY.esc(it.idCard || '') + '</div><div class="gp-tagline"><span class="tag tag-plain">' + PAY.esc(it.trade || '') + '</span><span class="tag tag-blue">' + PAY.esc(it.employType || '—') + '</span></div></td>' +
+        '<td><div class="gp-subline" style="margin-top:0">' + PAY.esc(it.periodStart || '') + '</div><div class="gp-subline">至 ' + PAY.esc(it.periodEnd || '') + '</div></td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(itemWage(it)) + '</span></td>' +
+        '<td class="center num">' + PAY.esc(it.days) + '</td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(it.normalWage) + '</span></td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(it.overtimePay) + '</span><div class="gp-subline">' + PAY.esc(it.ot) + ' 时</div></td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(itemGross(it)) + '</span></td>' +
+        '<td class="right">' + (isView ? '<span class="gp-money red">¥' + PAY.moneyText(it.otherSubsidy) + '</span>' :
+          '<input class="gp-money-input" data-subsidy="' + i + '" type="number" min="0" step="0.01" value="' + Number(it.otherSubsidy || 0).toFixed(2) + '" title="非工资性补助，计入本次实发">') + '</td>' +
+        '<td class="right">' + dedLink + '</td>' +
+        '<td class="right">' + (isView ? '<span class="gp-money red">¥' + PAY.moneyText(it.otherDeduction) + '</span>' :
+          '<input class="gp-money-input" data-other="' + i + '" type="number" min="0" step="0.01" value="' + Number(it.otherDeduction || 0).toFixed(2) + '" title="如工服、借款等非考核扣款">') + '</td>' +
+        '<td class="right"><span class="gp-money">¥' + PAY.moneyText(it.paidAdvance) + '</span></td>' +
+        '<td class="right" data-net-cell="' + i + '">' + netCellHtml(it) + '</td>' +
+        '<td>' + (isView ? '<span class="gp-subline">' + PAY.esc(it.remark || '—') + '</span>' : '<input class="gp-remark-input" data-remark="' + i + '" value="' + PAY.esc(it.remark || '') + '" placeholder="选填">') + '</td>' +
+        '<td class="center"><span class="gp-ops">' + (isView ? '—' : '<span class="link danger" data-del-row="' + i + '">删除</span>') + '</span></td></tr>';
+    });
+    h += '</tbody></table></div>';
+    return h;
+  }
+
+  function bodySection() {
+    var total = PAY.appTotal(rec);
+    var hintText = rec.type === 'advance' ? '出勤天数、应发工资取自审核通过的月度考勤；预支金额需人工填写，单人预支累计不得超过上月应发工资。' : '出勤工资、加班费取自审核通过的工资底账；考核罚款取考核罚款台账，其他扣款（工服、借款等）手工填写。';
+    if (rec.type === 'yearEnd' || rec.type === 'resign') hintText += ' 点击姓名可查看人员月度明细。';
+    else if (rec.type === 'advance') hintText += ' 点击姓名可查看该人上月月度考勤明细。';
+    var h = '<div class="card flush"><div class="gp-body-head"><span class="gp-sec-title">工资明细</span>' +
+      '<span class="gp-hint">' + hintText + '</span>' +
+      '<span class="grow"></span><span class="gp-total-inline">共 <b>' + rec.items.length + '</b> 人 · 合计 <b id="bodyHeadTotal">¥' + PAY.moneyText(total) + '</b></span>' +
+      (isView ? '' : '<button class="btn" id="btnRefresh" style="' + (rec.type === 'advance' ? 'display:none' : '') + '">重新取数</button><button class="btn btn-primary" id="btnPick">选择劳务人员</button>') +
+      '</div>' + (rec.type === 'advance' ? advanceTable() : finalTable()) +
+      '<div class="gp-foot"><span class="sum">' + (rec.type === 'advance' ? '本次预支合计' : '本次实发合计') + '<b id="bodyTotal">¥' + PAY.moneyText(total) + '</b></span><span class="grow"></span>' +
+      '<span class="gp-hint">' + (rec.type === 'advance' ? '不设 5000 元上限；单人预支累计不得超过上月应发工资。' : '审核通过即视为发放，考核罚款转为已扣款；其他扣款仅在本单扣减。') + '</span></div></div>';
+    return h;
+  }
+
+  function approvalSection() {
+    if (!rec.status || rec.status === 'draft') return '';
+    var h = '<div class="card gp-info"><div class="gp-info-title">审批信息</div><div class="gp-info-grid">' +
+      '<div class="gp-info-field"><label>提交时间</label><div class="v">' + PAY.esc(rec.submittedAt || '—') + '</div></div>' +
+      '<div class="gp-info-field"><label>审核人</label><div class="v">' + PAY.esc(rec.reviewer || '—') + '</div></div>' +
+      '<div class="gp-info-field"><label>审核时间</label><div class="v">' + PAY.esc(rec.reviewAt || '—') + '</div></div>' +
+      '<div class="gp-info-field gp-info-note"><label>审核意见</label><div class="v" style="' + (rec.status === 'rejected' ? 'color:#b23b3b' : '') + '">' + PAY.esc(rec.reviewNote || (rec.status === 'submitted' ? '等待审核' : '—')) + '</div></div></div></div>';
+    return h;
+  }
+
+  function render() {
+    rec.total = PAY.appTotal(rec);
+    var alert = rec.status === 'rejected' && rec.reviewNote ? '<div class="gp-alert">审核被拒：' + PAY.esc(rec.reviewNote) + ' 修改后可重新提交。</div>' : '';
+    content.innerHTML = headerSection() + alert + bodySection();
+    bind();
+  }
+
+  function bind() {
+    var back = function () { location.href = '自营队工资.html'; };
+    if (document.querySelector('#btnBack')) document.querySelector('#btnBack').onclick = back;
+    if (document.querySelector('#btnEdit')) document.querySelector('#btnEdit').onclick = function () { location.href = '工资申请.html?mode=edit&id=' + encodeURIComponent(rec.id); };
+    document.querySelectorAll('[data-person-detail]').forEach(function (node) {
+      node.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openPersonDetail(rec.items[Number(this.dataset.personDetail)]);
+      };
+    });
+    document.querySelectorAll('[data-att-person]').forEach(function (node) {
+      node.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openAttendanceDetail(rec.items[Number(this.dataset.attPerson)]);
+      };
+    });
+    if (isView) return;
+
+    document.querySelector('#btnSave').onclick = function () { persist(false); };
+    document.querySelector('#btnSubmit').onclick = function () { persist(true); };
+    var pick = document.querySelector('#btnPick'); pick.onclick = openPicker;
+    var bulkSet = document.querySelector('#bulkSet');
+    if (bulkSet) bulkSet.onclick = openBulkAmount;
+    var emptyPick = document.querySelector('#emptyPick'); if (emptyPick) emptyPick.onclick = openPicker;
+    var refresh = document.querySelector('#btnRefresh');
+    if (refresh) refresh.onclick = function () {
+      if (!rec.dept) return CJ.toast('请先选择申请部门');
+      refreshFinalItems(false);
+      render();
+      CJ.toast('已按当前考勤/扣款台账重新取数');
+    };
+
+    var fType = document.querySelector('#f_type');
+    if (fType) fType.onchange = function () {
+      var v = this.value;
+      changeWithClear('切换类型会清空已选人员，是否继续？', function () {
+        setType(v);
+        CJ.toast('已切换为' + PAY.typeText(v));
+      });
+    };
+    var fDept = document.querySelector('#f_dept');
+    if (fDept) fDept.onchange = function () {
+      var v = this.value;
+      changeWithClear('切换申请部门会清空已选人员，是否继续？', function () {
+        rec.dept = v; rec.group = ''; rec.items = [];
+        rec.name = currentName();
+      });
+    };
+    var fLabor = document.querySelector('#f_laborType');
+    if (fLabor) fLabor.onchange = function () {
+      var v = this.value;
+      changeWithClear('切换劳务类型会清空已选人员，是否继续？', function () {
+        rec.laborType = v; rec.items = [];
+      });
+    };
+    var fGroup = document.querySelector('#f_group');
+    if (fGroup) fGroup.onchange = function () {
+      var v = this.value;
+      changeWithClear('切换组别会清空已选人员，是否继续？', function () {
+        rec.group = v; rec.items = [];
+      });
+    };
+    var fMonth = document.querySelector('#f_month');
+    if (fMonth) fMonth.onchange = function () {
+      var v = this.value;
+      changeWithClear('切换工资月份会清空已选人员，是否继续？', function () {
+        rec.month = v; rec.items = []; rec.name = currentName();
+      });
+    };
+    ['f_periodStart', 'f_periodEnd', 'f_leaveDate'].forEach(function (id) {
+      var e = document.querySelector('#' + id);
+      if (!e) return;
+      e.onchange = function () {
+        if (id === 'f_periodStart') { rec.periodStart = this.value; rec.name = currentName(); return; }
+        var v = this.value;
+        changeWithClear('调整计薪截止日期会重新取数，可能移除不在区间内的人员，是否继续？', function () {
+          if (id === 'f_leaveDate' || rec.type === 'resign') { rec.leaveDate = v; rec.periodEnd = v; }
+          else rec.periodEnd = v;
+          rec.name = currentName();
+          refreshFinalItems(true);
+        });
+      };
+    });
+    var fLeaveReason = document.querySelector('#f_leaveReason');
+    if (fLeaveReason) fLeaveReason.oninput = function () { rec.leaveReason = this.value; };
+    var fRemark = document.querySelector('#f_remark');
+    if (fRemark) fRemark.oninput = function () { rec.remark = this.value; };
+    var fName = document.querySelector('#f_name');
+    if (fName) fName.oninput = function () { rec.name = this.value; };
+    var btnAttach = document.querySelector('#btnAttach');
+    var fAttach = document.querySelector('#f_attach');
+    if (btnAttach && fAttach) {
+      btnAttach.onclick = function () { fAttach.click(); };
+      fAttach.onchange = function () { addAttachments(this.files); this.value = ''; };
+    }
+    bindAttachDelete();
+
+    document.querySelectorAll('[data-amount]').forEach(function (e) {
+      e.oninput = function () {
+        var i = +e.dataset.amount;
+        rec.items[i].amount = Number(e.value) || 0;
+        rec.total = PAY.appTotal(rec);
+        document.querySelector('#totalText').textContent = '¥' + PAY.moneyText(rec.total);
+        document.querySelector('#bodyTotal').textContent = '¥' + PAY.moneyText(rec.total);
+        var bodyHead = document.querySelector('#bodyHeadTotal');
+        if (bodyHead) bodyHead.textContent = '¥' + PAY.moneyText(rec.total);
+        var it = rec.items[i];
+        if (it.amount > it.available + 0.001) {
+          e.style.borderColor = '#c23a3a';
+        } else {
+          e.style.borderColor = '';
+        }
+      };
+    });
+    document.querySelectorAll('[data-other]').forEach(function (e) {
+      e.oninput = function () {
+        var i = +e.dataset.other;
+        var v = Number(e.value);
+        if (!isFinite(v) || v < 0) v = 0;
+        rec.items[i].otherDeduction = PAY.round2(v);
+        PAY.recalcSettlementItem(rec.items[i]);
+        rec.total = PAY.appTotal(rec);
+        document.querySelector('#totalText').textContent = '¥' + PAY.moneyText(rec.total);
+        document.querySelector('#bodyTotal').textContent = '¥' + PAY.moneyText(rec.total);
+        var bodyHead = document.querySelector('#bodyHeadTotal');
+        if (bodyHead) bodyHead.textContent = '¥' + PAY.moneyText(rec.total);
+        var cell = document.querySelector('[data-net-cell="' + i + '"]');
+        if (cell) cell.innerHTML = netCellHtml(rec.items[i]);
+      };
+    });
+    document.querySelectorAll('[data-subsidy]').forEach(function (e) {
+      e.oninput = function () {
+        var i = +e.dataset.subsidy;
+        var v = Number(e.value);
+        if (!isFinite(v) || v < 0) v = 0;
+        rec.items[i].otherSubsidy = PAY.round2(v);
+        PAY.recalcSettlementItem(rec.items[i]);
+        rec.total = PAY.appTotal(rec);
+        document.querySelector('#totalText').textContent = '¥' + PAY.moneyText(rec.total);
+        document.querySelector('#bodyTotal').textContent = '¥' + PAY.moneyText(rec.total);
+        var bodyHead = document.querySelector('#bodyHeadTotal');
+        if (bodyHead) bodyHead.textContent = '¥' + PAY.moneyText(rec.total);
+        var cell = document.querySelector('[data-net-cell="' + i + '"]');
+        if (cell) cell.innerHTML = netCellHtml(rec.items[i]);
+      };
+    });
+    document.querySelectorAll('[data-remark]').forEach(function (e) {
+      e.oninput = function () { rec.items[+e.dataset.remark].remark = e.value; };
+    });
+    document.querySelectorAll('[data-del-row]').forEach(function (b) {
+      b.onclick = function () {
+        rec.items.splice(+b.dataset.delRow, 1);
+        render();
+      };
+    });
+    document.querySelectorAll('[data-ded]').forEach(function (b) {
+      b.onclick = function () { openDed(+b.dataset.ded); };
+    });
+    if (document.querySelector('#btnBack')) document.querySelector('#btnBack').onclick = back;
+  }
+
+  function persist(submit) {
+    if (!rec.dept) return CJ.toast('请选择申请部门');
+    if (rec.type === 'advance') {
+      if (!rec.month) return CJ.toast('请选择工资月份');
+      var lost = syncAdvanceItems();
+      if (lost.length) return CJ.toast('「' + lost.join('、') + '」已没有可继续预支的工资底账，请重新选择');
+      if (!rec.items.length) return CJ.toast('请选择劳务人员');
+      for (var i = 0; i < rec.items.length; i++) {
+        var it = rec.items[i];
+        if (!it.amount || it.amount <= 0) return CJ.toast('请填写「' + it.name + '」的本次预支金额');
+        if (it.amount > it.available + 0.001) return CJ.toast('「' + it.name + '」本次预支 ¥' + PAY.moneyText(it.amount) + '，加上已预支后将超过上月应发工资');
+      }
+    } else {
+      if (!rec.periodStart) return CJ.toast('请选择计薪开始日期');
+      if (!cutoffOf(rec)) return CJ.toast(rec.type === 'resign' ? '请选择离职日期' : '请选择清算截止日期');
+      if (rec.type === 'resign' && !(rec.leaveReason || '').trim()) return CJ.toast('请填写离职原因');
+      refreshFinalItems(true);
+      if (!rec.items.length) return CJ.toast('没有可清算的人员，请确认考勤已审核且存在未结工资');
+      if (rec.items.every(function (x) { return !x.payable; })) return CJ.toast('所选人员本次实发均为 0，请检查扣款/预支或重新取数');
+    }
+    rec.total = PAY.appTotal(rec);
+    if (!(rec.name || '').trim()) rec.name = currentName();
+
+    var apps = PAY.loadApps();
+    var now = PAY.todayStamp();
+    if (isNew) {
+      rec.id = PAY.nextAppId(apps);
+      rec.applyAt = now;
+      apps.unshift(rec);
+    } else {
+      var idx = -1;
+      apps.forEach(function (a, i) { if (a.id === rec.id) idx = i; });
+      if (idx > -1) apps[idx] = rec;
+    }
+    if (submit) {
+      rec.status = 'submitted';
+      rec.submittedAt = now;
+      rec.reviewer = ''; rec.reviewAt = ''; rec.reviewNote = '';
+    } else {
+      rec.status = 'draft';
+      if (rec.submittedAt) rec.submittedAt = '';
+    }
+    rec.applyAt = rec.applyAt || now;
+    var saved = PAY.saveApps(apps);
+    if (!saved) {
+      if (isNew) { rec.id = ''; }
+      return CJ.toast('附件过大，保存失败，请删除部分附件后重试');
+    }
+    try { sessionStorage.setItem('pay_flash', submit ? '已提交审核：' + rec.name : '已保存草稿：' + rec.name); } catch (e) {}
+    location.href = '自营队工资.html';
+  }
+
+  function openBulkAmount() {
+    if (!rec.items.length) return CJ.toast('请先选择劳务人员');
+    var minAvail = null;
+    rec.items.forEach(function (it) {
+      var v = Number(it.available) || 0;
+      if (minAvail === null || v < minAvail) minAvail = v;
+    });
+    var first = Number(rec.items[0].amount) || 0;
+    var same = rec.items.every(function (it) { return Math.abs((Number(it.amount) || 0) - first) < 0.005; });
+    var html = '<div class="gp-bulk-form">' +
+      '<div class="gp-hint">把当前 ' + rec.items.length + ' 人的本次预支统一改为同一金额；统一金额不能超过每个人上月应发工资扣除已预支后的剩余额度。</div>' +
+      '<div class="gp-bulk-row"><label>预支金额</label><input id="bulkAmount" type="number" min="0" step="0.01" value="' + (same ? first.toFixed(2) : '') + '" placeholder="请输入统一金额"><span class="unit">元</span></div>' +
+      '</div>';
+    CJ.openModal({
+      title: '统一设置预支金额', width: '460px', html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="bulkOk">确定设置</button>',
+      onMount: function (root, close) {
+        var input = root.querySelector('#bulkAmount');
+        input.focus();
+        input.select();
+        function submit() {
+          var v = Number(input.value);
+          if (!isFinite(v) || v <= 0) return CJ.toast('请输入大于 0 的预支金额');
+          if (v > minAvail + 0.001) return CJ.toast('统一金额超过某人上月应发工资扣除已预支后的剩余额度');
+          rec.items.forEach(function (it) { it.amount = Math.round(v * 100) / 100; });
+          close(); render();
+          CJ.toast('已为 ' + rec.items.length + ' 人统一设置预支金额 ¥' + PAY.moneyText(v));
+        }
+        root.querySelector('#bulkOk').onclick = submit;
+        input.onkeydown = function (e) { if (e.key === 'Enter') submit(); };
+      }
+    });
+  }
+
+  function openPicker() {
+    if (!rec.dept) return CJ.toast('请先选择申请部门');
+    var rows;
+    if (rec.type === 'advance') {
+      if (!rec.month) return CJ.toast('请先选择工资月份');
+      rows = PAY.advanceRows(rec.month, rec.dept);
+    } else {
+      var cutoff = cutoffOf(rec);
+      if (!cutoff) return CJ.toast(rec.type === 'resign' ? '请先选择离职日期' : '请先选择清算截止日期');
+      rows = PAY.settlementRows(rec.dept, cutoff);
+    }
+    if (!rows.length) return CJ.toast('没有可结算人员，请确认考勤已审核并已生成工资底账');
+    if (rec.laborType) {
+      rows = rows.filter(function (r) { return normalizeLabor(r.employType) === normalizeLabor(rec.laborType); });
+    }
+    if (rec.group) {
+      rows = rows.filter(function (r) { return (r.team || '') === rec.group; });
+    }
+    if (!rows.length) return CJ.toast('当前劳务类型/组别下没有可结算人员');
+
+    var existing = {};
+    rec.items.forEach(function (x) { existing[x.name] = 1; });
+    var selected = {};
+    var isAdv = rec.type === 'advance';
+
+    function personHtml(r) {
+      return '<div class="gp-pname">' + PAY.esc(r.name) + '</div><div class="gp-subline">' + PAY.esc(r.idCard || '') + '</div>';
+    }
+    function tableHead() {
+      var prevLabel = prevMonthLabel(rec.month);
+      if (isAdv) return '<th style="width:38px"><input type="checkbox" id="pkAll"></th><th>姓名 / 身份证</th><th>工种 / 用工</th><th>施工队 / 劳务公司</th><th>出勤</th><th>' + PAY.esc(prevLabel) + '应发</th><th>已预支</th>';
+      return '<th style="width:38px"><input type="checkbox" id="pkAll"></th><th>姓名 / 身份证</th><th>工种 / 用工</th><th>施工队 / 劳务公司</th><th>出勤</th><th>出勤工资</th><th>加班费</th><th>扣款</th><th>已预支</th><th>本次实发</th>';
+    }
+    function tableRow(r, i) {
+      var done = !!existing[r.name];
+      var disable = done || (isAdv ? r.available <= 0 : r.payable <= 0);
+      var search = [r.name, r.idCard, r.trade, r.team, r.company].join(' ').toLowerCase();
+      var h = '<tr class="' + (disable ? 'disabled' : '') + '" data-search="' + PAY.esc(search) + '">' +
+        '<td><input type="checkbox" data-name="' + PAY.esc(r.name) + '"' + (disable ? ' disabled' : '') + (done ? ' checked' : '') + '></td>' +
+        '<td class="name">' + personHtml(r) + (done ? '<div class="gp-subline" style="color:#12a05c">已添加</div>' : '') + '</td>' +
+        '<td><div>' + PAY.esc(r.trade || '') + '</div><div><span class="tag tag-blue">' + PAY.esc(r.employType || '—') + '</span></div></td>' +
+        '<td class="name"><div class="gp-pname" style="font-weight:500">' + PAY.esc(r.team || '—') + '</div><div class="gp-subline">' + PAY.esc(r.company || '') + '</div></td>' +
+        '<td class="num">' + PAY.esc(r.days) + '</td>';
+      if (isAdv) {
+        h += '<td class="num">¥' + PAY.moneyText(r.normalWage) + '</td><td class="num">¥' + PAY.moneyText(r.paidAdvance) + '</td>';
+      } else {
+        h += '<td class="num">¥' + PAY.moneyText(r.normalWage) + '</td><td class="num">¥' + PAY.moneyText(r.overtimePay) + '</td><td class="num">¥' + PAY.moneyText(r.deduction) + '</td><td class="num">¥' + PAY.moneyText(r.paidAdvance) + '</td><td class="num" style="color:#b23b3b;font-weight:600">¥' + PAY.moneyText(r.payable) + '</td>';
+      }
+      return h + '</tr>';
+    }
+
+    var scopeText = [];
+    if (rec.laborType) scopeText.push('劳务类型：' + normalizeLabor(rec.laborType));
+    if (rec.group) scopeText.push('组别：' + rec.group);
+    var html = '<div class="gp-pick-head"><input id="pkSearch" placeholder="搜索姓名、身份证、工种、施工队"><span class="gp-pick-count" id="pkCount">共 ' + rows.length + ' 人</span><span class="grow"></span><span class="gp-hint">' + (scopeText.length ? '当前范围：' + PAY.esc(scopeText.join('；')) + '；' : '') + (isAdv ? '只显示该月已审核且仍可继续预支的人员。' : '只显示有未结工资的人员；实发为 0 的不可选。') + '</span></div>' +
+      '<div class="gp-pick-scroll"><table class="gp-pick-table"><thead><tr>' + tableHead() + '</tr></thead><tbody>' +
+      rows.map(tableRow).join('') + '</tbody></table></div>' +
+      '<div class="gp-hint" style="margin-top:8px">已选 <b id="pkSelected">0</b> 人；已添加的人员不可重复选择。</div>';
+
+    CJ.openModal({
+      title: '选择劳务人员', width: '1120px', html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="pkOk">确定添加</button>',
+      onMount: function (root, close) {
+        root.querySelectorAll('[data-name]').forEach(function (cb) {
+          cb.onchange = function () {
+            if (cb.checked) selected[cb.dataset.name] = 1; else delete selected[cb.dataset.name];
+            root.querySelector('#pkSelected').textContent = Object.keys(selected).length;
+          };
+        });
+        var all = root.querySelector('#pkAll');
+        if (all) all.onchange = function () {
+          root.querySelectorAll('[data-name]').forEach(function (cb) {
+            var tr = cb.closest('tr');
+            if (tr && tr.style.display === 'none') return;
+            if (cb.disabled) return;
+            cb.checked = all.checked;
+            if (cb.checked) selected[cb.dataset.name] = 1; else delete selected[cb.dataset.name];
+          });
+          root.querySelector('#pkSelected').textContent = Object.keys(selected).length;
+        };
+        root.querySelector('#pkSearch').oninput = function () {
+          var key = this.value.trim().toLowerCase();
+          var shown = 0;
+          root.querySelectorAll('tbody tr').forEach(function (tr) {
+            var hit = !key || (tr.dataset.search || '').indexOf(key) > -1;
+            tr.style.display = hit ? '' : 'none';
+            if (hit) shown++;
+          });
+          root.querySelector('#pkCount').textContent = '共 ' + shown + ' 人';
+        };
+        root.querySelector('#pkOk').onclick = function () {
+          var added = 0;
+          rows.forEach(function (r) {
+            if (!selected[r.name] || existing[r.name]) return;
+            if (isAdv && r.available <= 0) return;
+            if (!isAdv && r.payable <= 0) return;
+            if (isAdv) rec.items.push(PAY.buildItemFromRow(r, 0));
+            else rec.items.push(PAY.buildSettlementItem(r));
+            added++;
+          });
+          if (!added) return CJ.toast('请勾选要添加的人员');
+          close(); render(); CJ.toast('已添加 ' + added + ' 人');
+        };
+      }
+    });
+  }
+
+  function openDed(idx) {
+    var it = rec.items[idx];
+    if (!it) return;
+    var all = PAY.loadDeductions();
+    var list = (it.deductionIds || []).length ? all.filter(function (d) { return it.deductionIds.indexOf(d.id) > -1; }) : PAY.pendingDeductions(it.name, cutoffOf(rec));
+    if (!list.length) return CJ.toast('该人员没有待扣款');
+    var total = list.reduce(function (a, d) { return a + Number(d.amount || 0); }, 0);
+    var rows = list.map(function (d, i) {
+      return '<tr><td>' + (i + 1) + '</td><td class="name">' + PAY.esc(PAY.deductionTypeText(d.type)) + '</td><td>¥' + PAY.moneyText(d.amount) + '</td><td>' + PAY.esc(d.date) + '</td><td class="name">' + PAY.esc(d.remark || '') + '</td><td>' + PAY.esc(PAY.DED_STATUS[d.status || 'pending'] || d.status) + '</td></tr>';
+    }).join('');
+    CJ.openModal({
+      title: '考核罚款明细 · ' + it.name, width: '700px',
+      html: '<div class="gp-note-box">本次清算取待扣款，审核通过后自动转为已扣款，不会重复扣。</div>' +
+        '<table class="gp-ded-table"><thead><tr><th style="width:40px">序</th><th>考核类型</th><th>金额</th><th>发生日期</th><th>说明</th><th>状态</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="margin-top:10px;text-align:right;font-size:12.5px;color:#68778c">合计 <b style="font-family:var(--mono);color:#b23b3b;font-size:15px">¥' + PAY.moneyText(total) + '</b></div>',
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

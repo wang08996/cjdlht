@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 考勤表编制</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .app{min-width:940px;}
+  .kq-ro{height:30px;border:1px solid #e3e9f1;background:#f7f9fc;border-radius:4px;padding:0 9px;display:flex;align-items:center;font-size:12.5px;color:#5b6a7d;min-width:0;}
+  .kq-count-box{height:30px;border:1px solid #dbe4ef;background:#f5f8ff;border-radius:4px;display:flex;align-items:center;gap:6px;padding:0 9px;font-size:12.5px;color:#5b6a7d;}
+  .kq-count-box b{color:var(--primary);font-size:15px;font-family:var(--mono);}
+  .kq-file-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0;}
+  .kq-file-name{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #e1e8f1;background:#f8fafd;border-radius:4px;font-size:12.5px;color:#3c4d63;max-width:100%;}
+  .kq-file-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px;}
+  .kq-matrix-wrap{overflow-x:auto;background:#fff;}
+  .kq-matrix{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px;}
+  .kq-matrix th,.kq-matrix td{border-right:1px solid #e8edf4;border-bottom:1px solid #e8edf4;padding:4px 3px;text-align:center;background:#fff;vertical-align:middle;}
+  .kq-matrix th{background:#f7f9fc;color:#4d5c70;font-weight:500;white-space:nowrap;}
+  .kq-matrix th.kq-date,.kq-matrix th.kq-week{font-size:11.5px;line-height:1.5;padding:4px 2px;}
+  .kq-matrix th.kq-week{font-weight:400;color:#8795a8;}
+  .kq-matrix th.kq-sun{color:#c0504d;}
+  .kq-matrix th.kq-sun-week{color:#c0504d;font-weight:500;}
+  .kq-matrix td.kq-day{padding:4px 2px;}
+  .kq-matrix td.kq-day.kq-weekend{background:#fbfcfe;}
+  .kq-matrix td.kq-day.kq-sunday{background:#fffafa;}
+  .kq-matrix .kq-sticky1,.kq-matrix .kq-sticky2,.kq-matrix .kq-sticky3,.kq-matrix .kq-expandcell{position:sticky;z-index:3;background:#fff;}
+  .kq-matrix th.kq-sticky1,.kq-matrix th.kq-sticky2,.kq-matrix th.kq-sticky3,.kq-matrix th.kq-expandcell{background:#f7f9fc;z-index:6;}
+  .kq-matrix .kq-sticky1{left:0;width:40px;}
+  .kq-matrix .kq-sticky2{left:40px;width:132px;text-align:left;padding-left:9px;}
+  .kq-matrix .kq-expandcell{left:172px;width:26px;}
+  .kq-matrix .kq-sticky3{left:198px;width:106px;box-shadow:2px 0 4px rgba(20,40,70,.06);}
+  .kq-matrix .kq-opscell{width:58px;position:sticky;right:0;z-index:3;background:#fff;box-shadow:-2px 0 4px rgba(20,40,70,.08);}
+  .kq-matrix th.kq-opscell{background:#f7f9fc;z-index:6;}
+  .kq-matrix tbody tr:hover td.kq-opscell{background:#f8fbff;}
+  .kq-matrix tbody tr:hover td{background:#f8fbff;}
+  .kq-matrix tbody tr:hover td.kq-weekend{background:#f5f9ff;}
+  .kq-matrix tbody tr:hover .kq-sticky1,.kq-matrix tbody tr:hover .kq-sticky2,.kq-matrix tbody tr:hover .kq-sticky3,.kq-matrix tbody tr:hover .kq-expandcell{background:#f8fbff;}
+  .kq-day-in{display:flex;flex-direction:column;gap:2px;align-items:center;}
+  .kq-day-in input{width:38px;height:20px;border:1px solid #dbe4ef;border-radius:2px;text-align:center;padding:0;font-size:11px;color:#1d2733;background:#fff;outline:none;}
+  .kq-day-in input.kq-ot{color:#1a70d6;background:#fbfdff;}
+  .kq-day-in input:focus{border-color:var(--primary);background:#fff;}
+  .kq-day-in input:disabled{background:#f5f7fa;color:#465568;opacity:1;border-color:#e5eaf2;}
+  .kq-day-in input.kq-ot:disabled{color:#3b6fb2;background:#f5f8fc;}
+  .kq-day-in input::-webkit-outer-spin-button,.kq-day-in input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .kq-day-in input[type=number]{-moz-appearance:textfield;}
+  .kq-name-cell .n{font-weight:700;color:#0f63c8;margin-right:4px;cursor:pointer;padding:1px 4px;border-radius:3px;background:#eef4ff;transition:background .15s,color .15s;}
+  .kq-name-cell .n:hover{color:#0a4f9e;background:#dceaff;text-decoration:underline;}
+  .kq-pull-hint{color:#0f63c8;font-weight:700;background:#eef4ff;padding:1px 6px;border-radius:3px;white-space:nowrap;}
+  .kq-pt-person{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;background:#f8fafd;border:1px solid #e6edf6;border-radius:5px;}
+  .kq-pt-person .who{font-size:18px;font-weight:700;color:#12233a;line-height:1.2;}
+  .kq-pt-person .meta{margin-top:5px;font-size:12.5px;color:#748399;}
+  .kq-pt-person .month{font-size:12.5px;color:#3c4d63;background:#fff;border:1px solid #dbe4ef;border-radius:4px;padding:5px 9px;white-space:nowrap;}
+  .kq-pt-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;}
+  .kq-pt-card{padding:10px 12px;background:#fbfcfe;border:1px solid #e6edf6;border-radius:5px;}
+  .kq-pt-card label{display:block;font-size:12px;color:#8795a8;margin-bottom:4px;}
+  .kq-pt-card b{font-family:var(--mono);font-size:19px;color:#12233a;font-weight:700;}
+  .kq-pt-card b em{font-style:normal;font-size:12px;color:#748399;font-weight:400;margin-left:3px;}
+  .kq-pt-source{margin:2px 0 12px;padding:9px 12px;background:#f7faff;border:1px solid #e8eef7;border-radius:4px;color:#6b7a8d;font-size:12.5px;line-height:1.65;}
+  .kq-pt-source b{color:#3c4d63;font-weight:600;}
+  .kq-pt-wrap{border:1px solid #e8edf4;border-radius:5px;overflow:auto;max-height:calc(100vh - 330px);}
+  .kq-pt-table{min-width:780px;}
+  .kq-pt-table th,.kq-pt-table td{padding:8px 8px;font-size:12.5px;}
+  .kq-pt-table th{background:#f7f9fc;color:#4d5c70;font-weight:500;white-space:nowrap;}
+  .kq-pt-table td.num,.kq-pt-table th.num{text-align:right;font-family:var(--mono);white-space:nowrap;}
+  .kq-pt-table td.date{white-space:nowrap;}
+  .kq-pt-table td.proj{min-width:200px;line-height:1.55;}
+  .kq-pt-table td.task{min-width:120px;line-height:1.55;color:#3c4d63;}
+  .kq-pt-table td.by{white-space:nowrap;color:#3c4d63;}
+  .kq-pt-table td.at{white-space:nowrap;font-family:var(--mono);font-size:11.5px;color:#5b6a7d;}
+  .kq-pt-table td.muted{color:#a3afbe;}
+  .kq-pt-table tfoot td{background:#fbfcfe;font-weight:600;color:#12233a;border-top:1px solid #dfe7f1;}
+  .kq-pt-empty{padding:44px 16px !important;text-align:center;color:#9aa8ba;}
+  .kq-tag{display:inline-flex;align-items:center;height:16px;line-height:1;padding:0 5px;border-radius:2px;font-size:10.5px;border:1px solid #dbe4ef;color:#6b7a8d;background:#f7f9fc;margin-right:3px;white-space:nowrap;}
+  .kq-tag.blue{color:var(--primary);border-color:#cfe0f7;background:#eef4ff;}
+  .kq-sub{line-height:1.55;font-size:11.5px;color:#3c4d63;text-align:left;padding-left:6px;}
+  .kq-sub span{color:#8795a8;font-size:11px;}
+  .kq-sub b{font-family:var(--mono);color:#12233a;font-weight:600;}
+  .kq-sub b.ot{color:#1a70d6;}
+  .kq-sub-top{display:block;white-space:nowrap;}
+  .kq-expandcell{text-align:center;padding:0 !important;}
+  .kq-expand{width:18px;height:18px;line-height:16px;padding:0;border:1px solid #cfe0f7;border-radius:3px;background:#f4f8ff;color:#1a70d6;font-size:13px;font-weight:700;cursor:pointer;}
+  .kq-expand:hover{background:#e6f0ff;border-color:#9fc4f4;}
+  .kq-expand.open{background:#e8f2ff;border-color:#9fc4f4;}
+  .kq-expand.bad{border-color:#d9534f;background:#fff5f4;color:#c9302c;}
+  .kq-proj-bad{display:block;color:#c9302c !important;font-size:10.5px !important;line-height:1.45;margin-top:2px;white-space:nowrap;}
+  .kq-proj-row td{background:#fbfcff !important;border-bottom:1px solid #dfe7f1 !important;padding:0 !important;text-align:left;}
+  .kq-proj-box{width:100%;max-width:min(920px,calc(100vw - 330px));box-sizing:border-box;padding:9px 14px 12px 48px;}
+  .kq-proj-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:7px;border-bottom:1px solid #e8edf5;}
+  .kq-proj-head b{font-size:12.5px;color:#12233a;}
+  .kq-proj-head .hint-text{font-size:11.5px;color:#8795a8;}
+  .kq-proj-head .proj-add-link{font-size:11.5px;white-space:nowrap;}
+  .kq-proj-head .grow{flex:1;}
+  .kq-proj-head .btn{height:26px;padding:0 10px;font-size:12px;}
+  .kq-proj-lines{max-height:300px;overflow:auto;}
+  .kq-proj-line{display:block;padding:9px 0;border-bottom:1px dashed #edf1f7;}
+  .kq-proj-line .pname{display:block;font-size:12.5px;color:#1d2733;font-weight:600;line-height:1.5;margin-bottom:5px;}
+  .kq-proj-line .pname.pending{color:#c9302c;}
+  .kq-proj-line .pname.pending[data-assign-proj]{cursor:pointer;}
+  .kq-proj-line .pname.pending[data-assign-proj]:hover{text-decoration:underline;}
+  .pending-label{font-weight:700;color:#c9302c;}
+  .pending-hint{font-size:11.5px;color:#8795a8;font-weight:400;margin-left:8px;}
+  .kq-pending-alert{display:flex;align-items:flex-start;gap:8px;margin:0 16px 10px;padding:9px 12px;border:1px solid #f0c8c4;border-left:3px solid #c9302c;border-radius:4px;background:#fff6f5;color:#8f2320;font-size:12px;line-height:1.6;}
+  .kq-pending-alert b{color:#c9302c;font-weight:700;}
+  .kq-pending-alert .ico{flex:0 0 auto;width:16px;height:16px;line-height:16px;margin-top:1px;border-radius:50%;background:#c9302c;color:#fff;text-align:center;font-weight:700;font-size:11px;}
+  .kq-proj-line .prow-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .kq-proj-line label{font-size:11.5px;color:#748399;white-space:nowrap;}
+  .kq-proj-line input{width:50px;height:25px;border:1px solid #dbe4ef;border-radius:3px;padding:0 5px;text-align:right;font-family:var(--mono);font-size:12px;color:#12233a;background:#fff;outline:none;}
+  .kq-proj-line input:focus{border-color:var(--primary);}
+  .kq-proj-line .unit{font-size:11.5px;color:#8795a8;}
+  .kq-proj-line .prow-act{display:inline-flex;align-items:center;gap:14px;margin-left:10px;}
+  .kq-proj-line .link{font-size:11.5px;}
+  .kq-proj-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:8px;font-size:12px;color:#5b6a7d;}
+  .kq-proj-foot b{font-family:var(--mono);color:#12233a;font-size:13px;}
+  .kq-proj-foot .bad{color:#c9302c;font-weight:600;}
+  .kq-proj-foot .ok{color:#0f6b4a;font-weight:600;}
+  .kq-proj-empty{padding:12px 2px;font-size:12px;color:#9aa8ba;}
+  .kq-proj-add label{display:block;font-size:12.5px;color:#4d5c70;margin-bottom:6px;}
+  .kq-proj-add select,.kq-proj-add input{width:100%;height:34px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;outline:none;box-sizing:border-box;}
+  .kq-proj-add select:focus,.kq-proj-add input:focus{border-color:var(--primary);}
+  .kq-proj-pick-list{margin-top:8px;max-height:260px;overflow:auto;border:1px solid #dfe7f1;border-radius:4px;background:#fff;}
+  .kq-proj-pick-item{padding:8px 10px;border-bottom:1px solid #eef2f7;cursor:pointer;}
+  .kq-proj-pick-item:last-child{border-bottom:0;}
+  .kq-proj-pick-item:hover{background:#f7fbff;}
+  .kq-proj-pick-item.active{background:#eaf3ff;box-shadow:inset 3px 0 0 var(--primary);}
+  .kq-proj-pick-item .name{font-size:12.5px;color:#1d2733;font-weight:600;line-height:1.45;}
+  .kq-proj-pick-item .code{font-size:11px;color:#8795a8;margin-top:2px;font-family:var(--mono);}
+  .kq-proj-pick-empty{padding:16px 10px;text-align:center;font-size:12px;color:#9aa8ba;}
+  .kq-empty{padding:38px 16px !important;text-align:center;color:#9aa8ba;}
+  .kq-empty .link{color:var(--primary);}
+  .kq-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 14px;background:#f8fafd;border-bottom:1px solid #e8edf4;color:#748399;font-size:12px;}
+  .kq-legend b{color:#3c4d63;font-weight:600;}
+  .kq-legend .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:#fff;border:1px solid #bcd2ee;vertical-align:middle;}
+  .kq-legend .dot.ot{background:#fbfdff;border-color:#b7cfee;}
+  .kq-review{display:flex;flex-wrap:wrap;gap:16px 44px;padding:2px 0 4px;}
+  .kq-review .item label{display:block;color:#8795a8;font-size:12px;margin-bottom:5px;}
+  .kq-review .item value{font-size:13px;color:#1d2733;}
+  .kq-review-note{margin-top:10px;padding:9px 12px;background:#f7faff;border:1px solid #e8eef7;border-radius:4px;color:#6b7a8d;font-size:12.5px;line-height:1.65;}
+  .kq-pk-filter{display:flex;flex-wrap:wrap;gap:10px 16px;padding:0 0 12px;border-bottom:1px solid #eef3fa;margin-bottom:10px;}
+  .kq-pk-filter .it{display:flex;align-items:center;gap:6px;}
+  .kq-pk-filter .it label{font-size:12.5px;color:#4d5c70;white-space:nowrap;}
+  .kq-pk-filter .it input,.kq-pk-filter .it select{height:29px;border:1px solid #dbe4ef;border-radius:4px;padding:0 8px;font-size:12.5px;color:#1d2733;width:132px;}
+  .kq-pk-filter .it input:focus,.kq-pk-filter .it select:focus{border-color:var(--primary);outline:none;}
+  .kq-pk-table{min-width:820px;}
+  .kq-pk-table th,.kq-pk-table td{padding:8px 8px;font-size:12.5px;}
+  .kq-pk-table tr.sel{background:#eef4ff;}
+  .kq-pk-table tr.sel td{background:#eef4ff;}
+  .kq-pk-table .kq-pk-cbx{width:15px;height:15px;accent-color:var(--primary);cursor:pointer;}
+  .kq-pk-table .name{text-align:left;}
+  .kq-pk-table .att{color:#1a70d6;font-size:12px;white-space:nowrap;}
+  .kq-pk-table .att em{font-style:normal;color:#7b5cc4;margin-left:8px;}
+  .kq-pk-pager{display:flex;align-items:center;gap:6px;justify-content:flex-end;padding:10px 2px 0;font-size:12px;color:#7b8899;}
+  .kq-pk-pager .pg{min-width:25px;height:25px;border:1px solid #dbe4ef;background:#fff;border-radius:3px;cursor:pointer;color:#4d5c70;padding:0 5px;}
+  .kq-pk-pager .pg.cur{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .kq-pk-pager .pg[disabled]{opacity:.45;cursor:not-allowed;}
+  .kq-pk-tip{color:#8795a8;font-size:12px;margin-right:auto;}
+  .kq-basic .dt-sec{padding:10px 16px 12px;}
+  .kq-basic .dt-sec-title{margin-bottom:6px;font-size:12.5px;}
+  .kq-basic .form-grid{gap:0 16px;}
+  .kq-basic .field{padding:2px 0;gap:3px;}
+  .kq-basic .field label{font-size:12px;line-height:1.5;}
+  .kq-basic .field input,.kq-basic .field select,.kq-basic .field textarea{height:28px;font-size:12.5px;padding:0 8px;}
+  .kq-basic .field textarea{min-height:44px;padding:5px 8px;line-height:1.45;}
+  .kq-basic .kq-ro,.kq-basic .kq-count-box{height:28px;font-size:12px;}
+  .kq-basic .kq-file-line{padding:0;}
+  .kq-basic .kq-file-name{padding:4px 8px;}
+  @media (max-width:1100px){
+    .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .form-grid .span3{grid-column:1/-1;}
+    .kq-basic .kq-attach{grid-column:1/-1;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="考勤数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '项目考勤表' });
+  var params = new URLSearchParams(location.search);
+  var mode = params.get('mode') || 'new';
+  var recId = params.get('id') || '';
+  var ALL = KQ.load();
+  var rec = null;
+  var nameAuto = false;
+  var readonly = false;
+  var modeLabel = '新增考勤';
+  var expandedPids = {};
+
+  if (mode === 'view') modeLabel = '查看考勤';
+  else if (mode === 'edit') modeLabel = '修改考勤';
+
+  if (mode === 'new') {
+    var now = new Date();
+    var month = now.getFullYear() + '-' + (now.getMonth() + 1 < 10 ? '0' : '') + (now.getMonth() + 1);
+    rec = {
+      id: '', name: '', type: '自营队', month: month, dept: '', status: 'pending',
+      node: '项目负责人', creator: '王春海', createdAt: '', submittedAt: '',
+      remark: '', file: '', fileSize: '', fileData: '', people: [], cells: {}, dailyPull: {}, projectRows: {}
+    };
+    nameAuto = true;
+  } else {
+    for (var i = 0; i < ALL.length; i++) if (ALL[i].id === recId) { rec = ALL[i]; break; }
+    if (!rec) {
+      content.innerHTML = '<div class="card"><div class="card-body" style="padding:48px;text-align:center;color:#8795a8">' +
+        '未找到编号为「' + KQ.esc(recId) + '」的考勤表。<div style="margin-top:14px"><button class="btn" id="backOnly">返回列表</button></div></div></div>';
+      document.querySelector('#backOnly').onclick = function () { location.href = '项目考勤表.html'; };
+      return;
+    }
+    if (mode === 'edit' && !(rec.status === 'pending' || rec.status === 'rejected')) {
+      mode = 'view'; modeLabel = '查看考勤';
+      CJ.toast((rec.status === 'approved' || rec.status === 'completed') ? '该考勤表已审核通过，只能查看' : '该考勤表已提交审核，只能查看');
+    }
+  }
+
+  readonly = (mode === 'view');
+  addCrumb(modeLabel);
+
+  function addCrumb(label) {
+    var crumb = document.querySelector('.crumb');
+    if (!crumb) return;
+    crumb.innerHTML = crumb.innerHTML + '<span>/</span><span class="crumb-cur">' + label + '</span>';
+  }
+
+  function autoFillName() {
+    if (!nameAuto) return;
+    rec.name = rec.dept ? KQ.autoName(rec.month, rec.dept, rec.type) : "";
+    var n = document.querySelector('#fName');
+    if (n) n.value = rec.name;
+  }
+
+  function statusTag() {
+    return '<span class="tag ' + KQ.statusCls(rec.status) + '">' + KQ.statusText(rec.status) + '</span>';
+  }
+
+  function field(label, inner, cls) {
+    return '<div class="field ' + (cls || '') + '"><label>' + label + '</label>' + inner + '</div>';
+  }
+
+  function renderPage() {
+    ensureAllProjectRows();
+    var dates = KQ.monthDates(rec.month);
+    var title = modeLabel;
+    var buttons = '';
+    if (readonly) {
+      buttons = '<button class="btn" id="btnPrint">打印</button><button class="btn btn-primary" id="btnBack">返回</button>';
+    } else {
+      buttons = '<button class="btn btn-primary" id="btnSave">保存</button>' +
+        '<button class="btn" id="btnBack">返回</button>';
+    }
+
+    var h = '';
+    h += '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<div class="dt-main"><div class="dt-title">' + title + ' ' + statusTag() + '</div>' +
+          '<div class="dt-sub">系统编号：<span class="num">' + KQ.esc(rec.id || '保存后自动生成') + '</span>　·　创建人：' + KQ.esc(rec.creator) + (rec.createdAt ? '　·　' + KQ.esc(rec.createdAt) : '') + '</div></div>' +
+        '<div class="row" style="gap:8px">' + buttons + '</div>' +
+      '</div>' +
+      '<div class="dt-sec kq-basic">' +
+        '<div class="dt-sec-title">基础信息</div>' +
+        '<div class="form-grid">';
+
+    h += field('系统编号', '<input class="kq-ro" value="' + KQ.esc(rec.id || '保存后自动生成') + '" disabled>');
+    h += field('状态', '<div class="kq-ro">' + statusTag() + '</div>');
+    h += field('考勤月份 <span class="req">*</span>', '<input type="month" id="fMonth" value="' + KQ.esc(rec.month) + '"' + (readonly ? ' disabled' : '') + '>');
+
+    h += field('类型 <span class="req">*</span>', '<select id="fType"' + (readonly ? ' disabled' : '') + '>' +
+      ['自营队', '外包'].map(function (t) { return '<option' + (rec.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>');
+    h += field('部门 <span class="req">*</span>', '<select id="fDept"' + (readonly ? ' disabled' : '') + '><option value="">请选择部门</option>' +
+      KQ.DEPTS.map(function (d) { return '<option' + (rec.dept === d ? ' selected' : '') + '>' + KQ.esc(d) + '</option>'; }).join('') + '</select>');
+    h += field('人数', '<div class="kq-count-box"><b id="headCount">' + rec.people.length + '</b> 人<span class="hint-text">（按人员选择自动计算）</span></div>');
+
+    h += field('名称 <span class="req">*</span>', '<input id="fName" value="' + KQ.esc(rec.name) + '" placeholder="选择月份、部门、类型后自动生成，可修改" maxlength="80"' + (readonly ? ' disabled' : '') + '>', readonly ? 'span3' : 'span2');
+    h += field('备注', '<textarea id="fRemark" placeholder="可填写考勤说明、异常说明等"' + (readonly ? ' disabled' : '') + '>' + KQ.esc(rec.remark) + '</textarea>', 'span3');
+
+    if (!readonly) h += '<div class="field kq-attach"><label>附件</label>' + fileArea() + '</div>';
+    h += '</div></div></div>';
+
+    /* 考勤明细 */
+    h += '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<div class="dt-main"><div class="dt-title">考勤明细</div>' +
+          '<div class="dt-sub">考勤人数 <b style="color:var(--primary);font-family:var(--mono)">' + rec.people.length + '</b> 人　·　' + KQ.esc(rec.month) + ' 共 ' + dates.length + ' 天　·　<span class="kq-pull-hint">选择人员后自动带出「日完工」点工</span></div></div>' +
+        (!readonly ? '<button class="btn" id="btnPick">人员选择</button>' : '') +
+      '</div>' +
+      pendingAlertHtml() +
+      '<div class="kq-legend"><span><b>填写说明</b></span><span><i class="dot"></i>每天上框：出勤天数（0～1）</span><span><i class="dot ot"></i>每天下框：加班小时（0～24）</span><span>格内留空表示 0</span></div>' +
+      '<div class="kq-matrix-wrap">' + matrixHtml(dates) + '</div>' +
+      '</div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function fileArea() {
+    if (readonly) {
+      if (!rec.file) return '<div class="kq-file-line"><span class="hint-text">未上传附件</span></div>';
+      return '<div class="kq-file-line"><span class="kq-file-name">' + fileIcon() + '<span>' + KQ.esc(rec.file) + '</span></span>' +
+        '<span class="link" id="dlFile">下载</span><span class="link" id="pvFile">预览</span>' +
+        (rec.fileSize ? '<span class="hint-text">' + KQ.esc(rec.fileSize) + '</span>' : '') + '</div>';
+    }
+    return '<div class="kq-file-line">' +
+      '<button class="btn" id="pickFile">附件上传</button>' +
+      (rec.file ? '<span class="kq-file-name">' + fileIcon() + '<span>' + KQ.esc(rec.file) + '</span><span class="hint-text">' + KQ.esc(rec.fileSize) + '</span></span>' +
+        '<span class="link" id="dlFile">下载</span><span class="link" id="pvFile">预览</span><span class="link danger" id="rmFile">删除</span>' :
+        '<span class="hint-text">支持 xls / xlsx / pdf / jpg / png，≤2MB</span>') +
+      '<input type="file" id="fileInput" accept=".xls,.xlsx,.pdf,.jpg,.jpeg,.png" style="display:none"></div>';
+  }
+
+  function fileIcon() {
+    return '<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#7b8899;fill:none;stroke-width:1.6"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>';
+  }
+
+  /* ---------- 人员项目分摊 ---------- */
+  function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
+
+  function rowsSum(rows, key) {
+    var n = 0;
+    (rows || []).forEach(function (r) { n += Number(r[key]) || 0; });
+    return round1(n);
+  }
+
+  function ensureProjectRows(pid) {
+    rec.projectRows = rec.projectRows || {};
+    if (!Object.prototype.hasOwnProperty.call(rec.projectRows, pid) || !Array.isArray(rec.projectRows[pid])) {
+      rec.projectRows[pid] = autoProjectRows(pid);
+    }
+    rec.projectRows[pid].forEach(function (r) {
+      if (r && (!r.proj || r.proj === "未分配项目")) r.proj = "";
+    });
+    return rec.projectRows[pid];
+  }
+
+  function ensureAllProjectRows() {
+    rec.projectRows = rec.projectRows || {};
+    (rec.people || []).forEach(function (pid) { ensureProjectRows(pid); });
+  }
+
+  function autoProjectRows(pid) {
+    var p = KQ.personById(pid);
+    if (!p) return [];
+    var s = KQ.stats(rec, pid);
+    var map = {};
+    var src = (window.CJS && CJS.DAY_DONE) || {};
+    Object.keys(src).forEach(function (date) {
+      if (date.slice(0, 7) !== rec.month) return;
+      ((src[date] || {}).point || []).forEach(function (x) {
+        if (x.name !== p.name) return;
+        var proj = x.proj || "";
+        if (!map[proj]) map[proj] = { proj: proj, days: 0, ot: 0 };
+        map[proj].days += Number(x.days) || 0;
+        map[proj].ot += Number(x.ot) || 0;
+      });
+    });
+    var rows = Object.keys(map).map(function (k) {
+      return { proj: k, days: round1(map[k].days), ot: round1(map[k].ot) };
+    });
+    rows.sort(function (a, b) {
+      if (b.days !== a.days) return b.days - a.days;
+      return String(a.proj).localeCompare(String(b.proj), "zh-CN");
+    });
+
+    if (!rows.length) {
+      return (s.days || s.ot) ? [{ proj: "", days: s.days, ot: s.ot }] : [];
+    }
+
+    var sd = rowsSum(rows, "days"), so = rowsSum(rows, "ot");
+    if (sd > s.days + 0.05 || so > s.ot + 0.05) {
+      var fd = sd > 0 ? s.days / sd : 0;
+      var fo = so > 0 ? s.ot / so : 0;
+      rows.forEach(function (r) {
+        r.days = round1(r.days * fd);
+        r.ot = round1(r.ot * fo);
+      });
+    }
+    sd = rowsSum(rows, "days"); so = rowsSum(rows, "ot");
+    var diffDays = round1(s.days - sd), diffOt = round1(s.ot - so);
+    if (diffDays > 0.05 || diffOt > 0.05) {
+      rows.push({ proj: "", days: Math.max(0, diffDays), ot: Math.max(0, diffOt) });
+    }
+    var last = rows[rows.length - 1];
+    last.days = round1(Math.max(0, last.days + (s.days - rowsSum(rows, "days"))));
+    last.ot = round1(Math.max(0, last.ot + (s.ot - rowsSum(rows, "ot"))));
+    return rows;
+  }
+
+  function projectStats(pid) {
+    var rows = ensureProjectRows(pid);
+    return { days: rowsSum(rows, "days"), ot: rowsSum(rows, "ot") };
+  }
+
+  function projectDiff(pid) {
+    var s = KQ.stats(rec, pid);
+    var p = projectStats(pid);
+    return { days: round1(s.days - p.days), ot: round1(s.ot - p.ot) };
+  }
+
+  function pendingProjectPeople() {
+    return (rec.people || []).filter(function (pid) {
+      var rows = ensureProjectRows(pid);
+      return rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
+    }).map(function (pid) {
+      var p = KQ.personById(pid);
+      return { pid: pid, name: p ? p.name : pid };
+    });
+  }
+
+  function pendingAlertHtml() {
+    if (readonly) return '';
+    var list = pendingProjectPeople();
+    if (!list.length) return '';
+    return '<div class="kq-pending-alert" id="kqPendingAlert">' +
+      '<span class="ico">!</span><div><b>存在待选择项目</b><span>：' + list.map(function (x) { return KQ.esc(x.name); }).join('、') +
+      '。请为每人选择具体项目后再保存。</span></div></div>';
+  }
+
+  function updatePendingAlert() {
+    var el = document.getElementById('kqPendingAlert');
+    var html = pendingAlertHtml();
+    if (!html) {
+      if (el) el.remove();
+      return;
+    }
+    if (el) el.outerHTML = html;
+  }
+
+  function projectMismatch(pid) {
+    var d = projectDiff(pid);
+    return Math.abs(d.days) > 0.05 || Math.abs(d.ot) > 0.05;
+  }
+
+  function focusProjectIssue(pid, msg) {
+    expandedPids[pid] = true;
+    renderPage();
+    var row = document.querySelector('tr[data-pid="' + pid + '"]');
+    if (row) row.scrollIntoView({ block: "center", behavior: "smooth" });
+    CJ.toast(msg);
+    return false;
+  }
+
+  function projectPanelHtml(pid, dateCount) {
+    var p = KQ.personById(pid);
+    var rows = ensureProjectRows(pid);
+    var s = KQ.stats(rec, pid);
+    var ps = projectStats(pid);
+    var diff = projectDiff(pid);
+    var bad = Math.abs(diff.days) > 0.05 || Math.abs(diff.ot) > 0.05;
+    var hasPending = rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
+    var h = '<tr class="kq-proj-row" data-proj-of="' + pid + '"><td colspan="' + (dateCount + 5) + '">' +
+      '<div class="kq-proj-box">' +
+      '<div class="kq-proj-head"><b>项目分摊</b><span class="hint-text">' + KQ.esc(p ? p.name : '') + ' · ' + KQ.esc(rec.month) + '</span>' +
+      (readonly ? '' : '<span class="link proj-add-link" data-add-proj="' + pid + '" title="增加项目">增加项目</span>') +
+      '<span class="grow"></span>' +
+      (readonly ? '<span class="hint-text">只读</span>' : '<span class="hint-text">项目出勤、加班合计须与考勤合计一致</span>') + '</div>' +
+      '<div class="kq-proj-lines">';
+
+    if (!rows.length) {
+      h += '<div class="kq-proj-empty">暂无项目分摊' + (readonly ? '。' : '，请点击上方「增加项目」') + '</div>';
+    } else {
+      rows.forEach(function (r, idx) {
+        var assigned = String(r.proj || '').trim();
+        var pending = !assigned;
+        if (pending) {
+          h += '<div class="kq-proj-line pending-line" data-proj-line="' + idx + '">' +
+            '<div class="pname pending"' + (readonly ? '' : ' data-assign-proj="' + pid + '" data-proj-idx="' + idx + '"') + ' title="' + (readonly ? '待选择项目' : '点击选择具体项目') + '">' +
+              '<span class="pending-label">待选择项目</span><span class="pending-hint">请选择具体项目</span>' +
+            '</div></div>';
+          return;
+        }
+        h += '<div class="kq-proj-line" data-proj-line="' + idx + '">' +
+          '<div class="pname" title="' + KQ.esc(assigned) + '">' + KQ.esc(assigned) + '</div>' +
+          '<div class="prow-meta">' +
+            '<label>出勤</label><input class="kq-proj-input" type="number" min="0" max="31" step="0.5" data-proj-pid="' + pid + '" data-proj-idx="' + idx + '" data-proj-kind="days" value="' + KQ.esc(r.days) + '"' + (readonly ? ' disabled' : '') + '><span class="unit">天</span>' +
+            '<label>加班</label><input class="kq-proj-input" type="number" min="0" max="744" step="0.5" data-proj-pid="' + pid + '" data-proj-idx="' + idx + '" data-proj-kind="ot" value="' + KQ.esc(r.ot) + '"' + (readonly ? ' disabled' : '') + '><span class="unit">H</span>' +
+            (readonly ? '' : '<span class="prow-act"><span class="link danger" data-del-proj="' + pid + '" data-proj-idx="' + idx + '">删除</span></span>') +
+          '</div></div>';
+      });
+    }
+
+    if (hasPending) {
+      h += '</div><div class="kq-proj-foot">' +
+        '<span>项目合计 <b>待选择项目</b></span>' +
+        '<span>考勤合计 <b>' + fmt(s.days) + '</b> 天 / <b>' + fmt(s.ot) + '</b> H</span>' +
+        '<span class="bad" data-proj-warn="' + pid + '">请先选择具体项目，选择后自动计入项目合计</span>' +
+        '</div></div></td></tr>';
+    } else {
+      h += '</div><div class="kq-proj-foot">' +
+        '<span>项目合计 <b data-proj-total-days="' + pid + '">' + fmt(ps.days) + '</b> 天 / <b data-proj-total-ot="' + pid + '">' + fmt(ps.ot) + '</b> H</span>' +
+        '<span>考勤合计 <b>' + fmt(s.days) + '</b> 天 / <b>' + fmt(s.ot) + '</b> H</span>' +
+        '<span class="' + (bad ? 'bad' : 'ok') + '" data-proj-warn="' + pid + '">' + (bad ? '不一致：差 ' + fmt(Math.abs(diff.days)) + ' 天 / ' + fmt(Math.abs(diff.ot)) + ' H' : '已与考勤合计一致') + '</span>' +
+        '</div></div></td></tr>';
+    }
+    return h;
+  }
+
+  function updateProjectSummary(pid) {
+    var s = KQ.stats(rec, pid);
+    var ps = projectStats(pid);
+    var diff = projectDiff(pid);
+    var rows = ensureProjectRows(pid);
+    var hasPending = rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
+    var bad = hasPending || Math.abs(diff.days) > 0.05 || Math.abs(diff.ot) > 0.05;
+
+    var td = document.querySelector('[data-proj-total-days="' + pid + '"]');
+    var to = document.querySelector('[data-proj-total-ot="' + pid + '"]');
+    if (td) td.textContent = fmt(ps.days);
+    if (to) to.textContent = fmt(ps.ot);
+
+    var warn = document.querySelector('[data-proj-warn="' + pid + '"]');
+    if (warn) {
+      warn.className = bad ? 'bad' : 'ok';
+      warn.textContent = hasPending ? '请先选择具体项目，选择后自动计入项目合计' : (bad ? '不一致：差 ' + fmt(Math.abs(diff.days)) + ' 天 / ' + fmt(Math.abs(diff.ot)) + ' H' : '已与考勤合计一致');
+    }
+
+    var badge = document.querySelector('[data-proj-bad="' + pid + '"]');
+    if (badge) {
+      badge.style.display = bad ? 'block' : 'none';
+      badge.textContent = hasPending ? '待选择项目' : (bad ? '项目分摊不平' : '');
+    }
+    var btn = document.querySelector('[data-expand="' + pid + '"]');
+    if (btn) {
+      if (bad) btn.classList.add('bad'); else btn.classList.remove('bad');
+      btn.title = bad ? '项目分摊与考勤合计不一致' : '展开人员项目明细';
+    }
+  }
+
+  function refreshProjectPanel(pid) {
+    var panel = document.querySelector('.kq-proj-row[data-proj-of="' + pid + '"]');
+    if (!panel) return;
+    panel.outerHTML = projectPanelHtml(pid, KQ.monthDates(rec.month).length);
+    updateProjectSummary(pid);
+    updatePendingAlert();
+  }
+
+  function toggleProject(pid) {
+    if (expandedPids[pid]) {
+      expandedPids[pid] = false;
+      var panel = document.querySelector('.kq-proj-row[data-proj-of="' + pid + '"]');
+      if (panel) panel.remove();
+    } else {
+      ensureProjectRows(pid);
+      expandedPids[pid] = true;
+      var row = document.querySelector('tr[data-pid="' + pid + '"]');
+      if (row) row.insertAdjacentHTML('afterend', projectPanelHtml(pid, KQ.monthDates(rec.month).length));
+    }
+    var btn = document.querySelector('[data-expand="' + pid + '"]');
+    if (btn) {
+      btn.classList.toggle('open', !!expandedPids[pid]);
+      btn.textContent = expandedPids[pid] ? '−' : '+';
+    }
+    updateProjectSummary(pid);
+  }
+
+  function openAddProject(pid, replaceIdx) {
+    var p = KQ.personById(pid);
+    var rows = ensureProjectRows(pid);
+    var replacing = typeof replaceIdx === 'number';
+    var used = {};
+    rows.forEach(function (r, i) {
+      if (replacing && i === replaceIdx) return;
+      if (r.proj) used[r.proj] = 1;
+    });
+    var projects = ((window.CJS && CJS.PROJECTS) || []).filter(function (x) {
+      return x && x.name && !used[x.name];
+    });
+    if (!projects.length) {
+      CJ.toast(replacing ? '没有可选择的具体项目，或该项目已被本人其他分摊行占用' : '没有可增加的项目，或该项目已在本人的项目分摊中');
+      return;
+    }
+
+    var html = '<div class="kq-proj-add"><label>' + (replacing ? '选择具体项目' : '搜索项目') + '</label>' +
+      '<input id="projSearch" type="text" placeholder="输入项目名称或编号搜索">' +
+      '<div class="kq-proj-pick-list" id="projPickList">' +
+        projects.map(function (x, i) {
+          var code = x.code || '';
+          return '<div class="kq-proj-pick-item' + (i === 0 ? ' active' : '') + '" data-name="' + KQ.esc(x.name) + '" data-search="' + KQ.esc((x.name + ' ' + code).toLowerCase()) + '">' +
+            '<div class="name">' + KQ.esc(x.name) + '</div><div class="code">' + KQ.esc(code || '—') + '</div></div>';
+        }).join('') +
+        '<div class="kq-proj-pick-empty" id="projPickEmpty" style="display:none">未找到匹配项目</div>' +
+      '</div>' +
+      '<div class="hint-text" style="margin-top:8px">' + (replacing ? '选择后替换「待选择项目」，不会新增分摊行；出勤、加班天数保持不变。' : '新增项目默认 0 天 / 0 H；请从其他项目调减，保证项目合计与考勤合计一致。') + '</div></div>';
+
+    CJ.openModal({
+      title: (replacing ? '选择项目 · ' : '增加项目 · ') + KQ.esc(p ? p.name : ''),
+      width: '560px',
+      html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="projAddOk">' + (replacing ? '确定选择' : '确定增加') + '</button>',
+      onMount: function (root, close) {
+        var search = root.querySelector('#projSearch');
+        var items = Array.prototype.slice.call(root.querySelectorAll('.kq-proj-pick-item'));
+        var empty = root.querySelector('#projPickEmpty');
+        var selectedName = projects[0] ? projects[0].name : '';
+
+        function setActive(name) {
+          selectedName = name;
+          items.forEach(function (it) {
+            it.classList.toggle('active', it.getAttribute('data-name') === name);
+          });
+        }
+        function filterList() {
+          var q = String(search.value || '').trim().toLowerCase();
+          var firstVisible = null;
+          var any = false;
+          items.forEach(function (it) {
+            var show = !q || (it.getAttribute('data-search') || '').indexOf(q) > -1;
+            it.style.display = show ? '' : 'none';
+            if (show) {
+              any = true;
+              if (!firstVisible) firstVisible = it;
+            }
+          });
+          empty.style.display = any ? 'none' : '';
+          var activeVisible = items.some(function (it) {
+            return it.style.display !== 'none' && it.classList.contains('active');
+          });
+          if (!activeVisible) setActive(firstVisible ? firstVisible.getAttribute('data-name') : '');
+        }
+
+        items.forEach(function (it) {
+          it.onclick = function () { setActive(it.getAttribute('data-name')); };
+          it.ondblclick = function () { setActive(it.getAttribute('data-name')); root.querySelector('#projAddOk').click(); };
+        });
+        search.oninput = filterList;
+        search.onkeydown = function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            root.querySelector('#projAddOk').click();
+          }
+        };
+        search.focus();
+
+        root.querySelector('#projAddOk').onclick = function () {
+          if (!selectedName) { CJ.toast('请选择项目'); return; }
+          if (replacing) {
+            if (!rows[replaceIdx]) { CJ.toast('项目分摊行已变化，请重新打开'); return; }
+            rows[replaceIdx].proj = selectedName;
+          } else {
+            rows.push({ proj: selectedName, days: 0, ot: 0 });
+          }
+          close();
+          refreshProjectPanel(pid);
+          CJ.toast(replacing ? '已选择具体项目' : '已增加项目，请调整出勤与加班分摊');
+        };
+      }
+    });
+  }
+
+  function deleteProject(pid, idx) {
+    var rows = ensureProjectRows(pid);
+    var r = rows[idx];
+    if (!r) return;
+    CJ.confirm('删除项目「' + r.proj + '」后，项目合计会少于考勤合计，需要重新分摊。确认删除？', function () {
+      rows.splice(idx, 1);
+      refreshProjectPanel(pid);
+      updatePendingAlert();
+      CJ.toast('已删除项目，请重新分摊');
+    }, '删除');
+  }
+
+  function matrixHtml(dates) {
+    var width = 40 + 132 + 26 + 106 + dates.length * 64 + 58;
+    var h = '<table class="table kq-matrix" style="min-width:' + width + 'px">' +
+      '<colgroup><col style="width:40px"><col style="width:132px"><col style="width:26px"><col style="width:106px">';
+    dates.forEach(function () { h += '<col style="width:64px">'; });
+    h += '<col style="width:58px"></colgroup><thead><tr>' +
+      '<th rowspan="2" class="kq-sticky1">序</th>' +
+      '<th rowspan="2" class="kq-sticky2">姓名</th>' +
+      '<th rowspan="2" class="kq-expandcell"></th>' +
+      '<th rowspan="2" class="kq-sticky3">小计</th>';
+    dates.forEach(function (d) {
+      h += '<th class="kq-date' + (d.sunday ? ' kq-sun' : '') + '">' + rec.month.slice(5) + '/' + d.day + '</th>';
+    });
+    h += '<th rowspan="2" class="kq-opscell">操作</th></tr><tr>';
+    dates.forEach(function (d) {
+      h += '<th class="kq-week' + (d.sunday ? ' kq-sun-week' : '') + '">' + d.week + '</th>';
+    });
+    h += '</tr></thead><tbody>';
+
+    if (!rec.people.length) {
+      h += '<tr><td colspan="' + (dates.length + 5) + '" class="kq-empty">还没有考勤人员。' +
+        (readonly ? '该考勤表未选择人员。' : '请点击右上角 <span class="link" id="emptyPick">人员选择</span> 添加人员后录入考勤。') + '</td></tr>';
+    } else {
+      rec.people.forEach(function (pid, idx) {
+        var p = KQ.personById(pid);
+        if (!p) return;
+        var s = KQ.stats(rec, pid);
+        var cells = rec.cells[pid] || KQ.blankCells(rec.month);
+        var sumBad = projectMismatch(pid);
+        var prows = ensureProjectRows(pid);
+        var hasPending = prows.some(function (r) { return !String((r && r.proj) || '').trim(); });
+        var bad = sumBad || hasPending;
+        h += '<tr data-pid="' + pid + '">' +
+          '<td class="kq-sticky1 num">' + (idx + 1) + '</td>' +
+          '<td class="kq-sticky2 kq-name-cell"><div><span class="n kq-name-link" data-point-pid="' + pid + '" title="点击查看点工记录">' + KQ.esc(p.name) + '</span>' +
+            '<span class="kq-tag">' + KQ.esc(p.employ) + '</span><span class="kq-tag blue">' + KQ.esc(p.kind) + '</span></div></td>' +
+          '<td class="kq-expandcell"><button class="kq-expand' + (expandedPids[pid] ? ' open' : '') + (bad ? ' bad' : '') + '" type="button" data-expand="' + pid + '" title="' + (hasPending ? '存在待选择项目' : (bad ? '项目分摊与考勤合计不一致' : '展开人员项目明细')) + '">' + (expandedPids[pid] ? '−' : '+') + '</button></td>' +
+          '<td class="kq-sticky3"><div class="kq-sub">' +
+            '<div class="kq-sub-top"><span>出勤/天 <b data-subdays="' + pid + '">' + fmt(s.days) + '</b> 天</span></div>' +
+            '<div><span>加班</span>/H <b class="ot" data-subot="' + pid + '">' + fmt(s.ot) + '</b> H</div>' +
+            '<span class="kq-proj-bad" data-proj-bad="' + pid + '"' + (bad ? '' : ' style="display:none"') + '>' + (hasPending ? '待选择项目' : '项目分摊不平') + '</span>' +
+          '</div></td>';
+
+        dates.forEach(function (d) {
+          var c = cells[d.day - 1] || { a: '', o: '' };
+          var cls = 'kq-day' + (d.weekend ? ' kq-weekend' : '') + (d.sunday ? ' kq-sunday' : '');
+          h += '<td class="' + cls + '"><div class="kq-day-in">' +
+            '<input type="number" min="0" max="1" step="0.5" class="kq-day-input" data-kind="a" data-pid="' + pid + '" data-d="' + d.day + '" value="' + KQ.esc(c.a) + '" title="出勤天数"' + (readonly ? ' disabled' : '') + '>' +
+            '<input type="number" min="0" max="24" step="0.5" class="kq-day-input kq-ot" data-kind="o" data-pid="' + pid + '" data-d="' + d.day + '" value="' + KQ.esc(c.o) + '" title="加班小时"' + (readonly ? ' disabled' : '') + '>' +
+            '</div></td>';
+        });
+
+        h += '<td class="kq-opscell">' + (readonly ? '<span class="hint-text">—</span>' :
+          '<span class="link danger" data-remove="' + pid + '">删除</span>') + '</td></tr>';
+        if (expandedPids[pid]) h += projectPanelHtml(pid, dates.length);
+      });
+    }
+    return h + '</tbody></table>';
+  }
+
+  function fmt(n) {
+    if (!n) return '0';
+    return String(Math.round(n * 10) / 10);
+  }
+
+  /* ---------- 点工记录（来自日完工 · 点工明细） ---------- */
+  function dateText(dateStr) {
+    var d = new Date(dateStr.replace(/-/g, "/"));
+    return dateStr + "　" + (CJS.WD[d.getDay()] || "");
+  }
+
+  function taskOf(dateStr, proj) {
+    var plan = null;
+    try { plan = CJS.dayPlanOf(dateStr); } catch (e) { plan = null; }
+    var tasks = (plan && plan.tasks) || [];
+    for (var i = 0; i < tasks.length; i++) {
+      if (tasks[i].proj === proj) return tasks[i].task || "";
+    }
+    return "";
+  }
+
+  function pointRecordsOf(name, month) {
+    var src = (window.CJS && CJS.DAY_DONE) || {};
+    var out = [];
+    Object.keys(src).forEach(function (date) {
+      if (date.slice(0, 7) !== month) return;
+      var day = src[date] || {};
+      (day.point || []).forEach(function (p) {
+        if (p.name !== name) return;
+        out.push({
+          date: date,
+          proj: p.proj || "",
+          task: taskOf(date, p.proj || ""),
+          days: Number(p.days) || 0,
+          ot: Number(p.ot) || 0,
+          by: p.by || day.createdBy || (window.CJS && CJS.ME) || "王春海",
+          at: p.at || day.createdAt || (date + " 18:00")
+        });
+      });
+    });
+    out.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return String(a.proj).localeCompare(String(b.proj), "zh-CN");
+    });
+    return out;
+  }
+
+  function pointRecordsHtml(p, rows, month) {
+    var totalDays = 0, totalOt = 0;
+    rows.forEach(function (r) { totalDays += r.days; totalOt += r.ot; });
+
+    var h = '<div class="kq-pt-person">' +
+      '<div><div class="who">' + KQ.esc(p.name) + '</div>' +
+        '<div class="meta">' + KQ.esc(rec.dept || "—") + '　·　' + KQ.esc(p.trade || "") + '　·　' + KQ.esc(p.kind || "") + '</div></div>' +
+      '<div class="month">' + KQ.esc(month) + '</div></div>';
+
+    h += '<div class="kq-pt-cards">' +
+      '<div class="kq-pt-card"><label>点工记录</label><b>' + rows.length + '<em>条</em></b></div>' +
+      '<div class="kq-pt-card"><label>考勤天数合计</label><b>' + fmt(totalDays) + '<em>天</em></b></div>' +
+      '<div class="kq-pt-card"><label>加班合计</label><b>' + fmt(totalOt) + '<em>H</em></b></div>' +
+      '</div>';
+
+    h += '<div class="kq-pt-source">数据来源：<b>日完工 · 点工明细</b>。仅显示当前考勤月份 <b>' + KQ.esc(month) + '</b> 的点工记录，按日期倒序；考勤表中手工调整的数值不在此列表。工作任务取自当日日计划。</div>';
+
+    h += '<div class="kq-pt-wrap"><table class="table kq-pt-table">' +
+      '<colgroup><col style="width:112px"><col><col style="width:120px"><col style="width:64px"><col style="width:58px"><col style="width:72px"><col style="width:126px"></colgroup>' +
+      '<thead><tr><th>点工日期</th><th>项目</th><th>工作任务</th><th class="num">考勤天数</th><th class="num">加班/H</th><th>点工人</th><th>点工时间</th></tr></thead><tbody>';
+
+    if (!rows.length) {
+      h += '<tr><td colspan="7" class="kq-pt-empty">' + KQ.esc(month) + ' 暂无点工记录</td></tr>';
+    } else {
+      rows.forEach(function (r) {
+        h += '<tr><td class="date">' + KQ.esc(dateText(r.date)) + '</td>' +
+          '<td class="proj">' + KQ.esc(r.proj || "—") + '</td>' +
+          '<td class="task' + (r.task ? '' : ' muted') + '">' + KQ.esc(r.task || "—") + '</td>' +
+          '<td class="num">' + fmt(r.days) + '</td>' +
+          '<td class="num">' + fmt(r.ot) + '</td>' +
+          '<td class="by">' + KQ.esc(r.by || "—") + '</td>' +
+          '<td class="at">' + KQ.esc(r.at || "—") + '</td></tr>';
+      });
+    }
+
+    h += '</tbody><tfoot><tr><td colspan="3">合计（' + rows.length + ' 条）</td>' +
+      '<td class="num">' + fmt(totalDays) + '</td>' +
+      '<td class="num">' + fmt(totalOt) + '</td>' +
+      '<td colspan="2"></td></tr></tfoot></table></div>';
+    return h;
+  }
+
+  function openPointRecords(pid) {
+    var p = KQ.personById(pid);
+    if (!p) return;
+    var rows = pointRecordsOf(p.name, rec.month);
+    CJ.openDrawer({
+      title: '点工记录 · ' + KQ.esc(p.name),
+      width: '820px',
+      html: pointRecordsHtml(p, rows, rec.month)
+    });
+  }
+
+  function bind() {
+    var back = document.querySelector('#btnBack');
+    if (back) back.onclick = function () { location.href = '项目考勤表.html'; };
+    var save = document.querySelector('#btnSave');
+    if (save) save.onclick = function () { persist(false); };
+    var printBtn = document.querySelector('#btnPrint');
+    if (printBtn) printBtn.onclick = printSheet;
+
+    var matrixBody = document.querySelector('.kq-matrix tbody');
+    if (matrixBody) {
+      matrixBody.addEventListener('click', function (e) {
+        var expand = e.target.closest ? e.target.closest('[data-expand]') : null;
+        if (expand) {
+          e.preventDefault();
+          toggleProject(expand.getAttribute('data-expand'));
+          return;
+        }
+        var assign = e.target.closest ? e.target.closest('[data-assign-proj]') : null;
+        if (assign && !readonly) {
+          e.preventDefault();
+          openAddProject(assign.getAttribute('data-assign-proj'), +assign.getAttribute('data-proj-idx'));
+          return;
+        }
+        var add = e.target.closest ? e.target.closest('[data-add-proj]') : null;
+        if (add && !readonly) {
+          e.preventDefault();
+          openAddProject(add.getAttribute('data-add-proj'));
+          return;
+        }
+        var del = e.target.closest ? e.target.closest('[data-del-proj]') : null;
+        if (del && !readonly) {
+          e.preventDefault();
+          deleteProject(del.getAttribute('data-del-proj'), +del.getAttribute('data-proj-idx'));
+          return;
+        }
+        var link = e.target.closest ? e.target.closest('.kq-name-link') : null;
+        if (!link || !matrixBody.contains(link)) return;
+        e.preventDefault();
+        openPointRecords(link.getAttribute('data-point-pid'));
+      });
+    }
+
+    if (readonly) {
+      bindFile();
+      return;
+    }
+
+    var fMonth = document.querySelector('#fMonth');
+    if (fMonth) fMonth.onchange = function () {
+      var nm = this.value;
+      if (!/^\d{4}-\d{2}$/.test(nm)) { this.value = rec.month; return; }
+      if (nm === rec.month) return;
+      var oldMonth = rec.month;
+      function apply() {
+        rec.month = nm;
+        rec.dailyPull = {};
+        rec.projectRows = {};
+        expandedPids = {};
+        var pulled = 0;
+        rec.people.forEach(function (pid) {
+          var p = KQ.personById(pid);
+          var daily = p ? KQ.dailyAttendance(p.name, nm) : null;
+          if (daily && daily.records) {
+            rec.cells[pid] = daily.cells;
+            rec.dailyPull[pid] = { dates: daily.dates.length, days: daily.days, ot: daily.ot, records: daily.records };
+            pulled++;
+          } else {
+            rec.cells[pid] = KQ.blankCells(nm);
+          }
+        });
+        autoFillName();
+        renderPage();
+        CJ.toast('考勤月份已切换为 ' + nm + (pulled ? '，已重新带出 ' + pulled + ' 人的日完工考勤' : ''));
+      }
+      if (rec.people.length) CJ.confirm('切换考勤月份会按新月份重新从「日完工」带出考勤，当前明细将被覆盖，确认切换？', apply, '切换月份');
+      else apply();
+    };
+
+    var fType = document.querySelector('#fType');
+    if (fType) fType.onchange = function () { rec.type = this.value; autoFillName(); };
+    var fDept = document.querySelector('#fDept');
+    if (fDept) fDept.onchange = function () { rec.dept = this.value; autoFillName(); };
+    var fName = document.querySelector('#fName');
+    if (fName) fName.oninput = function () {
+      rec.name = this.value;
+      if (this.value !== KQ.autoName(rec.month, rec.dept, rec.type)) nameAuto = false;
+    };
+    var fRemark = document.querySelector('#fRemark');
+    if (fRemark) fRemark.oninput = function () { rec.remark = this.value; };
+
+    var pick = document.querySelector('#btnPick');
+    if (pick) pick.onclick = openPersonPicker;
+    var emptyPick = document.querySelector('#emptyPick');
+    if (emptyPick) emptyPick.onclick = openPersonPicker;
+
+    document.querySelectorAll('[data-remove]').forEach(function (b) {
+      b.onclick = function () {
+        var pid = b.dataset.remove;
+        var p = KQ.personById(pid);
+        CJ.confirm('移除「' + p.name + '」后，其已录入的考勤数据将一并删除，确认移除？', function () {
+          rec.people = rec.people.filter(function (x) { return x !== pid; });
+          delete rec.cells[pid];
+          if (rec.dailyPull) delete rec.dailyPull[pid];
+          if (rec.projectRows) delete rec.projectRows[pid];
+          delete expandedPids[pid];
+          renderPage();
+          CJ.toast('已移除 ' + p.name);
+        }, '移除');
+      };
+    });
+
+    var body = document.querySelector('.kq-matrix tbody');
+    if (body) {
+      body.addEventListener('input', function (e) {
+        var el = e.target;
+        if (el.classList.contains('kq-proj-input')) {
+          var ppid = el.getAttribute('data-proj-pid');
+          var pidx = +el.getAttribute('data-proj-idx');
+          var pkind = el.getAttribute('data-proj-kind');
+          var rows = ensureProjectRows(ppid);
+          rows[pidx][pkind] = el.value === '' ? 0 : (parseFloat(el.value) || 0);
+          updateProjectSummary(ppid);
+          return;
+        }
+        if (!el.classList.contains('kq-day-input')) return;
+        var pid = el.dataset.pid, d = +el.dataset.d, kind = el.dataset.kind;
+        var cells = rec.cells[pid];
+        if (!cells || !cells[d - 1]) return;
+        cells[d - 1][kind] = el.value === '' ? '' : el.value;
+        updateRow(pid);
+      });
+      body.addEventListener('blur', function (e) {
+        var el = e.target;
+        if (el.classList.contains('kq-proj-input')) {
+          var ppid = el.getAttribute('data-proj-pid');
+          var pidx = +el.getAttribute('data-proj-idx');
+          var pkind = el.getAttribute('data-proj-kind');
+          var pMax = pkind === 'days' ? 31 : 744;
+          var pv = parseFloat(el.value);
+          if (isNaN(pv)) pv = 0;
+          pv = Math.max(0, Math.min(pMax, pv));
+          pv = Math.round(pv * 10) / 10;
+          el.value = pv;
+          ensureProjectRows(ppid)[pidx][pkind] = pv;
+          updateProjectSummary(ppid);
+          return;
+        }
+        if (!el.classList.contains('kq-day-input')) return;
+        var max = el.dataset.kind === 'a' ? 1 : 24;
+        if (el.value === '') return;
+        var v = parseFloat(el.value);
+        if (isNaN(v)) { el.value = ''; rec.cells[el.dataset.pid][+el.dataset.d - 1][el.dataset.kind] = ''; }
+        else {
+          v = Math.max(0, Math.min(max, v));
+          v = Math.round(v * 10) / 10;
+          el.value = v;
+          rec.cells[el.dataset.pid][+el.dataset.d - 1][el.dataset.kind] = v;
+        }
+        updateRow(el.dataset.pid);
+      }, true);
+    }
+
+    bindFile();
+  }
+
+  function updateRow(pid) {
+    var s = KQ.stats(rec, pid);
+    var row = document.querySelector('tr[data-pid="' + pid + '"]');
+    if (!row) return;
+    var d = row.querySelector('[data-subdays]');
+    var o = row.querySelector('[data-subot]');
+    if (d) d.textContent = fmt(s.days);
+    if (o) o.textContent = fmt(s.ot);
+    updateProjectSummary(pid);
+  }
+
+  function bindFile() {
+    var input = document.querySelector('#fileInput');
+    var pick = document.querySelector('#pickFile');
+    if (pick && input) pick.onclick = function () { input.click(); };
+    if (input) input.onchange = function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { CJ.toast('原型演示单个附件不超过 2MB'); input.value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        rec.file = f.name;
+        rec.fileData = String(reader.result || '');
+        rec.fileSize = (f.size / 1024).toFixed(1) + ' KB';
+        renderPage();
+        CJ.toast('附件已上传：' + f.name);
+      };
+      reader.readAsDataURL(f);
+    };
+    var rm = document.querySelector('#rmFile');
+    if (rm) rm.onclick = function () {
+      CJ.confirm('确认删除附件「' + rec.file + '」？', function () {
+        rec.file = ''; rec.fileData = ''; rec.fileSize = '';
+        renderPage(); CJ.toast('附件已删除');
+      }, '删除');
+    };
+    var dl = document.querySelector('#dlFile');
+    if (dl) dl.onclick = downloadAttachment;
+    var pv = document.querySelector('#pvFile');
+    if (pv) pv.onclick = function () { previewSheet(false); };
+  }
+
+  function validate() {
+    if (!rec.month) { CJ.toast('请选择考勤月份'); return false; }
+    if (!rec.dept) { CJ.toast('请选择部门'); var e = document.querySelector('#fDept'); if (e) e.focus(); return false; }
+    if (!rec.type) { CJ.toast('请选择类型'); return false; }
+    if (!String(rec.name || '').trim()) { CJ.toast('请填写考勤表名称'); var n = document.querySelector('#fName'); if (n) n.focus(); return false; }
+    if (!rec.people.length) { CJ.toast('请至少选择一名考勤人员'); return false; }
+    var bad = false;
+    rec.people.forEach(function (pid) {
+      (rec.cells[pid] || []).forEach(function (c) {
+        var a = Number(c.a) || 0, o = Number(c.o) || 0;
+        if (a < 0 || a > 1 || o < 0 || o > 24) bad = true;
+      });
+    });
+    if (bad) { CJ.toast('考勤明细存在超出范围的数值，请检查后保存'); return false; }
+
+    var known = {};
+    ((window.CJS && CJS.PROJECTS) || []).forEach(function (x) { if (x && x.name) known[x.name] = 1; });
+    var pendingPerson = null, invalidPerson = null, invalidReason = '';
+    rec.people.forEach(function (pid) {
+      var rows = ensureProjectRows(pid);
+      var seen = {};
+      rows.forEach(function (r) {
+        var name = String(r.proj || '').trim();
+        if (!name) {
+          if (!pendingPerson) pendingPerson = pid;
+          return;
+        }
+        if (known[name] && seen[name] && !invalidPerson) {
+          invalidPerson = pid;
+          invalidReason = '同一人员存在重复项目「' + name + '」';
+        }
+        if (!known[name] && !invalidPerson) {
+          invalidPerson = pid;
+          invalidReason = '项目「' + name + '」不在项目库中';
+        }
+        seen[name] = 1;
+      });
+    });
+    if (pendingPerson) {
+      var pp = KQ.personById(pendingPerson);
+      return focusProjectIssue(pendingPerson, '「' + (pp ? pp.name : '该人员') + '」存在待选择项目，请先选择具体项目后再保存');
+    }
+    if (invalidPerson) {
+      var ip = KQ.personById(invalidPerson);
+      return focusProjectIssue(invalidPerson, '「' + (ip ? ip.name : '该人员') + '」' + invalidReason + '，请调整后再保存');
+    }
+
+    var badPerson = null;
+    rec.people.forEach(function (pid) {
+      ensureProjectRows(pid);
+      if (!badPerson && projectMismatch(pid)) badPerson = pid;
+    });
+    if (badPerson) {
+      var bp = KQ.personById(badPerson);
+      var bd = projectDiff(badPerson);
+      return focusProjectIssue(badPerson, '「' + (bp ? bp.name : '该人员') + '」项目出勤/加班合计与考勤合计不一致（差 ' + fmt(Math.abs(bd.days)) + ' 天 / ' + fmt(Math.abs(bd.ot)) + ' H），请调整后再保存');
+    }
+
+    rec.name = String(rec.name).trim();
+    return true;
+  }
+
+  function cleanProjects() {
+    rec.projectRows = rec.projectRows || {};
+    rec.people.forEach(function (pid) {
+      var rows = ensureProjectRows(pid);
+      rows.forEach(function (r) {
+        r.days = round1(Math.max(0, Math.min(31, Number(r.days) || 0)));
+        r.ot = round1(Math.max(0, Math.min(744, Number(r.ot) || 0)));
+      });
+    });
+  }
+
+  function cleanCells() {
+    rec.people.forEach(function (pid) {
+      (rec.cells[pid] || []).forEach(function (c) {
+        c.a = c.a === '' || c.a == null ? '' : Number(c.a);
+        c.o = c.o === '' || c.o == null ? '' : Number(c.o);
+      });
+    });
+  }
+
+  function persist(andSubmit) {
+    if (readonly) return;
+    if (!validate()) return;
+    cleanCells();
+    cleanProjects();
+    var now = KQ.todayStamp();
+    var all = KQ.load();
+    if (mode === 'new') {
+      rec.id = KQ.nextId(all);
+      rec.createdAt = now;
+      rec.creator = '王春海';
+      rec.status = 'pending';
+      rec.node = '项目负责人';
+      all.unshift(rec);
+    } else {
+      var idx = -1;
+      all.forEach(function (r, i) { if (r.id === rec.id) idx = i; });
+      if (idx > -1) all[idx] = rec; else all.unshift(rec);
+    }
+    if (andSubmit) {
+      rec.status = 'submitted';
+      rec.node = '项目负责人';
+      rec.submittedAt = now;
+    }
+    KQ.save(all);
+    CJ.toast(andSubmit ? '已保存并提交审核' : '考勤表已保存');
+    setTimeout(function () { location.href = '项目考勤表.html'; }, 550);
+  }
+
+  /* ---------------- 人员选择 ---------------- */
+  function openPersonPicker() {
+    var temp = rec.people.slice();
+    var pkPage = 1;
+    var pkSize = 5;
+    var pq = { name: '', phone: '', idcard: '', company: '', trade: '' };
+    var companies = [], trades = [];
+    KQ.PEOPLE.forEach(function (p) {
+      if (companies.indexOf(p.company) === -1) companies.push(p.company);
+      if (trades.indexOf(p.trade) === -1) trades.push(p.trade);
+    });
+
+    var html = '<div class="kq-pk-filter">' +
+      '<div class="it"><label>姓名</label><input id="pkName" placeholder="请输入姓名"></div>' +
+      '<div class="it"><label>手机号</label><input id="pkPhone" placeholder="请输入手机号"></div>' +
+      '<div class="it"><label>身份证</label><input id="pkId" placeholder="请输入身份证号"></div>' +
+      '<div class="it"><label>公司</label><select id="pkCompany"><option value="">全部</option>' +
+        companies.map(function (c) { return '<option>' + KQ.esc(c) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="it"><label>工种</label><select id="pkTrade"><option value="">全部</option>' +
+        trades.map(function (t) { return '<option>' + KQ.esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="it"><button class="btn btn-primary btn-sm" id="pkSearch">查询</button><button class="btn btn-sm" id="pkReset">重置</button></div>' +
+      '</div>' +
+      '<div class="table-wrap" style="max-height:355px;overflow:auto"><table class="table kq-pk-table" style="table-layout:fixed">' +
+      '<colgroup><col style="width:40px"><col style="width:44px"><col style="width:160px"><col style="width:124px"><col style="width:170px"><col style="width:72px"><col style="width:170px"></colgroup>' +
+      '<thead><tr><th class="center"><input type="checkbox" class="kq-pk-cbx" id="pkAll"></th><th class="center">序</th><th>姓名</th><th class="center">手机号</th><th class="center">身份证</th><th class="center">工种</th><th class="center" id="pkAttHead">' + KQ.esc(rec.month) + ' 日完工考勤</th></tr></thead>' +
+      '<tbody id="pkBody"></tbody></table></div>' +
+      '<div class="kq-pk-pager" id="pkPager"></div>' +
+      '<div class="hint-text" style="padding-top:8px">可多选；取消勾选已选人员并确认，会移除该人员及其已录入的考勤数据。</div>';
+
+    var modal = CJ.openModal({
+      title: '人员选择',
+      width: '980px',
+      html: html,
+      footer: '<span class="kq-pk-tip">已选 <b id="pkCount" style="color:var(--primary)">' + temp.length + '</b> 人</span>' +
+        '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="pkOk">确认</button>',
+      onMount: function (root, close) {
+        var $ = function (sel) { return root.querySelector(sel); };
+
+        function filtered() {
+          return KQ.PEOPLE.filter(function (p) {
+            if (pq.name && p.name.indexOf(pq.name) === -1) return false;
+            if (pq.phone && p.phone.indexOf(pq.phone) === -1) return false;
+            if (pq.idcard && p.idcard.indexOf(pq.idcard) === -1) return false;
+            if (pq.company && p.company !== pq.company) return false;
+            if (pq.trade && p.trade !== pq.trade) return false;
+            return true;
+          });
+        }
+
+        function paint() {
+          var list = filtered();
+          var pages = Math.max(1, Math.ceil(list.length / pkSize));
+          if (pkPage > pages) pkPage = pages;
+          var shown = list.slice((pkPage - 1) * pkSize, pkPage * pkSize);
+          var h = '';
+          if (!shown.length) {
+            h = '<tr><td colspan="7" style="text-align:center;color:#a9b5c4;padding:34px">没有符合条件的人员</td></tr>';
+          } else {
+            shown.forEach(function (p, i) {
+              var sel = temp.indexOf(p.id) > -1;
+              var daily = KQ.dailyAttendance(p.name, rec.month);
+              var att = daily.records
+                ? '出勤' + fmt(daily.days) + '天<em>加班 ' + fmt(daily.ot) + 'h</em>'
+                : '<span class="hint-text">暂无日完工记录</span>';
+              h += '<tr data-pid="' + p.id + '"' + (sel ? ' class="sel"' : '') + '>' +
+                '<td class="center"><input type="checkbox" class="kq-pk-cbx" data-pick="' + p.id + '"' + (sel ? ' checked' : '') + '></td>' +
+                '<td class="center num">' + ((pkPage - 1) * pkSize + i + 1) + '</td>' +
+                '<td class="name"><span style="font-weight:600">' + KQ.esc(p.name) + '</span> ' +
+                  '<span class="kq-tag">' + KQ.esc(p.employ) + '</span><span class="kq-tag blue">' + KQ.esc(p.kind) + '</span>' +
+                  '<div class="hint-text" style="font-size:11px">' + KQ.esc(p.company + ' / ' + p.dept) + '</div></td>' +
+                '<td class="center num">' + KQ.esc(p.phone) + '</td>' +
+                '<td class="center num">' + KQ.esc(p.idcard) + '</td>' +
+                '<td class="center">' + KQ.esc(p.trade) + '</td>' +
+                '<td class="center att">' + att + '</td></tr>';
+            });
+          }
+          $('#pkBody').innerHTML = h;
+          $('#pkCount').textContent = temp.length;
+
+          var pageIds = shown.map(function (p) { return p.id; });
+          var allSel = pageIds.length && pageIds.every(function (id) { return temp.indexOf(id) > -1; });
+          $('#pkAll').checked = !!allSel;
+
+          var ph = '';
+          ph += '<button class="pg" data-pkp="prev"' + (pkPage <= 1 ? ' disabled' : '') + '>上一页</button>';
+          for (var n = 1; n <= pages; n++) ph += '<button class="pg' + (n === pkPage ? ' cur' : '') + '" data-pkp="' + n + '">' + n + '</button>';
+          ph += '<button class="pg" data-pkp="next"' + (pkPage >= pages ? ' disabled' : '') + '>下一页</button>';
+          ph += '<span style="margin-left:8px">共 ' + list.length + ' 人</span>';
+          $('#pkPager').innerHTML = ph;
+
+          $('#pkBody').querySelectorAll('tr[data-pid]').forEach(function (tr) {
+            tr.onclick = function (e) {
+              if (e.target.tagName === 'INPUT' || e.target.tagName === 'A') return;
+              toggle(tr.dataset.pid);
+            };
+          });
+          $('#pkBody').querySelectorAll('[data-pick]').forEach(function (cb) {
+            cb.onclick = function (e) {
+              e.stopPropagation();
+              toggle(cb.dataset.pick);
+            };
+          });
+          $('#pkPager').querySelectorAll('[data-pkp]').forEach(function (b) {
+            b.onclick = function () {
+              var v = b.dataset.pkp;
+              if (v === 'prev') pkPage = Math.max(1, pkPage - 1);
+              else if (v === 'next') pkPage = Math.min(pages, pkPage + 1);
+              else pkPage = +v;
+              paint();
+            };
+          });
+        }
+
+        function toggle(id) {
+          var i = temp.indexOf(id);
+          if (i > -1) temp.splice(i, 1); else temp.push(id);
+          paint();
+        }
+
+        $('#pkAll').onclick = function () {
+          var list = filtered();
+          var shown = list.slice((pkPage - 1) * pkSize, pkPage * pkSize).map(function (p) { return p.id; });
+          var allSel = shown.length && shown.every(function (id) { return temp.indexOf(id) > -1; });
+          shown.forEach(function (id) {
+            var i = temp.indexOf(id);
+            if (allSel && i > -1) temp.splice(i, 1);
+            if (!allSel && i === -1) temp.push(id);
+          });
+          paint();
+        };
+
+        $('#pkSearch').onclick = function () {
+          pq.name = $('#pkName').value.trim();
+          pq.phone = $('#pkPhone').value.trim();
+          pq.idcard = $('#pkId').value.trim();
+          pq.company = $('#pkCompany').value;
+          pq.trade = $('#pkTrade').value;
+          pkPage = 1; paint();
+        };
+        $('#pkReset').onclick = function () {
+          pq = { name: '', phone: '', idcard: '', company: '', trade: '' };
+          $('#pkName').value = ''; $('#pkPhone').value = ''; $('#pkId').value = '';
+          $('#pkCompany').value = ''; $('#pkTrade').value = '';
+          pkPage = 1; paint();
+        };
+        $('#pkName').onkeydown = function (e) { if (e.key === 'Enter') $('#pkSearch').click(); };
+
+        $('#pkOk').onclick = function () {
+          if (!temp.length) { CJ.toast('请至少选择一名考勤人员'); return; }
+          var before = rec.people.slice();
+          var ordered = rec.people.filter(function (id) { return temp.indexOf(id) > -1; });
+          temp.forEach(function (id) { if (ordered.indexOf(id) === -1) ordered.push(id); });
+          rec.people = ordered;
+          rec.dailyPull = rec.dailyPull || {};
+          var added = ordered.filter(function (id) { return before.indexOf(id) === -1; });
+          var pulled = 0, total = 0, blank = 0;
+          added.forEach(function (pid) {
+            var p = KQ.personById(pid);
+            var daily = p ? KQ.dailyAttendance(p.name, rec.month) : null;
+            if (daily && daily.records) {
+              rec.cells[pid] = daily.cells;
+              rec.dailyPull[pid] = { dates: daily.dates.length, days: daily.days, ot: daily.ot, records: daily.records };
+              pulled++; total += daily.dates.length;
+            } else {
+              rec.cells[pid] = KQ.blankCells(rec.month);
+              delete rec.dailyPull[pid];
+              blank++;
+            }
+          });
+          Object.keys(rec.cells).forEach(function (pid) { if (rec.people.indexOf(pid) === -1) delete rec.cells[pid]; });
+          Object.keys(rec.dailyPull).forEach(function (pid) { if (rec.people.indexOf(pid) === -1) delete rec.dailyPull[pid]; });
+          rec.projectRows = rec.projectRows || {};
+          Object.keys(rec.projectRows).forEach(function (pid) {
+            if (rec.people.indexOf(pid) === -1) { delete rec.projectRows[pid]; delete expandedPids[pid]; }
+          });
+          close();
+          renderPage();
+          CJ.toast('已选择 ' + rec.people.length + ' 人' +
+            (pulled ? '，' + pulled + ' 人已从日完工带出 ' + total + ' 天考勤' : '') +
+            (blank ? '；' + blank + ' 人暂无日完工记录' : ''));
+        };
+
+        paint();
+      }
+    });
+    return modal;
+  }
+
+  /* ---------------- 附件 / 导出 / 打印 ---------------- */
+  function sheetRowsHtml() {
+    var dates = KQ.monthDates(rec.month);
+    var h = '<table border="1"><thead><tr><th>序号</th><th>姓名</th><th>小计</th>';
+    dates.forEach(function (d) { h += '<th>' + rec.month.slice(5) + '/' + d.day + '<br><span style="font-weight:400">' + d.week + '</span></th>'; });
+    h += '</tr></thead><tbody>';
+    rec.people.forEach(function (pid, i) {
+      var p = KQ.personById(pid); if (!p) return;
+      var s = KQ.stats(rec, pid);
+      h += '<tr><td>' + (i + 1) + '</td><td>' + KQ.esc(p.name) + '</td><td>' + fmt(s.days) + ' 天 / ' + fmt(s.ot) + ' H</td>';
+      (rec.cells[pid] || []).forEach(function (c) {
+        h += '<td>' + (c.a === '' ? '' : KQ.esc(c.a)) + ' / ' + (c.o === '' ? '' : KQ.esc(c.o)) + '</td>';
+      });
+      h += '</tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function buildSheetHtml(forPrint) {
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + KQ.esc(rec.name || '考勤表') + '</title><style>' +
+      'body{font-family:"Microsoft YaHei",Arial,sans-serif;color:#1d2733;padding:16px;}h1{font-size:18px;text-align:center;margin:0 0 4px;}p{font-size:12px;color:#607086;text-align:center;margin:0 0 12px;}table{width:100%;border-collapse:collapse;font-size:10px;}th,td{border:1px solid #999;padding:3px 4px;text-align:center;}th{background:#f2f5f9;}@page{size:A4 landscape;margin:8mm;}</style></head><body>' +
+      '<h1>' + KQ.esc(rec.name || '考勤表') + '</h1><p>' + KQ.esc(rec.month) + ' · ' + KQ.esc(rec.dept) + ' · ' + KQ.esc(rec.type) + ' · ' + rec.people.length + ' 人</p>' +
+      sheetRowsHtml() + '<p style="text-align:left;margin-top:8px">说明：每个日期格为“出勤天数 / 加班小时”。</p></body></html>';
+  }
+
+  function downloadAttachment() {
+    if (rec.fileData) {
+      var a = document.createElement('a');
+      a.href = rec.fileData; a.download = rec.file || '考勤表';
+      document.body.appendChild(a); a.click(); a.remove();
+      CJ.toast('附件已下载'); return;
+    }
+    var blob = new Blob(['\ufeff' + buildSheetHtml(false)], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    var a2 = document.createElement('a');
+    a2.href = URL.createObjectURL(blob);
+    a2.download = (rec.name || '考勤表') + '.xls';
+    document.body.appendChild(a2); a2.click(); a2.remove();
+    setTimeout(function () { URL.revokeObjectURL(a2.href); }, 2000);
+    CJ.toast('已生成并下载考勤表');
+  }
+
+  function previewSheet(printIt) {
+    if (rec.fileData) {
+      if (/^data:image\//.test(rec.fileData)) {
+        var w0 = window.open('', '_blank');
+        if (!w0) return CJ.toast('浏览器拦截了预览窗口');
+        w0.document.write('<html><head><meta charset="utf-8"><title>' + KQ.esc(rec.file) + '</title></head><body style="margin:0;background:#f3f5f9;text-align:center"><img src="' + rec.fileData + '" style="max-width:100%;margin:16px auto;display:block"></body></html>');
+        w0.document.close(); return;
+      }
+      if (/^data:application\/pdf/.test(rec.fileData) || /\.pdf$/i.test(rec.file)) {
+        var w1 = window.open(rec.fileData, '_blank');
+        if (!w1) CJ.toast('浏览器拦截了预览窗口');
+        return;
+      }
+    }
+    var html = buildSheetHtml(printIt);
+    if (!printIt) {
+      var w = window.open('', '_blank', 'width=1280,height=900');
+      if (!w) return CJ.toast('浏览器拦截了预览窗口');
+      w.document.open(); w.document.write(html); w.document.close();
+      w.focus(); return;
+    }
+    var w2 = window.open('', '_blank', 'width=1280,height=900');
+    if (w2) {
+      w2.document.open(); w2.document.write(html); w2.document.close();
+      w2.focus(); setTimeout(function () { w2.print(); }, 400);
+      return;
+    }
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+    setTimeout(function () {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { CJ.toast('打印失败，请允许浏览器弹窗后重试'); }
+    }, 400);
+    setTimeout(function () { fr.remove(); }, 5000);
+  }
+
+  function printSheet() { previewSheet(true); }
+
+  renderPage();
+});
+</script>
+</body>
+</html>
+

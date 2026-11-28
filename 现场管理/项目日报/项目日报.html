@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目日报</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .money-cell{font-family:var(--mono);font-size:12.5px;}
+  .warn{color:#c2410c;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '项目日报' });
+  var D = CJS;
+  var q = { date: '', proj: '', status: '' };
+
+  function filtered() {
+    return D.DAILY_REPORTS.filter(function (r) {
+      if (q.date && r.date !== q.date) return false;
+      if (q.proj && r.proj !== q.proj) return false;
+      if (q.status && r.status !== q.status) return false;
+      return true;
+    }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+
+  function render() {
+    var list = filtered();
+    var projOpts = D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '">' + p.name + '</option>'; }).join('');
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
+        '<div class="f-item"><label>项目</label><select id="fProj"><option value="">全部</option>' + projOpts + '</select></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          '<option value="draft"' + (q.status === 'draft' ? ' selected' : '') + '>待完善</option>' +
+          '<option value="submitted"' + (q.status === 'submitted' ? ' selected' : '') + '>已提交</option></select></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 填报日报</button></div></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:11%"><col style="width:24%"><col style="width:7%"><col style="width:7%"><col style="width:22%"><col style="width:9%"><col style="width:7%"><col style="width:8%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th>项目</th><th class="center">天气</th><th class="center">出勤</th><th>安全质量问题</th><th class="right">完成产值</th><th class="center">状态</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) h += '<tr><td colspan="9" class="table-empty">没有符合条件的日报</td></tr>';
+    list.forEach(function (r, i) {
+      var st = r.status === 'submitted' ? ['已提交', 'tag-green'] : ['待完善', 'tag-orange'];
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center num">' + r.date.slice(5) + '</td>' +
+        '<td>' + r.proj + '</td>' +
+        '<td class="center">' + r.weather + '</td>' +
+        '<td class="center num">' + r.people + ' 人</td>' +
+        '<td>' + (r.safe && r.safe !== '无' ? '<span class="warn">' + r.safe + '</span>' : '<span class="muted">无</span>') + '</td>' +
+        '<td class="right money-cell">' + D.money(D.reportValue(r)) + '</td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + r.id + '">查看</span>' +
+          '<span class="plink" data-edit="' + r.id + '">修改</span>' +
+          (r.status === 'draft' ? '<span class="plink" data-submit="' + r.id + '">提交</span>' : '') +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 待完善 ' +
+      list.filter(function (r) { return r.status === 'draft'; }).length + ' 条</span>' +
+      '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('fDate').onchange = function () { q.date = this.value; };
+    document.getElementById('fProj').onchange = function () { q.proj = this.value; };
+    document.getElementById('fStatus').onchange = function () { q.status = this.value; };
+    document.getElementById('btnQuery').onclick = function () { render(); CJ.toast('查询完成'); };
+    document.getElementById('btnReset').onclick = function () { q = { date: '', proj: '', status: '' }; render(); };
+    document.getElementById('btnNew').onclick = openNew;
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '项目日报详情.html?id=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '项目日报详情.html?id=' + b.dataset.edit + '&mode=edit'; };
+    });
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        CJ.confirm('提交后进入项目部日报汇总，确认提交？', function () { CJ.toast('已提交（演示）'); }, '提交');
+      };
+    });
+  }
+
+  function openNew() {
+    CJ.openModal({
+      title: '填报项目日报', width: 'min(560px,92vw)',
+      html: '<div class="form-grid">' +
+        '<div class="field"><label>填报日期 <i>*</i></label><input type="date" id="nDate" value="' + D.fmtDate(D.dayOf(0)) + '"></div>' +
+        '<div class="field span2"><label>所属项目 <i>*</i></label><select id="nProj">' +
+          D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '">' + p.name + '</option>'; }).join('') +
+        '</select></div></div>' +
+        '<div class="hint-text" style="margin-top:6px">新建后进入日报详情，填写天气、施工内容、安全质量问题与完成产值。</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="nOk">确定</button>',
+      onMount: function (root) {
+        root.querySelector('#nOk').onclick = function () {
+          var id = D.DAILY_REPORTS[1].id;
+          location.href = '项目日报详情.html?id=' + id + '&mode=edit';
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 证照详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:9px;}
+  .pg-head h1 .tag{font-weight:400;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;padding-top:6px;}
+  .banner{display:flex;gap:8px;align-items:flex-start;padding:10px 18px;background:#fdeeee;border-bottom:1px solid #f2cdcd;color:#a33a3a;font-size:12.5px;line-height:1.7;}
+  .banner.warn{background:#fffbf2;border-bottom-color:#f6e7c8;color:#8a6428;}
+  .flow{display:flex;padding:15px 18px 13px;background:#fbfdff;border-bottom:1px solid var(--line);}
+  .step{flex:1;position:relative;padding-left:34px;min-width:0;}
+  .step .dot{position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#fff;border:1px solid #cfd9e6;color:#8fa0b5;display:flex;align-items:center;justify-content:center;font-size:12px;font-family:var(--mono);}
+  .step.done .dot{background:#e9f8f0;border-color:#b9e3cb;color:#12a05c;}
+  .step.cur .dot{background:#1a70d6;border-color:#1a70d6;color:#fff;box-shadow:0 0 0 3px rgba(26,112,214,.12);}
+  .step.rej .dot{background:#fdeeee;border-color:#f2cdcd;color:#d64545;}
+  .step h5{margin:0;font-size:13px;font-weight:600;color:#33455c;}
+  .step .meta{font-size:11.5px;color:#8795a8;line-height:1.6;margin-top:3px;}
+  .step .op{color:#5b6a7d;}
+  .person{display:grid;grid-template-columns:1.2fr 1fr 1.6fr 1fr 1.2fr 1fr;gap:0 16px;padding:13px 18px;background:#f7faff;border-bottom:1px solid var(--line);}
+  .person .pi .k{font-size:11.5px;color:#8795a8;margin-bottom:3px;}
+  .person .pi .v{font-size:13px;color:#1d2733;font-weight:600;}
+  .person .pi .v small{font-family:var(--mono);color:#8795a8;font-weight:400;margin-left:4px;font-size:11.5px;}
+  .sec-title h3{font-size:13.5px;}
+  .kv-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .file-grid{display:flex;gap:12px;flex-wrap:wrap;}
+  .file-tile{width:152px;height:104px;border:1px solid #dbe4ef;border-radius:4px;background:#fbfdff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#8795a8;font-size:12px;cursor:pointer;position:relative;overflow:hidden;}
+  .file-tile:hover{border-color:#b9d2f0;color:var(--primary);}
+  .file-tile .fname{font-size:11.5px;color:#5b6a7d;}
+  .file-tile.add{border-style:dashed;}
+  .file-tile::after{content:"郴江电力 · 内部资料";position:absolute;right:-30px;bottom:10px;transform:rotate(-18deg);font-size:10px;color:rgba(26,112,214,.35);white-space:nowrap;}
+  .tl{position:relative;padding-left:20px;}
+  .tl::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:2px;background:#e8ecf4;}
+  .tl-item{position:relative;padding:0 0 16px 0;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{content:"";position:absolute;left:-19px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #c8e0fa;}
+  .tl-item.ok::before{border-color:#12a05c;background:#e9f8f0;}
+  .tl-item .t{font-size:12px;color:#8795a8;font-family:var(--mono);}
+  .tl-item .c{font-size:13px;color:#1d2733;margin-top:2px;line-height:1.6;}
+  .tl-item .c b{font-weight:600;}
+  .act-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:11px 18px;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 8px rgba(20,36,64,.04);z-index:5;}
+  .act-bar .grow{flex:1;}
+  .form-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .form-grid .span2{grid-column:span 2;}
+  .upload-hint{color:#8795a8;font-size:12px;margin-top:6px;}
+  .emp-pick{border:1px solid #dbe4ef;border-radius:4px;padding:9px 12px;display:flex;align-items:center;gap:10px;background:#fff;}
+  .emp-pick .em{flex:1;}
+  .emp-pick .em b{font-size:13.5px;}
+  .emp-pick .em span{color:#8795a8;font-size:12px;margin-left:8px;font-family:var(--mono);}
+  .pick-row2{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f0f3f8;cursor:pointer;font-size:12.5px;}
+  .pick-row2:hover{background:#f7faff;}
+  .pick-row2 .nm{font-weight:600;width:70px;}
+  .pick-row2 .dp{color:#5b6a7d;flex:1;}
+  .pick-row2 .ps{color:#8795a8;width:110px;}
+  .pick-row2 .st{width:44px;text-align:right;color:#12a05c;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="证件数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '证件资质' });
+  var P = new URLSearchParams(location.search);
+  var ID = P.get('id');
+  var MODE = P.get('mode') || 'view';
+  var C = ID ? ZZ.CERTS.filter(function (x) { return x.id === ID; })[0] : null;
+  var ORIG_STATE = C ? C.state : null;
+  var ORIG = C ? { type: C.type, certNo: C.certNo, scope: C.scope, issuer: C.issuer, from: C.from, to: C.to } : null;
+  if (MODE !== 'new' && !C) {
+    content.innerHTML = '<div class="card"><div class="empty"><p>未找到该证照记录，可能已被删除。</p>' +
+      '<a class="btn" href="人员证件资质维护.html">返回证件台账</a></div></div>';
+    return;
+  }
+  if (MODE === 'new') {
+    C = {
+      id: '', spNo: '', empNo: '', name: '', dept: '', post: '', type: '', typeName: '', certName: '', scope: '',
+      certNo: '', issuer: '', issueDate: '', from: '', to: '', reviewDate: '', longTerm: false,
+      state: 'draft', verify: '未核验', verifyWay: '', origin: 'HR档案柜', files: 0, remark: '',
+      submittedBy: '', submittedAt: '', deptAudit: null, hrAudit: null, reject: '', reviewLog: [], logs: []
+    };
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function tag(t, cls) { return '<span class="tag ' + cls + '">' + t + '</span>'; }
+
+  function titleText() {
+    if (MODE === 'new') return '新增证件';
+    if (MODE === 'edit') return '编辑证件';
+    if (MODE === 'approve') return '证件审批';
+    return '证照详情';
+  }
+
+  function header() {
+    var st = MODE === 'new' ? ['草稿', 'tag-gray'] : ZZ.displayState(C);
+    var al = MODE === 'new' ? null : ZZ.alertOf(C);
+    return '<div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>证件资质</b> / <b>' + titleText() + '</b></div>' +
+      '<h1>' + (MODE === 'new' ? '新增证件' : (C.name + ' · ' + C.certName)) +
+      (MODE === 'new' ? '' : ' ' + tag(st[0], st[1]) + (al && al.days !== null && al.days <= 120 ? ' ' + tag(al.text, al.cls) : '')) + '</h1>' +
+      '<div class="desc">' + (MODE === 'new' ? '选择员工后填写证件信息，可先存草稿；提交后进入部门初审 → HR 终审。' : '证照编号 ' + C.id + ' · 审批单号 ' + (C.spNo || '—')) + '</div>' +
+      '</div><div class="acts">' +
+      '<button class="btn" id="btnBack">返回台账</button>' +
+      (MODE === 'view' ? '<button class="btn" id="btnPrint">打印证照卡</button>' : '') +
+      (MODE === 'view' && C.state !== 'revoked' && C.state !== 'void' ? '<button class="btn btn-primary" id="btnEdit">编辑</button>' : '') +
+      '</div></div>';
+  }
+
+  function rejectedBanner() {
+    if (C.state !== 'rejected') return '';
+    return '<div class="banner"><strong>已驳回</strong><div>驳回原因：' + esc(C.reject || '未填写') +
+      '<br>录入人：' + esc(C.submittedBy) + ' · ' + esc(C.submittedAt) + '，修改后重新提交将从头走审批。</div></div>';
+  }
+
+  function flow() {
+    if (MODE === 'new' || MODE === 'edit') {
+      return '<div class="flow">' +
+        step(1, '提交录入', C.submittedAt ? esc(C.submittedBy) + ' · ' + esc(C.submittedAt) : '待提交', C.submittedAt ? 'done' : 'cur') +
+        step(2, '部门负责人初审', C.deptAudit ? esc(C.deptAudit.by) + ' · ' + esc(C.deptAudit.at) : '待部门初审', C.deptAudit ? 'done' : '') +
+        step(3, '集团 HR 终审', C.hrAudit ? esc(C.hrAudit.by) + ' · ' + esc(C.hrAudit.at) : '待 HR 终审', C.hrAudit ? 'done' : '') +
+        step(4, '证件生效', C.state === 'valid' ? '已生效' : '未生效', C.state === 'valid' ? 'done' : '') +
+        '</div>';
+    }
+    var s1 = C.submittedAt ? 'done' : '';
+    var s2 = C.deptAudit ? 'done' : (C.state === 'pending_dept' ? 'cur' : (C.state === 'rejected' && !C.deptAudit ? 'rej' : ''));
+    var s3 = C.hrAudit ? 'done' : (C.state === 'pending_hr' ? 'cur' : (C.state === 'rejected' && C.deptAudit ? 'rej' : ''));
+    var s4 = C.state === 'valid' || C.state === 'reviewing' ? 'done' : '';
+    return '<div class="flow">' +
+      step(1, '提交录入', C.submittedBy + ' · ' + C.submittedAt, s1) +
+      step(2, '部门负责人初审', C.deptAudit ? C.deptAudit.by + ' · ' + C.deptAudit.at + (C.deptAudit.opinion ? '<br><span class="op">“' + esc(C.deptAudit.opinion) + '”</span>' : '') : (C.state === 'pending_dept' ? '待处理' : '未开始'), s2) +
+      step(3, '集团 HR 终审', C.hrAudit ? C.hrAudit.by + ' · ' + C.hrAudit.at + (C.hrAudit.opinion ? '<br><span class="op">“' + esc(C.hrAudit.opinion) + '”</span>' : '') : (C.state === 'pending_hr' ? '待处理' : '未开始'), s3) +
+      step(4, '证件生效', C.state === 'valid' || C.state === 'reviewing' ? '已生效 · 参与到期预警' : '未生效', s4) +
+      '</div>';
+  }
+
+  function step(n, t, meta, cls) {
+    return '<div class="step ' + cls + '"><span class="dot">' + n + '</span><h5>' + t + '</h5><div class="meta">' + meta + '</div></div>';
+  }
+
+  function personStrip() {
+    var e = C.empNo ? ZZ.emp(C.name) : null;
+    if (MODE === 'new') {
+      return '<div class="person" style="grid-template-columns:1fr 1fr 1fr">' +
+        '<div class="pi" style="grid-column:span 2"><div class="k">员工 <span style="color:#d64545">*</span></div>' +
+        '<div class="emp-pick"><div class="em">' + (C.name ? '<b>' + esc(C.name) + '</b><span>' + esc(C.empNo) + '</span>' +
+          '<span style="margin-left:10px;color:#5b6a7d">' + esc(C.dept) + ' · ' + esc(C.post || '') + '</span>' :
+          '<span style="color:#8795a8">尚未选择员工</span>') + '</div>' +
+        '<button class="btn btn-sm" id="btnPickEmp">选择员工</button></div></div>' +
+        '<div class="pi"><div class="k">在职状态</div><div class="v">' + (e ? e.state : '—') + '</div></div>' +
+        '</div>';
+    }
+    return '<div class="person">' +
+      '<div class="pi"><div class="k">姓名 / 工号</div><div class="v">' + esc(C.name) + '<small>' + esc(C.empNo) + '</small></div></div>' +
+      '<div class="pi"><div class="k">部门 / 岗位</div><div class="v" style="font-weight:400;font-size:12.5px">' + esc(C.dept) + ' / ' + esc(C.post || '-') + '</div></div>' +
+      '<div class="pi"><div class="k">身份证号</div><div class="v" style="font-family:var(--mono);font-size:12px;font-weight:400">' +
+        (e ? e.idcard.replace(/^(.{4}).*(.{4})$/, '$1**********$2') : '—') + '</div></div>' +
+      '<div class="pi"><div class="k">在职状态</div><div class="v" style="font-weight:400">' + (e ? e.state : '—') + '</div></div>' +
+      '<div class="pi"><div class="k">入职日期</div><div class="v" style="font-family:var(--mono);font-size:12px;font-weight:400">' + (e ? e.hired : '—') + '</div></div>' +
+      '<div class="pi"><div class="k">人事档案</div><div class="v"><span class="link" id="goArchive" style="font-size:12px;font-weight:400">查看档案</span></div></div>' +
+      '</div>';
+  }
+
+  function field(label, id, value, opt) {
+    opt = opt || {};
+    var req = opt.req ? '<i>*</i>' : '';
+    if (opt.type === 'select') {
+      return '<div class="field' + (opt.span ? ' ' + opt.span : '') + '"><label>' + label + req + '</label>' +
+        '<select id="' + id + '">' + opt.options + '</select></div>';
+    }
+    if (opt.type === 'textarea') {
+      return '<div class="field ' + (opt.span || 'span3') + '"><label>' + label + req + '</label>' +
+        '<textarea id="' + id + '" placeholder="' + (opt.ph || '') + '">' + esc(value) + '</textarea></div>';
+    }
+    return '<div class="field' + (opt.span ? ' ' + opt.span : '') + '"><label>' + label + req + '</label>' +
+      '<input id="' + id + '" type="' + (opt.type || 'text') + '" value="' + esc(value) + '" placeholder="' + (opt.ph || '') + '"' +
+      (opt.readonly ? ' readonly style="background:#f7f9fc;color:#68788c"' : '') + (opt.disabled ? ' disabled' : '') + '>' +
+      (opt.hint ? '<span class="hint">' + opt.hint + '</span>' : '') + '</div>';
+  }
+
+  function certForm() {
+    var typeOpts = '<option value="">请选择证件类型</option>' + ZZ.TYPES.map(function (t) {
+      return '<option value="' + t.code + '"' + (C.type === t.code ? ' selected' : '') + '>' + t.name + '</option>';
+    }).join('');
+    var originOpts = ['HR档案柜', '本人保管', '项目部', '外借中'].map(function (o) {
+      return '<option' + (C.origin === o ? ' selected' : '') + '>' + o + '</option>';
+    }).join('');
+    var verifyOpts = ['未核验', '已核验', '存疑'].map(function (o) {
+      return '<option' + (C.verify === o ? ' selected' : '') + '>' + o + '</option>';
+    }).join('');
+    var readonly = MODE === 'view';
+    return '<div class="card"><div class="sec-title"><h3>证件信息</h3><span class="sub">证书编号 + 证件类型全集团唯一</span></div>' +
+      '<div class="card-body"><div class="form-grid">' +
+      field('证件类型', 'fType', C.type, { type: 'select', options: typeOpts, req: true, readonly: readonly }) +
+      field('证件名称', 'fCertName', C.certName, { req: true, readonly: readonly, ph: '如：特种作业操作证（高压电工作业）' }) +
+      field('作业类别 / 准操项目', 'fScope', C.scope, { req: true, readonly: readonly, ph: '如：高压电工作业' }) +
+      field('证书编号', 'fCertNo', C.certNo, { req: true, readonly: readonly, ph: '证书上的完整编号' }) +
+      field('发证机关', 'fIssuer', C.issuer, { req: true, readonly: readonly, ph: '如：湖南省应急管理厅' }) +
+      field('发证日期', 'fIssue', C.issueDate, { type: 'date', readonly: readonly }) +
+      field('有效期起', 'fFrom', C.from, { type: 'date', req: true, readonly: readonly }) +
+      field('有效期止', 'fTo', C.to === '长期' ? '' : C.to, { type: 'date', req: !C.longTerm, readonly: readonly || C.longTerm, hint: '到期前 120 天开始预警' }) +
+      '<div class="field"><label>长期有效</label><div style="display:flex;align-items:center;gap:8px;height:32px">' +
+        '<input type="checkbox" class="cbx" id="fLong"' + (C.longTerm ? ' checked' : '') + (readonly ? ' disabled' : '') + '>' +
+        '<span class="hint-text">职称、技能等级等无到期日的证件勾选</span></div></div>' +
+      field('下次复审日期', 'fReview', C.reviewDate, { type: 'date', readonly: readonly, hint: '留空则按类型默认周期计算' }) +
+      field('核验状态', 'fVerify', C.verify, { type: 'select', options: verifyOpts, readonly: readonly }) +
+      field('原件存放', 'fOrigin', C.origin, { type: 'select', options: originOpts, readonly: readonly }) +
+      field('备注', 'fRemark', C.remark, { type: 'textarea', readonly: readonly, ph: '复审预约、换证进度等' }) +
+      '</div></div></div>';
+  }
+
+  function certView() {
+    var st = ZZ.displayState(C);
+    var al = ZZ.alertOf(C);
+    var kv = function (k, v, cls) {
+      return '<div class="kv ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+    };
+    return '<div class="card"><div class="sec-title"><h3>证件信息</h3>' +
+      '<span class="sub">' + tag(st[0], st[1]) + ' ' + tag(al.text, al.cls) + '</span></div>' +
+      '<div class="card-body"><div class="kv-grid">' +
+      kv('证件类型', esc(C.typeName)) +
+      kv('证件名称', esc(C.certName)) +
+      kv('作业类别', esc(C.scope)) +
+      kv('证书编号', '<span class="num">' + esc(C.certNo) + '</span>') +
+      kv('发证机关', esc(C.issuer)) +
+      kv('发证日期', esc(C.issueDate || '—')) +
+      kv('有效期起', esc(C.from || '—')) +
+      kv('有效期止', C.longTerm ? '长期有效' : esc(C.to)) +
+      kv('下次复审日期', C.longTerm ? '—' : esc(C.reviewDate || C.to)) +
+      kv('剩余天数', al.days === null ? '长期' : (al.days < 0 ? '已过期 ' + (-al.days) + ' 天' : al.days + ' 天')) +
+      kv('证件状态', tag(st[0], st[1])) +
+      kv('核验状态', tag(C.verify, C.verify === '已核验' ? 'tag-green' : C.verify === '存疑' ? 'tag-red' : 'tag-gray')) +
+      kv('原件存放', esc(C.origin)) +
+      kv('审批单号', '<span class="num">' + esc(C.spNo || '—') + '</span>') +
+      kv('备注', esc(C.remark || '—'), 'span2') +
+      '</div></div></div>';
+  }
+
+  function files() {
+    var n = C.files || 0;
+    var names = ['证件正面', '证件背面', '复审/换证页', '核验截图', '其他附件'];
+    var h = '<div class="card"><div class="sec-title"><h3>扫描件</h3><span class="sub">' +
+      (MODE === 'view' ? '预览自动叠加查看人水印' : '单个 ≤10MB，支持 jpg / png / pdf，最多 5 个') + '</span></div>' +
+      '<div class="card-body"><div class="file-grid">';
+    for (var i = 0; i < n; i++) {
+      h += '<div class="file-tile" data-file="' + names[i] + '"><span style="font-size:22px">▤</span>' +
+        '<span class="fname">' + names[i] + '.jpg</span></div>';
+    }
+    if (MODE === 'new' || MODE === 'edit') {
+      h += '<div class="file-tile add" id="btnUpload"><span style="font-size:22px">＋</span><span>上传扫描件</span></div>';
+    }
+    if (!n && MODE === 'view') h += '<span class="hint-text">未上传扫描件</span>';
+    return h + '</div></div></div>';
+  }
+
+  function verifyBlock() {
+    if (MODE === 'new') return '';
+    return '<div class="card"><div class="sec-title"><h3>核验信息</h3><span class="sub">最终以发证机关查询结果为准</span></div>' +
+      '<div class="card-body"><div class="kv-grid">' +
+      '<div class="kv"><span class="k">核验状态</span><span class="v">' + tag(C.verify, C.verify === '已核验' ? 'tag-green' : C.verify === '存疑' ? 'tag-red' : 'tag-gray') + '</span></div>' +
+      '<div class="kv"><span class="k">核验方式</span><span class="v">' + esc(C.verifyWay || '—') + '</span></div>' +
+      '<div class="kv"><span class="k">核验人</span><span class="v">' + esc(C.hrAudit ? C.hrAudit.by : '—') + '</span></div>' +
+      '<div class="kv"><span class="k">核验时间</span><span class="v">' + esc(C.hrAudit ? C.hrAudit.at : '—') + '</span></div>' +
+      '</div><div style="margin-top:8px;font-size:12px;color:#8795a8">提示：本系统仅登记核验结果，不构成对证件真实性的最终担保。</div></div></div>';
+  }
+
+  function reviewLog() {
+    if (MODE === 'new') return '';
+    var logs = C.reviewLog || [];
+    var h = '<div class="card"><div class="sec-title"><h3>复审 / 换证记录</h3>' +
+      ((C.state === 'valid' || C.state === 'reviewing') && MODE === 'view' && !C.longTerm && ZZ.daysLeft(C) <= 120 ?
+        '<span class="more" id="btnReviewTop">发起复审</span>' : '') + '</div><div class="card-body">';
+    if (!logs.length) {
+      h += '<span class="hint-text">暂无复审记录。证件到期前 120 天系统会提醒，并在预警页一键发起复审。</span>';
+    } else {
+      h += '<div class="tl">' + logs.map(function (r) {
+        return '<div class="tl-item ok"><div class="t">' + esc(r.date) + ' · ' + esc(r.by) + '</div>' +
+          '<div class="c"><b>' + esc(r.type) + ' · ' + esc(r.result) + '</b><br>原证号 ' + esc(r.oldNo || C.certNo) +
+          ' → 新证号 ' + esc(r.newNo || C.certNo) + '<br><span style="color:#5b6a7d">' + esc(r.memo || '') + '</span></div></div>';
+      }).join('') + '</div>';
+    }
+    return h + '</div></div>';
+  }
+
+  function changeLog() {
+    if (MODE === 'new') return '';
+    var logs = C.logs || [];
+    if (!logs.length) logs = [{ at: C.submittedAt, by: C.submittedBy, text: '创建证件记录并提交审批' }];
+    return '<div class="card"><div class="sec-title"><h3>变更日志</h3><span class="sub">操作留痕，附件保留历史版本</span></div>' +
+      '<div class="card-body"><div class="tl">' + logs.map(function (l, i) {
+        return '<div class="tl-item' + (i === 0 ? '' : '') + '"><div class="t">' + esc(l.at) + ' · ' + esc(l.by) + '</div>' +
+          '<div class="c">' + esc(l.text) + '</div></div>';
+      }).join('') + '</div></div></div>';
+  }
+
+  function actions() {
+    if (MODE === 'new' || MODE === 'edit') {
+      var isEdit = MODE === 'edit';
+      return '<div class="act-bar"><span class="hint-text">' + (isEdit ? '仅备注、原件存放等辅助信息可暂存；证书编号、有效期等关键信息变更须提交审批。' : '提交后进入审批，审批中证件不参与到期预警。') + '</span><span class="grow"></span>' +
+        '<button class="btn" id="btnCancel">取消</button>' +
+        '<button class="btn" id="btnDraft">' + (isEdit ? '保存修改' : '保存草稿') + '</button>' +
+        '<button class="btn btn-primary" id="btnSubmit">' + (isEdit ? '提交变更审批' : '提交审批') + '</button></div>';
+    }
+    if (MODE === 'approve') {
+      return '<div class="act-bar"><span class="hint-text">当前节点：' +
+        (C.state === 'pending_dept' ? '部门负责人初审' : '集团 HR 终审') + '，处理时限 2 个工作日。</span><span class="grow"></span>' +
+        '<button class="btn btn-danger" id="btnReject">驳回</button>' +
+        '<button class="btn btn-primary" id="btnPass">通过</button></div>';
+    }
+    return '';
+  }
+
+  function approveBlock() {
+    if (MODE !== 'approve') return '';
+    var isDept = C.state === 'pending_dept';
+    return '<div class="card"><div class="sec-title"><h3>审批处理</h3><span class="sub">当前节点：' +
+      (isDept ? '部门负责人初审' : '集团 HR 终审') + ' · 时限 2 个工作日</span></div>' +
+      '<div class="card-body"><div class="field"><label>审批意见<i>*</i></label>' +
+      '<textarea id="apOpinion" placeholder="' + (isDept ? '例：人证一致，扫描件完整，同意提交终审' : '例：证书编号与发证机关核验一致，同意生效') + '"></textarea>' +
+      '<span class="hint">' + (isDept ? '核对人员、岗位与证件类别是否匹配，扫描件是否完整。' : '终审通过后证件生效，并从通过之日起参与 120 天到期预警。') + '</span></div>' +
+      (isDept ? '' : '<div class="row" style="margin-top:6px"><div class="field" style="width:220px"><label>核验方式</label>' +
+        '<select id="apVerifyWay"><option>发证机关官网查询</option><option>原件核验</option><option>第三方核验</option></select></div></div>') +
+      '</div></div>';
+  }
+
+  function render() {
+    var h = '<div class="card flush">' + header() + rejectedBanner() +
+      (MODE === 'new' ? flow() : flow()) + personStrip() +
+      ((MODE === 'view' || MODE === 'approve') ? certView() : certForm()) +
+      files() + verifyBlock() + approveBlock() + reviewLog() + changeLog() +
+      actions() + '</div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    var back = document.getElementById('btnBack');
+    if (back) back.onclick = function () { location.href = '人员证件资质维护.html'; };
+    var cancel = document.getElementById('btnCancel');
+    if (cancel) cancel.onclick = function () { location.href = '人员证件资质维护.html'; };
+    var print = document.getElementById('btnPrint');
+    if (print) print.onclick = function () { window.print(); };
+    var edit = document.getElementById('btnEdit');
+    if (edit) edit.onclick = function () { location.href = '证照详情.html?id=' + C.id + '&mode=edit'; };
+    var arch = document.getElementById('goArchive');
+    if (arch) arch.onclick = function () { CJ.toast('人事档案：' + C.name + '（' + C.empNo + '）— 原型未接入该页面'); };
+    var pick = document.getElementById('btnPickEmp');
+    if (pick) pick.onclick = pickEmployee;
+    var up = document.getElementById('btnUpload');
+    if (up) up.onclick = function () {
+      readForm();
+      if ((C.files || 0) >= 5) { CJ.toast('最多上传 5 个附件'); return; }
+      C.files = (C.files || 0) + 1;
+      render(); CJ.toast('已添加扫描件（演示环境不保存真实文件）');
+    };
+    document.querySelectorAll('[data-file]').forEach(function (f) {
+      f.onclick = function () { previewFile(f.dataset.file); };
+    });
+    var longCb = document.getElementById('fLong');
+    if (longCb) longCb.onchange = function () {
+      readForm();
+      if (C.longTerm) { C.to = '长期'; C.reviewDate = ''; }
+      else if (C.to === '长期') C.to = '';
+      render();
+    };
+    var typeSel = document.getElementById('fType');
+    if (typeSel) typeSel.onchange = function () {
+      readForm();
+      var t = ZZ.typeOf(C.type);
+      if (t) {
+        if (!C.certName || ZZ.TYPES.some(function (x) { return x.name === C.certName; })) {
+          C.certName = t.name.replace('（电工作业）', '').replace('（高处作业）', '').replace('（焊接与热切割）', '') + '（' + t.scope[0] + '）';
+        }
+        if (!C.scope) C.scope = t.scope[0];
+        if (!C.issuer) C.issuer = t.code === 'AQ' ? '湖南省住房和城乡建设厅' : t.code === 'ZC' || t.code === 'ZY' ? '湖南省人力资源和社会保障厅' : '湖南省应急管理厅';
+      }
+      render();
+    };
+    var reviewTop = document.getElementById('btnReviewTop');
+    if (reviewTop) reviewTop.onclick = reviewDialog;
+    var pass = document.getElementById('btnPass');
+    if (pass) pass.onclick = passFlow;
+    var reject = document.getElementById('btnReject');
+    if (reject) reject.onclick = rejectFlow;
+    var draftBtn = document.getElementById('btnDraft');
+    if (draftBtn) draftBtn.onclick = function () { saveCert('draft'); };
+    var submitBtn = document.getElementById('btnSubmit');
+    if (submitBtn) submitBtn.onclick = function () { saveCert('pending_dept'); };
+  }
+
+  function readForm() {
+    var map = { fType: 'type', fCertName: 'certName', fScope: 'scope', fCertNo: 'certNo', fIssuer: 'issuer',
+      fIssue: 'issueDate', fFrom: 'from', fTo: 'to', fReview: 'reviewDate', fVerify: 'verify',
+      fOrigin: 'origin', fRemark: 'remark' };
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) C[map[id]] = el.value.trim ? el.value.trim() : el.value;
+    });
+    var lc = document.getElementById('fLong');
+    if (lc) C.longTerm = lc.checked;
+    if (C.longTerm) C.to = '长期';
+    var t = ZZ.typeOf(C.type);
+    if (t) C.typeName = t.name;
+  }
+
+  function validate() {
+    if (!C.empNo) { CJ.toast('请先选择员工'); return false; }
+    if (!C.type) { CJ.toast('请选择证件类型'); return false; }
+    if (!C.certNo) { CJ.toast('请填写证书编号'); return false; }
+    if (!C.issuer) { CJ.toast('请填写发证机关'); return false; }
+    if (!C.from) { CJ.toast('请填写有效期起'); return false; }
+    if (!C.longTerm && !C.to) { CJ.toast('请填写有效期止，或勾选长期有效'); return false; }
+    if (!C.longTerm && C.to < C.from) { CJ.toast('有效期止不能早于有效期起'); return false; }
+    if (!C.files) { CJ.toast('请至少上传一张证件扫描件'); return false; }
+    var dup = ZZ.CERTS.filter(function (x) {
+      return x.certNo === C.certNo && x.type === C.type && x.id !== C.id && x.state !== 'rejected';
+    })[0];
+    if (dup) { CJ.toast('证书编号重复：已存在 ' + dup.name + ' 的 ' + dup.id); return false; }
+    var other = ZZ.CERTS.filter(function (x) {
+      return x.name === C.name && x.type === C.type && x.scope === C.scope && x.id !== C.id &&
+        (x.state === 'valid' || x.state === 'reviewing' || x.state === 'pending_dept' || x.state === 'pending_hr');
+    })[0];
+    if (other && !C.multi) { CJ.toast('该员工已有同类型证件（' + other.certNo + '），如确需并存请备注说明'); return false; }
+    return true;
+  }
+
+  function saveCert(state) {
+    readForm();
+    if (!validate()) return;
+    var now = ZZ.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5);
+    if (MODE === 'new') {
+      var n = ZZ.CERTS.length + 1;
+      var code = C.type;
+      C.id = 'ZZ-' + code + '-' + ZZ.fmt(new Date()).replace(/-/g, '').slice(0, 6) + '-' + ('0000' + n).slice(-4);
+      C.spNo = 'SP-' + ZZ.fmt(new Date()).replace(/-/g, '').slice(0, 6) + '-' + ('0000' + n).slice(-4);
+      C.submittedBy = '王春海';
+      C.submittedAt = now;
+      C.logs = [{ at: now, by: '王春海', text: state === 'draft' ? '保存草稿' : '创建证件记录并提交审批' }];
+      ZZ.CERTS.unshift(C);
+    } else {
+      C.logs.push({ at: now, by: '王春海', text: state === 'draft' ? '保存草稿' : '修改后重新提交审批' });
+    }
+    if (state === 'pending_dept') {
+      C.state = 'pending_dept';
+      C.submittedBy = '王春海';
+      C.submittedAt = now;
+      C.deptAudit = null; C.hrAudit = null; C.reject = '';
+      if (!C.logs.length) C.logs = [];
+      C.logs.push({ at: now, by: '王春海', text: '提交部门初审' });
+      ZZ.save();
+      CJ.toast('已提交审批，等待部门负责人初审');
+      setTimeout(function () { location.href = '人员证件资质维护.html'; }, 900);
+    } else {
+      if (MODE === 'edit' && ORIG) {
+        var keys = ['type', 'certNo', 'scope', 'issuer', 'from', 'to'];
+        var changed = keys.filter(function (k) { return String(C[k] || '') !== String(ORIG[k] || ''); });
+        if (changed.length) {
+          CJ.toast('证书编号、有效期等关键信息已修改，请点击“提交变更审批”');
+          return;
+        }
+      }
+      C.state = MODE === 'edit' && ORIG_STATE ? ORIG_STATE : 'draft';
+      ZZ.save();
+      CJ.toast(MODE === 'edit' ? '辅助信息修改已保存，证件状态不变' : '草稿已保存');
+      setTimeout(function () { location.href = '人员证件资质维护.html'; }, 900);
+    }
+  }
+
+  function passFlow() {
+    var now = ZZ.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5);
+    var op = document.getElementById('apOpinion');
+    var opinion = op ? op.value.trim() : '';
+    if (!opinion) { CJ.toast('请填写审批意见'); return; }
+    if (C.state === 'pending_dept') {
+      C.deptAudit = { by: '王五', at: now, opinion: opinion };
+      C.state = 'pending_hr';
+      C.logs.push({ at: now, by: '王五', text: '部门初审通过，流转 HR 终审' });
+      ZZ.save(); CJ.toast('初审通过，已流转至集团 HR 终审');
+    } else if (C.state === 'pending_hr') {
+      C.hrAudit = { by: '王春海', at: now, opinion: opinion };
+      C.state = 'valid';
+      C.verify = '已核验';
+      var way = document.getElementById('apVerifyWay');
+      C.verifyWay = way ? way.value : '发证机关官网查询';
+      C.logs.push({ at: now, by: '王春海', text: 'HR 终审通过，证件生效并纳入到期预警' });
+      ZZ.save(); CJ.toast('终审通过，证件已生效');
+    } else {
+      CJ.toast('当前状态不可审批');
+      return;
+    }
+    setTimeout(function () { location.href = '人员证件资质维护.html'; }, 800);
+  }
+
+  function rejectFlow() {
+    CJ.openModal({
+      title: '驳回证件审批',
+      width: '520px',
+      html: '<div class="field"><label>驳回原因<i>*</i></label>' +
+        '<textarea id="rjText" placeholder="如：扫描件不清晰 / 证书编号与原件不一致 / 作业类别与岗位不符"></textarea>' +
+        '<span class="hint">驳回后退回录入人，修改重提从头走审批。</span></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-danger" id="rjOk">确认驳回</button>',
+      onMount: function (root, close) {
+        root.querySelector('#rjOk').onclick = function () {
+          var txt = root.querySelector('#rjText').value.trim();
+          if (!txt) { CJ.toast('请填写驳回原因'); return; }
+          var now = ZZ.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5);
+          var node = C.state === 'pending_dept' ? '王五' : '王春海';
+          if (C.state === 'pending_dept') {
+            C.deptAudit = { by: node, at: now, opinion: txt };
+          } else {
+            C.hrAudit = { by: node, at: now, opinion: txt };
+          }
+          C.state = 'rejected';
+          C.reject = txt;
+          C.logs.push({ at: now, by: node, text: '审批驳回：' + txt });
+          ZZ.save(); close(); CJ.toast('已驳回，录入人将收到通知');
+          setTimeout(function () { location.href = '人员证件资质维护.html'; }, 800);
+        };
+      }
+    });
+  }
+
+  function reviewDialog() {
+    var d = new Date();
+    CJ.openModal({
+      title: '发起复审 / 换证',
+      width: '620px',
+      html: '<div class="form-grid">' +
+        '<div class="field"><label>办理类型</label><select id="rType"><option>复审</option><option>换证</option><option>补办</option></select></div>' +
+        '<div class="field"><label>办理日期</label><input type="date" id="rDate" value="' + ZZ.fmt(d) + '"></div>' +
+        '<div class="field"><label>办理人</label><input id="rBy" value="王春海"></div>' +
+        '<div class="field span2"><label>新证书编号（换证时填写）</label><input id="rNewNo" placeholder="不换证可留空"></div>' +
+        '<div class="field"><label>新有效期止</label><input type="date" id="rTo" value="' + C.to + '"></div>' +
+        '<div class="field span3"><label>办理说明</label><textarea id="rMemo" placeholder="如：已参加复审培训，12 月 5 日考试通过"></textarea></div>' +
+        '</div><span class="hint-text">提交后原记录转入复审记录，新证有效期同步更新，并重新计算预警。</span>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="rOk">提交办理结果</button>',
+      onMount: function (root, close) {
+        root.querySelector('#rOk').onclick = function () {
+          var type = root.querySelector('#rType').value;
+          var date = root.querySelector('#rDate').value;
+          var by = root.querySelector('#rBy').value;
+          var newNo = root.querySelector('#rNewNo').value.trim();
+          var to = root.querySelector('#rTo').value;
+          var memo = root.querySelector('#rMemo').value.trim();
+          if (!date || !to) { CJ.toast('请填写办理日期与新有效期'); return; }
+          C.reviewLog = C.reviewLog || [];
+          C.reviewLog.push({ date: date, type: type, oldNo: C.certNo, newNo: newNo || C.certNo, by: by, result: '通过', memo: memo });
+          C.to = to; C.reviewDate = to; C.certNo = newNo || C.certNo;
+          C.state = 'valid';
+          C.files = (C.files || 0) + 1;
+          C.logs.push({ at: ZZ.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), by: by, text: type + '办理完成，有效期更新为 ' + to });
+          ZZ.save(); close(); render(); CJ.toast('复审办理完成，预警已重新计算');
+        };
+      }
+    });
+  }
+
+  function previewFile(name) {
+    CJ.openModal({
+      title: name + ' · 扫描件预览',
+      width: '720px',
+      html: '<div style="height:420px;background:#f4f7fc;border:1px solid #e8ecf4;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">' +
+        '<div style="text-align:center;color:#8795a8"><div style="font-size:34px">▤</div><div style="margin-top:8px">' + name + '.jpg（演示占位）</div></div>' +
+        '<div style="position:absolute;right:18px;bottom:18px;color:rgba(26,112,214,.45);transform:rotate(-12deg);font-size:13px">王春海 · ' + ZZ.fmt(new Date()) + ' · 仅供内部查看</div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  function pickEmployee() {
+    var kw = '';
+    function listHtml() {
+      var arr = ZZ.EMPLOYEES.filter(function (e) {
+        if (e.state !== '在职') return false;
+        if (!kw) return true;
+        return (e.name + e.no + e.dept + e.post).indexOf(kw) > -1;
+      });
+      return arr.map(function (e) {
+        return '<div class="pick-row2" data-emp="' + e.name + '"><span class="nm">' + e.name + '</span>' +
+          '<span style="font-family:var(--mono);color:#8795a8;width:62px">' + e.no + '</span>' +
+          '<span class="dp">' + e.dept + '</span><span class="ps">' + e.post + '</span>' +
+          '<span class="st">在职</span></div>';
+      }).join('') || '<div class="table-empty">没有匹配的员工</div>';
+    }
+    var m = CJ.openModal({
+      title: '选择员工（数据来自人事档案）',
+      width: '760px',
+      html: '<div class="search-box" style="margin-bottom:10px"><input id="empKw" placeholder="输入姓名、工号、部门或岗位"></div>' +
+        '<div id="empList" style="max-height:380px;overflow:auto;border:1px solid #e8edf4;border-radius:4px"></div>',
+      footer: '<button class="btn" data-close="1">取消</button>',
+      onMount: function (root, close) {
+        var box = root.querySelector('#empList');
+        function paint() { box.innerHTML = listHtml(); bindRows(); }
+        function bindRows() {
+          box.querySelectorAll('[data-emp]').forEach(function (r) {
+            r.onclick = function () {
+              var e = ZZ.emp(r.dataset.emp);
+              C.empNo = e.no; C.name = e.name; C.dept = e.dept; C.post = e.post;
+              close(); render();
+              CJ.toast('已选择 ' + e.name + '（' + e.no + '）');
+            };
+          });
+        }
+        root.querySelector('#empKw').oninput = function () { kw = this.value.trim(); paint(); };
+        paint();
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

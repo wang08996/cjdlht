@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 日完工</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .money-cell{font-family:var(--mono);font-size:12.5px;color:#1b2c43;}
+  .sub2{display:block;font-size:11.5px;color:#8795a8;margin-top:2px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '日完工' });
+  var D = CJS;
+  var DATES = [0, -1, -2, -3].map(function (o) { return D.fmtDate(D.dayOf(o)); });
+  var q = { date: '', proj: '', status: '' };
+
+  function allRows() {
+    var rows = [];
+    DATES.forEach(function (ds) { D.doneProjects(ds).forEach(function (p) { rows.push(D.doneRow(ds, p)); }); });
+    return rows;
+  }
+
+  function filtered() {
+    return allRows().filter(function (r) {
+      if (q.date && r.date !== q.date) return false;
+      if (q.proj && r.proj !== q.proj) return false;
+      if (q.status && r.status !== q.status) return false;
+      return true;
+    });
+  }
+
+  var ST = { submitted: ['已提交', 'tag-green'], draft: ['草稿', 'tag-orange'] };
+
+  function render() {
+    var list = filtered();
+    var projOpts = D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '">' + p.name + '</option>'; }).join('');
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
+        '<div class="f-item"><label>项目</label><select id="fProj"><option value="">全部</option>' + projOpts + '</select></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus">' +
+          '<option value="">全部</option>' +
+          '<option value="draft"' + (q.status === 'draft' ? ' selected' : '') + '>草稿</option>' +
+          '<option value="submitted"' + (q.status === 'submitted' ? ' selected' : '') + '>已提交</option>' +
+        '</select></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 新增日完工</button></div></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:10%"><col style="width:22%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:6%"><col style="width:7%"><col style="width:12%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th>项目</th><th class="center">日点工</th><th class="center">机械工时</th><th class="center">外协</th><th class="center">完成产值</th><th class="center">隐蔽</th><th class="center">状态</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) h += '<tr><td colspan="10" class="table-empty">没有符合条件的日完工记录</td></tr>';
+    list.forEach(function (r, i) {
+      var st = ST[r.status];
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center num">' + r.date.slice(5) + '</td>' +
+        '<td>' + r.proj + '</td>' +
+        '<td class="center"><span class="money-cell">' + r.people + ' 人 / ' + D.trimNum(r.man) + ' 工日</span></td>' +
+        '<td class="center"><span class="money-cell">' + r.machines + ' 台 / ' + D.money(r.machFee) + '</span></td>' +
+        '<td class="center"><span class="money-cell">' + r.subCount + ' 项 / ' + D.money(r.subFee) + '</span></td>' +
+        '<td class="center"><span class="money-cell">' + D.money(r.outputVal) + '</span></td>' +
+        '<td class="center num">' + (r.hidden || '—') + '</td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + r.date + '|' + D.esc(r.proj) + '">查看</span>' +
+          '<span class="plink" data-edit="' + r.date + '|' + D.esc(r.proj) + '">修改</span>' +
+          (r.status === 'draft' ? '<span class="plink" data-submit="' + r.date + '">提交</span>' : '') +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 一天一个项目一行，明细进详情页</span>' +
+      '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('fDate').onchange = function () { q.date = this.value; };
+    document.getElementById('fProj').onchange = function () { q.proj = this.value; };
+    document.getElementById('fStatus').onchange = function () { q.status = this.value; };
+    document.getElementById('btnQuery').onclick = function () { render(); CJ.toast('查询完成'); };
+    document.getElementById('btnReset').onclick = function () { q = { date: '', proj: '', status: '' }; render(); };
+    document.getElementById('btnNew').onclick = openNew;
+    var go = function (key, mode) {
+      document.querySelectorAll('[data-' + key + ']').forEach(function (b) {
+        b.onclick = function () {
+          var parts = b.dataset[key].split('|');
+          location.href = '日完工详情.html?d=' + parts[0] + '&p=' + encodeURIComponent(parts[1]) + '&mode=' + mode;
+        };
+      });
+    };
+    go('view', 'view'); go('edit', 'edit');
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        CJ.confirm('提交后进入项目部审核，同一天所有项目一并提交，确认提交 ' + b.dataset.submit + ' 的日完工？', function () {
+          CJ.toast('已提交（演示）');
+        }, '提交');
+      };
+    });
+  }
+
+  function openNew() {
+    CJ.openModal({
+      title: '新增日完工', width: 'min(520px,92vw)',
+      html: '<div class="form-grid">' +
+        '<div class="field span2"><label>完工日期 <i>*</i></label><input type="date" id="nDate" value="' + D.fmtDate(D.dayOf(0)) + '"></div>' +
+        '<div class="field span2"><label>项目 <i>*</i></label><select id="nProj"><option value="">请选择项目</option>' +
+          D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '">' + p.name + '</option>'; }).join('') +
+        '</select></div></div>' +
+        '<div class="hint-text" style="margin-top:6px">新建后进入该日完工详情，登记点工、机械工时、外协、产值与隐蔽工程。</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="nOk">确定</button>',
+      onMount: function (root) {
+        root.querySelector('#nOk').onclick = function () {
+          var d = root.querySelector('#nDate').value, p = root.querySelector('#nProj').value;
+          if (!d) return CJ.toast('请选择完工日期');
+          if (!p) return CJ.toast('请选择项目');
+          location.href = '日完工详情.html?d=' + d + '&p=' + encodeURIComponent(p) + '&mode=edit';
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

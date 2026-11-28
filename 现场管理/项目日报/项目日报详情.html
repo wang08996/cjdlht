@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目日报详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .weather{display:flex;gap:8px;flex-wrap:wrap;}
+  .wchip{padding:6px 13px;border:1px solid #dbe4ef;border-radius:4px;background:#fff;font-size:12.5px;cursor:pointer;color:#4d5c70;}
+  .wchip:hover{border-color:#b9d2f0;}
+  .wchip.on{border-color:var(--primary);background:#eef4ff;color:var(--primary);}
+  .val-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #eef2f8;border-radius:4px;background:#fbfcfe;margin-bottom:8px;font-size:12.5px;}
+  .val-row .m{margin-left:auto;font-family:var(--mono);font-weight:600;}
+  .photo-box{width:110px;height:78px;border-radius:3px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#8394a8;cursor:pointer;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '项目日报' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var r = D.reportById(qs.get('id'));
+  var mode = qs.get('mode') === 'edit' ? 'edit' : 'view';
+  var WEATHER = ['晴', '多云', '阴', '小雨', '中雨', '大雨', '暴雨', '高温', '大风'];
+
+  function render() {
+    var st = r.status === 'submitted' ? ['已提交', 'tag-green'] : ['待完善', 'tag-orange'];
+    var valTotal = D.reportValue(r);
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回项目日报</span><span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">' + r.date + ' 项目日报 <span class="tag ' + st[1] + '">' + st[0] + '</span></div>' +
+          '<div class="dt-sub">' + r.proj + ' · 填报人 ' + D.ME + ' · ' + D.DEPT + ' · 单号 ' + r.id + '</div></div>' +
+        (r.status === 'submitted'
+          ? '<button class="btn" id="editBtn">修改</button><button class="btn" id="withdraw">撤回</button>'
+          : '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submit">提交日报</button>') +
+      '</div>';
+
+    /* 基本信息 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">基本信息</div><div class="form-grid">' +
+      '<div class="field"><label>填报日期 <i>*</i></label><input id="fDate" type="date" value="' + r.date + '"></div>' +
+      '<div class="field"><label>填报人</label><input value="' + D.ME + '" disabled></div>' +
+      '<div class="field"><label>部门</label><input value="' + D.DEPT + '" disabled></div>' +
+      '<div class="field span2"><label>所属项目 <i>*</i></label><select id="fProj">' +
+        D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '"' + (p.name === r.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>在场人数</label><input id="fPeople" type="number" min="0" value="' + r.people + '"></div>' +
+      '</div></div>';
+
+    /* 天气 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">天气 <span style="color:#e5484d">*</span></div>' +
+      '<div class="weather" id="wList">' + WEATHER.map(function (w) {
+        return '<div class="wchip' + (r.weather === w ? ' on' : '') + '" data-w="' + w + '">' + w + '</div>';
+      }).join('') + '</div>' +
+      '<div class="hint-text" style="margin-top:8px">天气为必填，未选择时保存为「待完善」草稿，不进入项目部日报汇总。</div></div>';
+
+    /* 施工内容 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">施工内容 <span style="color:#e5484d">*</span></div>' +
+      '<textarea id="fContent" style="width:100%;min-height:92px;border:1px solid #dbe4ef;border-radius:4px;padding:9px 11px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit">' + D.esc(r.content) + '</textarea>' +
+      '<div class="chips" style="margin-top:10px">' + ['放线', '基础开挖', '立杆', '架线', '砌井', '电缆敷设', '设备安装'].map(function (t) {
+        return '<span class="chip" data-ins="' + t + '">' + t + '</span>';
+      }).join('') + '</div></div>';
+
+    /* 安全质量 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">安全质量问题</div>' +
+      '<textarea id="fSafe" style="width:100%;min-height:72px;border:1px solid #dbe4ef;border-radius:4px;padding:9px 11px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit" placeholder="记录当日巡检发现的问题、部位与整改情况；如需要可一键转整改单">' + D.esc(r.safe) + '</textarea>' +
+      '<div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="toFix">转为整改单</button>' +
+      '<span class="hint-text">转单后自动带入问题内容与照片，由安全员指派整改人</span></div></div>';
+
+    /* 照片 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">现场照片（<span id="phN">' + r.photos + '</span>/9）</div>' +
+      '<div id="phGrid" style="display:flex;gap:8px;flex-wrap:wrap">' +
+        new Array((r.photos || 0) + 1).join('x').split('x').map(function () { return '<div class="photo-box">照片</div>'; }).join('') +
+        '<div class="photo-box" id="addPhoto">+ 拍照</div></div></div>';
+
+    /* 产值 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">完成产值（' + (r.output || []).length + ' 项 · 合计 ' + D.money(valTotal) + '）</div>' +
+      ((r.output || []).length ? r.output.map(function (o, i) {
+        return '<div class="val-row"><span>' + o.item + '</span><span class="muted">' + o.qty + ' ' + o.unit + ' × ' + D.money(o.price) + '</span>' +
+          '<span class="m">' + D.money(o.qty * o.price) + '</span><span class="plink" data-delval="' + i + '" style="color:#d9534f">移除</span></div>';
+      }).join('') : '<div class="hint-text">尚未登记完成产值</div>') +
+      '<button class="btn" id="addVal" style="margin-top:10px">+ 选择工程量清单</button></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '项目日报.html'; };
+    document.querySelectorAll('.wchip').forEach(function (w) {
+      w.onclick = function () { r.weather = w.dataset.w; render(); };
+    });
+    document.querySelectorAll('[data-ins]').forEach(function (c) {
+      c.onclick = function () {
+        var ta = document.getElementById('fContent');
+        ta.value = (ta.value ? ta.value + '；' : '') + c.dataset.ins;
+        r.content = ta.value;
+      };
+    });
+    var ct = document.getElementById('fContent');
+    if (ct) ct.onchange = function () { r.content = this.value; };
+    var sf = document.getElementById('fSafe');
+    if (sf) sf.onchange = function () { r.safe = this.value; };
+    var dt = document.getElementById('fDate');
+    if (dt) dt.onchange = function () { r.date = this.value; };
+    var pe = document.getElementById('fPeople');
+    if (pe) pe.onchange = function () { r.people = +this.value || 0; };
+    var pj = document.getElementById('fProj');
+    if (pj) pj.onchange = function () { r.proj = this.value; };
+
+    var ap = document.getElementById('addPhoto');
+    if (ap) ap.onclick = function () {
+      if (r.photos >= 9) return CJ.toast('现场照片最多 9 张');
+      r.photos++; render(); CJ.toast('已拍照（演示）');
+    };
+    var sd = document.getElementById('saveDraft');
+    if (sd) sd.onclick = function () { CJ.toast('已保存草稿'); };
+    var sb = document.getElementById('submit');
+    if (sb) sb.onclick = function () {
+      if (!r.weather) return CJ.toast('请选择天气');
+      if (!r.content) return CJ.toast('请填写施工内容');
+      CJ.confirm('提交后进入项目部日报汇总，确认提交？', function () { r.status = 'submitted'; render(); CJ.toast('日报已提交'); }, '提交');
+    };
+    var eb = document.getElementById('editBtn');
+    if (eb) eb.onclick = function () { location.href = '项目日报详情.html?id=' + r.id + '&mode=edit'; };
+    var wd = document.getElementById('withdraw');
+    if (wd) wd.onclick = function () { CJ.confirm('撤回后日报可继续修改，确认撤回？', function () { r.status = 'draft'; render(); CJ.toast('已撤回'); }, '撤回'); };
+    var tf = document.getElementById('toFix');
+    if (tf) tf.onclick = function () {
+      if (!r.safe || r.safe === '无') return CJ.toast('没有可转单的安全质量问题');
+      location.href = '../整改单/整改单详情.html?mode=edit&from=' + encodeURIComponent(r.id);
+    };
+    var av = document.getElementById('addVal');
+    if (av) av.onclick = function () {
+      CJ.openModal({
+        title: '选择工程量清单', width: 'min(640px,92vw)',
+        html: '<div class="pick-list">' + [
+          ['光伏组件支架安装', '组', 380], ['砖砌检查井', '座', 1650], ['10kV 水泥杆组立', '基', 1280], ['基坑开挖（土方）', '方', 65]
+        ].map(function (x) { return '<div class="pick-row" data-p="' + x[0] + '" data-u="' + x[1] + '" data-pr="' + x[2] + '"><span class="pname">' + x[0] + '</span><span class="pmeta">' + x[1] + '</span><span class="pmoney">¥' + x[2] + ' / ' + x[1] + '</span></div>'; }).join('') + '</div>',
+        footer: '<button class="btn" data-close="1">取消</button>',
+        onMount: function (root, close) {
+          root.querySelectorAll('.pick-row').forEach(function (row) {
+            row.onclick = function () {
+              r.output = r.output || [];
+              r.output.push({ item: row.dataset.p, unit: row.dataset.u, qty: 1, price: +row.dataset.pr });
+              close(); render(); CJ.toast('已添加，请在详情中调整数量');
+            };
+          });
+        }
+      });
+    };
+    document.querySelectorAll('[data-delval]').forEach(function (b) {
+      b.onclick = function () { r.output.splice(+b.dataset.delval, 1); render(); CJ.toast('已移除'); };
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

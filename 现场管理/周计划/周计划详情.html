@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 周计划详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .wk-bar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .wk-main{flex:1;min-width:0;}
+  .wk-title{font-size:15px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:8px;}
+  .wk-sub{font-size:12px;color:#8795a8;margin-top:4px;}
+
+  /* 周概览条 */
+  .wk-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfcfe;}
+  .ws{position:relative;border:1px solid #e2e9f2;border-radius:5px;background:#fff;padding:7px 10px 8px;cursor:pointer;text-align:left;}
+  .ws:hover{border-color:#b9d2f0;}
+  .ws .wd{font-size:12px;color:#5b6a7d;}
+  .ws .wn{font-family:var(--mono);font-size:14px;color:#12233a;margin-top:2px;}
+  .ws .wc{font-size:11.5px;color:#8795a8;margin-top:3px;}
+  .ws.has{border-color:#bcd6f3;background:#f4f8ff;}
+  .ws.has .wc{color:var(--primary);font-weight:600;}
+  .ws.none .wn{color:#a9b5c4;}
+  .ws::after{content:"";position:absolute;left:10px;bottom:0;right:10px;height:2px;border-radius:2px;background:transparent;}
+  .ws.has::after{background:#1a70d6;}
+
+  /* 备注 */
+  .wk-note{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--line);}
+  .wk-note label{flex:0 0 auto;font-size:12.5px;color:#6b7a8f;}
+  .wk-note input{flex:1;height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;font-family:inherit;color:#1d2733;background:#fff;}
+  .wk-note input:disabled{background:#f6f8fb;color:#8695a8;}
+
+  /* 按天 */
+  .day{border-top:1px solid #e8edf4;}
+  .day:first-child{border-top:none;}
+  .day-hd{display:flex;align-items:center;gap:12px;padding:9px 18px;background:#f7f9fc;}
+  .day-hd .dn{font-size:13.5px;font-weight:700;color:#12233a;}
+  .day-hd .dd{font-family:var(--mono);font-size:12.5px;color:#5b6a7d;}
+  .day-hd .dm{font-size:12px;color:#8795a8;}
+  .day-hd .acts{margin-left:10px;display:flex;gap:10px;align-items:center;}
+  .day.off .day-hd{background:#fbfcfe;padding:8px 18px;}
+  .day.off .dn,.day.off .dd{color:#98a6b8;font-weight:600;}
+  .day.off .dm{color:#a9b5c4;}
+  .day.off .cards{display:none;}
+
+  .cards{padding:12px 18px 14px;display:flex;flex-direction:column;gap:10px;}
+
+  /* 任务卡 */
+  .tcard{position:relative;display:flex;align-items:flex-start;gap:14px;border:1px solid #e4eaf2;border-radius:6px;background:#fff;padding:12px 16px 11px 18px;}
+  .tcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:6px 0 0 6px;background:var(--pc,#1a70d6);}
+  .tcard .tmain{flex:1;min-width:0;}
+  .tproj{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:700;color:#1a62c4;line-height:1.35;letter-spacing:.2px;}
+  .tproj i{width:8px;height:8px;border-radius:50%;background:var(--pc,#1a70d6);flex:0 0 auto;}
+  .tline{display:flex;align-items:center;gap:12px;margin-top:4px;}
+  .ttask{font-size:13.5px;font-weight:600;color:#465a72;line-height:1.45;}
+  .tmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:8px;font-size:12px;color:#7b8b9f;}
+  .tmeta b{color:#3f4e63;font-weight:600;}
+  .tmeta .sep{color:#d5dde8;}
+  .tops{display:flex;gap:10px;align-items:center;flex:0 0 auto;font-size:12px;}
+  .tops .link{color:#7c90ab;cursor:pointer;}
+  .tops .link.danger{color:#d1495b;}
+  .tops .link:hover{color:var(--primary);text-decoration:underline;}
+
+  /* 弹窗内小件 */
+  .risk-pick{display:flex;gap:8px;flex-wrap:wrap;}
+  .risk-pick span{padding:5px 12px;border:1px solid var(--line);border-radius:4px;font-size:12.5px;color:#4d5c70;cursor:pointer;background:#fff;}
+  .risk-pick span.on{border-color:var(--primary);color:var(--primary);background:#eef4ff;font-weight:600;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{padding:4px 10px;border:1px solid #dbe4ef;background:#f7f9fc;border-radius:3px;font-size:12px;color:#4c5c72;cursor:pointer;}
+  .chip:hover{border-color:#b9d2f0;color:var(--primary);}
+  .qty{width:64px;padding:3px 6px;border:1px solid #dbe4ef;border-radius:3px;font-size:12px;text-align:center;}
+
+  @media (max-width:1380px){
+    .wk-strip{gap:6px;}
+    .ws{padding:6px 8px;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '周计划' });
+  var D = CJS;
+  var PLAN = D.weekPlanById((location.search.match(/id=([^&]+)/) || [])[1]);
+  var mode = (location.search.match(/mode=(\w+)/) || [])[1] || 'view';
+
+  var PCOL = ['#1a70d6', '#0f9d8f', '#d98a1f', '#c0392b', '#5b8c3a', '#7a63d6', '#2c7be5', '#e07b39'];
+
+  function editable() { return PLAN.status === 'draft' && mode === 'edit'; }
+  function stText(s) { return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : s === 'published' ? '已发布' : '已归档'; }
+  function stCls(s) { return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : s === 'published' ? 'tag-green' : 'tag-plain'; }
+
+  function projColor(name) {
+    var i = -1;
+    D.PROJECTS.forEach(function (p, k) { if (p.name === name) i = k; });
+    return PCOL[(i < 0 ? 0 : i) % PCOL.length];
+  }
+
+  function days() {
+    var mon = new Date(PLAN.start.replace(/-/g, '/'));
+    var names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    return names.map(function (n, i) {
+      var d = new Date(mon.getTime()); d.setDate(d.getDate() + i);
+      var tasks = PLAN.tasks.filter(function (t) { return t.day === i; });
+      var pn = {}; tasks.forEach(function (t) { pn[t.proj] = 1; });
+      return {
+        i: i, name: n, date: D.fmtMD(d), full: D.fmtDate(d),
+        tasks: tasks, projects: Object.keys(pn).length,
+        heads: tasks.reduce(function (a, t) { return a + (t.tech || 0) + (t.labor || 0); }, 0),
+        machines: tasks.filter(function (t) { return t.machine && t.machine !== '无'; }).length
+      };
+    });
+  }
+
+  function render() {
+    var w = PLAN, ds = days();
+    var h = '';
+
+    /* 头部 */
+    h += '<div class="card flush">' +
+      '<div class="wk-bar">' +
+        '<button class="btn" id="backList">‹ 返回列表</button>' +
+        '<div class="wk-main">' +
+          '<div class="wk-title">' + w.name + '（' + w.start.replace(/-/g, '/').slice(5) + ' ~ ' + w.end.replace(/-/g, '/').slice(5) + '）' +
+            '<span class="tag ' + stCls(w.status) + '">' + stText(w.status) + '</span></div>' +
+          '<div class="wk-sub">' + w.dept + ' · 创建 ' + w.creator + ' · ' + w.createdAt +
+            ' · 本周 ' + (function () {
+              var pn = {}; w.tasks.forEach(function (t) { pn[t.proj] = 1; });
+              return Object.keys(pn).length + ' 个项目 · ' +
+                w.tasks.reduce(function (a, t) { return a + (t.tech || 0) + (t.labor || 0); }, 0) + ' 人';
+            })() + '</div>' +
+        '</div>' +
+        (w.status !== 'draft'
+          ? '<button class="btn" disabled>当前状态不可修改</button>'
+          : mode === 'view'
+            ? '<button class="btn btn-primary" id="toEdit">修改</button>'
+            : '<button class="btn" id="saveDraft">存草稿</button><button class="btn btn-primary" id="submitReview">提交审核</button>') +
+      '</div>';
+
+    /* 周概览条 */
+    h += '<div class="wk-strip">';
+    ds.forEach(function (d) {
+      h += '<div class="ws ' + (d.tasks.length ? 'has' : 'none') + '" data-jump="' + d.i + '">' +
+        '<div class="wd">' + d.name + '</div>' +
+        '<div class="wn">' + d.date + '</div>' +
+        '<div class="wc">' + (d.tasks.length ? d.tasks.length + ' 项 · ' + d.heads + ' 人' : '无安排') + '</div></div>';
+    });
+    h += '</div>';
+
+    /* 备注 */
+    h += '<div class="wk-note"><label>本周备注</label>' +
+      '<input id="wkRemark" value="' + D.esc(w.remark || '') + '" placeholder="本周整体安排、停电计划、天气注意事项…"' + (editable() ? '' : ' disabled') + '></div>';
+
+    /* 按天 */
+    ds.forEach(function (d) {
+      h += '<div class="day' + (d.tasks.length ? '' : ' off') + '" id="day-' + d.i + '">' +
+        '<div class="day-hd">' +
+          '<span class="dn">' + d.name + '</span><span class="dd">' + d.date + '</span>' +
+          '<span class="dm">' + (d.tasks.length
+            ? d.projects + ' 个项目 · ' + d.heads + ' 人 · ' + d.machines + ' 台机械'
+            : '无任务安排') + '</span>' +
+          '<span class="acts">' + (editable() ? '<button class="btn" data-add-day="' + d.i + '">+ 添加任务</button>' : '') + '</span>' +
+        '</div>' +
+        '<div class="cards">';
+
+      d.tasks.forEach(function (t, k) {
+        var idx = PLAN.tasks.indexOf(t);
+        h += '<div class="tcard" style="--pc:' + projColor(t.proj) + '">' +
+          '<div class="tmain">' +
+            '<div class="tproj"><i></i>' + t.proj + '</div>' +
+            '<div class="tline"><span class="ttask">' + (t.task || '—') + '</span>' +
+              (editable() ? '<span class="tops"><span class="link" data-edit-task="' + idx + '">编辑</span><span class="link danger" data-del-task="' + idx + '">删除</span></span>' : '') +
+            '</div>' +
+            '<div class="tmeta">' +
+              D.riskTag(t.risk) +
+              '<span>负责人 <b>' + (t.leader || '待定') + '</b></span>' +
+              '<span>技工 <b>' + (t.tech || 0) + '</b> / 副工 <b>' + (t.labor || 0) + '</b></span>' +
+              '<span>' + (t.car && t.car !== '未派车' ? '车辆 <b>' + t.car + '</b>' : '<span style="color:#b3bfcd">未派车</span>') + '</span>' +
+              '<span>' + (t.machine && t.machine !== '无' ? '机械 <b>' + t.machine + '</b>' : '<span style="color:#b3bfcd">无机械</span>') + '</span>' +
+              (t.note ? '<span class="sep">|</span><span style="color:#8b99ab">' + t.note + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      });
+
+      h += '</div></div>';
+    });
+
+    h += '</div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.querySelector('#backList').onclick = function () { location.href = '周计划.html'; };
+    var te = document.querySelector('#toEdit');
+    if (te) te.onclick = function () { location.href = '周计划详情.html?id=' + PLAN.id + '&mode=edit'; };
+
+    var rm = document.querySelector('#wkRemark');
+    if (rm) rm.onchange = function () { PLAN.remark = rm.value; };
+
+    var sd = document.querySelector('#saveDraft');
+    if (sd) sd.onclick = function () { CJ.toast('已存草稿'); };
+    var sr = document.querySelector('#submitReview');
+    if (sr) sr.onclick = function () {
+      if (!PLAN.tasks.length) return CJ.toast('请先添加至少一条任务安排');
+      CJ.confirm('提交后由分公司经理审核，审核期间不能修改。确认提交「' + PLAN.name + '」？', function () {
+        PLAN.status = 'review'; render(); CJ.toast('已提交分公司经理审核');
+      }, '提交审核');
+    };
+
+    document.querySelectorAll('[data-jump]').forEach(function (c) {
+      c.onclick = function () {
+        var el = document.querySelector('#day-' + c.dataset.jump);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+
+    document.querySelectorAll('[data-add-day]').forEach(function (b) {
+      b.onclick = function () { openTask(+b.dataset.addDay, null); };
+    });
+    document.querySelectorAll('[data-edit-task]').forEach(function (b) {
+      b.onclick = function () { openTask(PLAN.tasks[+b.dataset.editTask].day, +b.dataset.editTask); };
+    });
+    document.querySelectorAll('[data-del-task]').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.delTask;
+        CJ.confirm('确定删除「' + (PLAN.tasks[i].task || '该任务') + '」这条安排？', function () {
+          PLAN.tasks.splice(i, 1); render(); CJ.toast('已删除');
+        }, '删除');
+      };
+    });
+  }
+
+  /* ---------- 任务弹窗 ---------- */
+  function openTask(di, ti) {
+    var isNew = ti === null;
+    var t = isNew
+      ? { day: di, proj: '', task: '', risk: 'I', note: '', leader: '', labor: 0, tech: 0, car: '未派车', machine: '无' }
+      : PLAN.tasks[ti];
+    var cars = (t.car && t.car !== '未派车') ? t.car.split('、') : [];
+    var machs = (t.machine && t.machine !== '无') ? t.machine.split('、') : [];
+    var riskV = t.risk || 'I';
+    var leader = t.leader || '';
+    var d = days()[di];
+
+    var projOpts = D.PROJECTS.map(function (p) {
+      return '<option value="' + p.name + '"' + (p.name === t.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>';
+    }).join('');
+
+    CJ.openModal({
+      title: (isNew ? '添加任务' : '编辑任务') + ' · ' + d.name + ' ' + d.date,
+      width: 'min(920px,94vw)',
+      html:
+        '<div class="form-grid">' +
+          '<div class="field span2"><label>所属项目 <i>*</i></label><select id="fProj"><option value="">请选择项目</option>' + projOpts + '</select></div>' +
+          '<div class="field"><label>负责人</label><div class="pickone" id="fLeader">' + (leader ? '<span class="tag tag-blue">' + leader + '</span>' : '<span class="muted">点击选择</span>') + '</div></div>' +
+          '<div class="field span3"><label>作业内容 <i>*</i></label><input id="fTask" value="' + D.esc(t.task) + '" placeholder="如：放线 / 基础开挖"><div class="chips" style="margin-top:7px" id="taskHis"></div></div>' +
+          '<div class="field"><label>技工 / 副工（人）</label><div style="display:flex;gap:8px;align-items:center">' +
+            '<input class="qty" id="fTech" type="number" min="0" value="' + (t.tech || 0) + '">' +
+            '<input class="qty" id="fLabor" type="number" min="0" value="' + (t.labor || 0) + '"></div></div>' +
+          '<div class="field span2"><label>风险等级</label><div class="risk-pick" id="fRisk">' +
+            ['I', 'II', 'III', 'IV', 'V'].map(function (r) { return '<span data-r="' + r + '"' + (r === riskV ? ' class="on"' : '') + '>风险 ' + r + '</span>'; }).join('') +
+          '</div></div>' +
+          '<div class="field span3"><label>注意事项</label><input id="fNote" value="' + D.esc(t.note) + '" placeholder="如：验电接地、放坡、邻近带电体"></div>' +
+          '<div class="field span2"><label>车辆</label><div class="pickone" id="fCar">' + (cars.length ? cars.join('、') : '<span class="muted">未派车</span>') + '</div></div>' +
+          '<div class="field"><label>机械</label><div class="pickone" id="fMachine">' + (machs.length ? machs.join('、') : '<span class="muted">无</span>') + '</div></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="saveTask">保存</button>',
+      onMount: function (root, close) {
+        var his = root.querySelector('#taskHis');
+        his.innerHTML = D.TASK_HISTORY.slice(0, 8).map(function (x) { return '<span class="chip">' + x + '</span>'; }).join('');
+        his.querySelectorAll('.chip').forEach(function (c) {
+          c.onclick = function () { root.querySelector('#fTask').value = c.textContent; };
+        });
+        root.querySelectorAll('#fRisk span').forEach(function (s) {
+          s.onclick = function () {
+            root.querySelectorAll('#fRisk span').forEach(function (x) { x.classList.remove('on'); });
+            s.classList.add('on'); riskV = s.dataset.r;
+          };
+        });
+        root.querySelector('#fLeader').onclick = function () {
+          D.pickWorker(function (name) {
+            leader = name;
+            root.querySelector('#fLeader').innerHTML = '<span class="tag tag-blue">' + name + '</span>';
+          }, '选择负责人');
+        };
+        root.querySelector('#fCar').onclick = function () {
+          D.pickMulti(D.CARS.map(function (c) { return { t: c.plate + '（' + c.type + '）', v: c.plate }; }), cars, function (sel) {
+            cars = sel;
+            root.querySelector('#fCar').innerHTML = sel.length ? sel.join('、') : '<span class="muted">未派车</span>';
+          }, '选择车辆');
+        };
+        root.querySelector('#fMachine').onclick = function () {
+          D.pickMulti(D.MACHINES.map(function (mc) { return { t: mc.name + '（' + mc.unit + '）', v: mc.name + '1' + mc.unit }; }), machs, function (sel) {
+            machs = sel;
+            root.querySelector('#fMachine').innerHTML = sel.length ? sel.join('、') : '<span class="muted">无</span>';
+          }, '选择机械');
+        };
+        root.querySelector('#saveTask').onclick = function () {
+          var proj = root.querySelector('#fProj').value;
+          var task = root.querySelector('#fTask').value.trim();
+          if (!proj) return CJ.toast('请先选择项目');
+          if (!task) return CJ.toast('请填写作业内容');
+          var obj = {
+            day: di, proj: proj, task: task, risk: riskV,
+            note: root.querySelector('#fNote').value.trim(),
+            leader: leader,
+            tech: parseInt(root.querySelector('#fTech').value, 10) || 0,
+            labor: parseInt(root.querySelector('#fLabor').value, 10) || 0,
+            car: cars.length ? cars.join('、') : '未派车',
+            machine: machs.length ? machs.join('、') : '无'
+          };
+          if (isNew) PLAN.tasks.push(obj); else PLAN.tasks[ti] = obj;
+          close(); render(); CJ.toast('已保存');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 履职打卡</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .prog{font-family:var(--mono);font-size:12.5px;}
+  .prog small{color:#8795a8;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '履职打卡' });
+  var D = CJS;
+  var q = { kw: '', status: '', date: '' };
+  var ST = { done: ['已完成', 'tag-green'], partial: ['部分打卡', 'tag-orange'] };
+
+  function filtered() {
+    return D.DUTY_TASKS.filter(function (r) {
+      if (q.kw && !(r.proj.indexOf(q.kw) >= 0 || r.task.indexOf(q.kw) >= 0 || r.leader.indexOf(q.kw) >= 0)) return false;
+      if (q.status && r.status !== q.status) return false;
+      if (q.date && r.date !== q.date) return false;
+      return true;
+    }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+
+  function render() {
+    var list = filtered();
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>任务 / 项目</label><input id="fKw" value="' + D.esc(q.kw) + '" placeholder="请输入项目、作业内容或责任人"></div>' +
+        '<div class="f-item"><label>计划日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          '<option value="partial"' + (q.status === 'partial' ? ' selected' : '') + '>部分打卡</option>' +
+          '<option value="done"' + (q.status === 'done' ? ' selected' : '') + '>已完成</option></select></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button></div></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:9%"><col style="width:24%"><col style="width:7%"><col style="width:12%"><col style="width:11%"><col style="width:10%"><col style="width:8%"><col style="width:14%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th>项目 / 作业内容</th><th class="center">风险</th><th>作业地点</th><th class="center">责任人 / 队长</th><th class="center">应到 · 实到</th><th class="center">状态</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) h += '<tr><td colspan="9" class="table-empty">没有符合条件的打卡任务</td></tr>';
+    list.forEach(function (r, i) {
+      var st = ST[r.status] || ST.partial;
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center num">' + r.date.slice(5) + '</td>' +
+        '<td><div class="strong">' + r.task + '</div><div class="hint-text">' + r.proj + '</div></td>' +
+        '<td class="center">' + D.riskTag(r.risk) + '</td>' +
+        '<td>' + r.loc + '</td>' +
+        '<td class="center">' + r.leader + '<div class="hint-text">队长 ' + r.captain + '</div></td>' +
+        '<td class="center"><span class="prog">' + r.records.length + ' / ' + r.required + ' <small>人</small></span></td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + r.id + '">查看</span>' +
+          '<span class="plink" data-check="' + r.id + '">打卡</span>' +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 部分打卡 ' +
+      list.filter(function (r) { return r.status === 'partial'; }).length + ' 条 · 数据来源：日计划当日任务</span>' +
+      '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('btnQuery').onclick = function () {
+      q.kw = document.getElementById('fKw').value.trim();
+      q.date = document.getElementById('fDate').value;
+      q.status = document.getElementById('fStatus').value;
+      render(); CJ.toast('查询完成');
+    };
+    document.getElementById('btnReset').onclick = function () { q = { kw: '', status: '', date: '' }; render(); };
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '履职打卡详情.html?id=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-check]').forEach(function (b) {
+      b.onclick = function () { location.href = '履职打卡详情.html?id=' + b.dataset.check + '&mode=check'; };
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

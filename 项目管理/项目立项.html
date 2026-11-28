@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目立项</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../框架/框架.css">
+<style>
+  .d-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff;position:sticky;top:0;z-index:2;}
+  .d-tab{padding:7px 12px;font-size:13px;color:var(--text-2);cursor:pointer;border-radius:3px 3px 0 0;}
+  .d-tab:hover{color:var(--primary);background:#f5f9ff;}
+  .d-tab.active{color:#fff;background:var(--primary);}
+  .d-pane{padding:0;}
+  .cost-total{display:flex;gap:26px;padding:12px 18px;background:#f7fafd;border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2);}
+  .cost-total b{font-family:var(--mono);color:var(--text);font-weight:600;margin-left:6px;}
+  .flow{padding:18px;}
+  .flow-step{display:grid;grid-template-columns:26px 1fr;gap:12px;position:relative;padding-bottom:22px;}
+  .flow-step:last-child{padding-bottom:0;}
+  .flow-dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-strong);background:#fff;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;z-index:1;}
+  .flow-step.done .flow-dot{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .flow-step.cur .flow-dot{background:#fff;border-color:var(--primary);color:var(--primary);font-weight:700;}
+  .flow-line{position:absolute;left:11px;top:22px;bottom:0;width:1px;background:var(--line-strong);}
+  .flow-step:last-child .flow-line{display:none;}
+  .flow-step.done .flow-line{background:var(--primary);}
+  .flow-body .fs-title{font-size:13px;color:var(--text);font-weight:600;margin-bottom:4px;}
+  .flow-body .fs-meta{font-size:12.5px;color:var(--muted);line-height:1.8;}
+  .proj-card .pc-actions{display:flex;gap:6px;}
+</style>
+</head>
+<body>
+<script src="../框架/菜单.js"></script>
+<script src="../框架/框架.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', page: '项目立项' });
+
+  /* ---------------- 演示数据（结构取自真实系统，金额与部分资料为演示值） ---------------- */
+  var PROJECTS = [
+    { name:'服务代理商加盟协议', no:'XM20261118000001', code:'CJSG-JT-2026-jy22', type:'其他', status:'待审批',
+      owner:'湖北亿纬动力有限公司', company:'集团总部', amount:0, created:'2026-11-18 10:10:18', contract:'未提交', creator:'张君彦', stage:'项目立项', area:'郴州' },
+    { name:'郴州桂阳仁义大河及和平社门光伏项目架空集电线路施工', no:'XM20261117000002', code:'CJSG-CZYK-2026-31', type:'其他', status:'待审批',
+      owner:'郴州桂阳仁义光伏发电有限公司', company:'郴州公司', amount:1860000, created:'2026-11-17 15:42:07', contract:'未提交', creator:'张君彦', stage:'项目立项', area:'郴州' },
+    { name:'国网苏仙区供电公司2024年专变用户费控装置改造', no:'XM20261117000001', code:'CJSG-CZDW-2026-19', type:'电网营销', status:'待审批',
+      owner:'国网湖南省电力有限公司苏仙区供电分公司', company:'郴州公司', amount:2468000, created:'2026-11-17 09:18:33', contract:'未提交', creator:'邝嘉勉', stage:'项目立项', area:'郴州' },
+    { name:'咨询服务合同（绿色电力证书认证等）', no:'XM20261113000002', code:'CJSG-JT-2026-jy21', type:'其他', status:'待审批',
+      owner:'中国质量认证中心', company:'集团总部', amount:180000, created:'2026-11-13 16:05:12', contract:'未提交', creator:'高诗琼', stage:'项目立项', area:'郴州' },
+    { name:'丰越光伏咨询服务', no:'XM20261113000001', code:'CJSG-CZYK-2026-28', type:'新能源/业扩', status:'审批中',
+      owner:'湖南丰越新能源科技有限公司', company:'郴州公司', amount:420000, created:'2026-11-13 10:22:45', contract:'审批中', creator:'张君彦', stage:'项目立项', area:'郴州' },
+    { name:'网湖南常德供电公司临遭10kV青珠线七张村肆湾组低电压改造', no:'XM20261112000002', code:'CJSG-CZDW-2026-16', type:'配电工程', status:'待审批',
+      owner:'国网湖南省电力有限公司常德供电分公司', company:'常德公司', amount:3120000, created:'2026-11-12 14:31:08', contract:'未提交', creator:'曹张平', stage:'项目立项', area:'常德' },
+    { name:'国网湖南常德供电公司临澧10kV七赵线周家村十三组配低电压改造', no:'XM20261112000001', code:'CJSG-CZDW-2026-15', type:'配电工程', status:'待审批',
+      owner:'国网湖南省电力有限公司常德供电分公司', company:'常德公司', amount:2870000, created:'2026-11-12 09:47:51', contract:'未提交', creator:'曹张平', stage:'项目立项', area:'常德' },
+    { name:'河塘边边烧烤吧低压新装', no:'XM20261111000011', code:'CJSG-CZYK-2026-27', type:'配电工程', status:'已取消',
+      owner:'河塘边边烧烤吧', company:'郴州公司', amount:68000, created:'2026-11-11 17:20:36', contract:'未提交', creator:'邓邝新', stage:'项目立项', area:'郴州' },
+    { name:'郴州北湖机场分布式光伏发电项目', no:'XM20261111000010', code:'CJSG-CZYK-2026-26', type:'配电工程', status:'审批中',
+      owner:'郴州北湖机场有限责任公司', company:'郴州公司', amount:9650000, created:'2026-11-11 11:08:19', contract:'审批中', creator:'张君彦', stage:'项目立项', area:'郴州' },
+    { name:'桂新高速物资配送', no:'XM20261111000009', code:'CJSG-CZDW-2026-12', type:'配电工程', status:'已取消',
+      owner:'湖南省桂新高速公路建设开发有限公司', company:'郴州公司', amount:1240000, created:'2026-11-11 09:33:02', contract:'未提交', creator:'刘洋', stage:'项目立项', area:'郴州' },
+    { name:'嘉禾县裕丰铸业有限公司光储项目施工合同', no:'XM20261008000010', code:'CJSG-CZYK-2026-14', type:'新能源/业扩', status:'审批中',
+      owner:'嘉禾县裕丰铸业有限公司', company:'郴州公司', amount:5480000, created:'2026-10-08 15:12:44', contract:'审批中', creator:'邓邝新', stage:'项目立项', area:'郴州' },
+    { name:'格瑞普物资贸易', no:'XM20261016000001', code:'CJSG-CZYK-2026-26', type:'其他', status:'待审批',
+      owner:'湖南格瑞普新材料有限公司', company:'郴州公司', amount:360000, created:'2026-10-16 10:05:27', contract:'未提交', creator:'刘洋', stage:'项目立项', area:'郴州' }
+  ];
+
+  var TYPE_TAG = { '其他':'tag-plain', '电网营销':'tag-blue', '新能源/业扩':'tag-orange', '配电工程':'tag-blue' };
+  var STATUS_TAG = { '待审批':'tag-gray', '审批中':'tag-orange', '已取消':'tag-gray' };
+
+  var state = { selected: -1, page: 1, pageSize: 10, keyword: '', filters: { type:'', status:'', company:'' } };
+
+  function filtered() {
+    return PROJECTS.filter(function (p) {
+      if (state.keyword && p.name.indexOf(state.keyword) === -1) return false;
+      if (state.filters.type && p.type !== state.filters.type) return false;
+      if (state.filters.status && p.status !== state.filters.status) return false;
+      if (state.filters.company && p.company !== state.filters.company) return false;
+      return true;
+    });
+  }
+
+  /* ---------------- 页面骨架 ---------------- */
+  content.innerHTML =
+    '<div class="card flush" id="pageCard">' +
+      '<div class="toolbar">' +
+        '<button class="btn btn-primary" id="btnAdd">新增</button>' +
+        '<button class="btn" id="btnView">查看</button>' +
+        '<button class="btn" id="btnEdit">编辑</button>' +
+        '<button class="btn btn-danger" id="btnDel">删除</button>' +
+      '</div>' +
+      '<div class="toolbar">' +
+        '<div class="search-box grow" style="max-width:520px"><input id="kw" placeholder="搜索项目名称"></div>' +
+        '<button class="btn" id="btnAdv">高级筛选</button>' +
+        '<span class="spacer"></span>' +
+        '<span class="hint-text">共 <b id="totalNum">0</b> 个项目</span>' +
+      '</div>' +
+      '<div class="filter-bar" id="advBar" style="display:none">' +
+        '<div class="filter-item"><label>项目类型</label><select id="fType"><option value="">全部</option><option>其他</option><option>电网营销</option><option>新能源/业扩</option><option>配电工程</option></select></div>' +
+        '<div class="filter-item"><label>合同审批状态</label><select id="fStatus"><option value="">全部</option><option>待审批</option><option>审批中</option><option>已取消</option></select></div>' +
+        '<div class="filter-item"><label>所属公司</label><select id="fCompany"><option value="">全部</option><option>集团总部</option><option>郴州公司</option><option>常德公司</option></select></div>' +
+        '<div class="filter-actions"><button class="btn btn-primary" id="fApply">查询</button><button class="btn" id="fReset">重置</button></div>' +
+      '</div>' +
+      '<div class="proj-list" id="list"></div>' +
+      '<div class="pager" id="pager"></div>' +
+    '</div>';
+
+  function renderList() {
+    var rows = filtered();
+    var start = (state.page - 1) * state.pageSize;
+    var pageRows = rows.slice(start, start + state.pageSize);
+
+    document.getElementById('totalNum').textContent = rows.length;
+
+    if (!pageRows.length) {
+      document.getElementById('list').innerHTML =
+        '<div class="empty"><p>没有符合条件的项目，请调整筛选条件</p></div>';
+    } else {
+      document.getElementById('list').innerHTML = pageRows.map(function (p) {
+        var idx = PROJECTS.indexOf(p);
+        var action = p.status === '待审批'
+          ? '<button class="btn btn-sm btn-primary" data-act="submit" data-i="' + idx + '">提交审批</button>'
+          : (p.status === '已取消'
+            ? '<button class="btn btn-sm" data-act="resubmit" data-i="' + idx + '">重新提交</button><button class="btn btn-sm btn-ghost" data-act="flow" data-i="' + idx + '">流程</button>'
+            : '<button class="btn btn-sm" data-act="flow" data-i="' + idx + '">流程</button>');
+        return '<div class="proj-card' + (state.selected === idx ? ' sel' : '') + '" data-i="' + idx + '">' +
+          '<div class="pc-top"><span class="pc-title">' + p.name + '</span>' +
+          '<span class="pc-tags"><span class="tag ' + (TYPE_TAG[p.type] || 'tag-plain') + '">' + p.type + '</span>' +
+          '<span class="tag ' + (STATUS_TAG[p.status] || 'tag-gray') + '">' + p.status + '</span></span></div>' +
+          '<div class="pc-bot"><span class="pc-no">' + p.no + '</span>' +
+          '<span class="pc-actions">' + action + '</span></div></div>';
+      }).join('');
+    }
+
+    document.getElementById('pager').innerHTML = CJ.pager(rows.length, state.page, state.pageSize);
+
+    /* 卡片交互 */
+    document.querySelectorAll('.proj-card').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('[data-act]')) return;
+        state.selected = +card.dataset.i;
+        renderList();
+      });
+      card.addEventListener('dblclick', function () {
+        openDetail(+card.dataset.i);
+      });
+    });
+    document.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var p = PROJECTS[+b.dataset.i];
+        if (b.dataset.act === 'submit' || b.dataset.act === 'resubmit') {
+          CJ.confirm('确认提交「' + p.name + '」进入审批流程？', function () {
+            p.status = '审批中'; p.contract = '审批中';
+            renderList(); CJ.toast('已提交审批：' + p.no);
+          }, '提交审批');
+        } else {
+          openFlow(p);
+        }
+      });
+    });
+    document.querySelectorAll('#pager .pg').forEach(function (pg) {
+      pg.addEventListener('click', function () {
+        var t = pg.textContent;
+        if (/^\d+$/.test(t)) {
+          state.page = +t;
+          renderList();
+        } else if (t === '>') {
+          var pages = Math.max(1, Math.ceil(filtered().length / state.pageSize));
+          if (state.page < pages) { state.page++; renderList(); }
+        } else if (t === '<') {
+          if (state.page > 1) { state.page--; renderList(); }
+        }
+      });
+    });
+  }
+
+  /* ---------------- 详情抽屉 ---------------- */
+  function detailHtml(p, tab) {
+    tab = tab || 'base';
+    var tabs = [
+      { k:'base', t:'项目基本信息' }, { k:'cost', t:'实施成本编制' }, { k:'doc', t:'项目接收资料' },
+      { k:'contract', t:'合同审批' }, { k:'pm', t:'分派项目经理' }
+    ];
+    var nav = '<div class="d-tabs">' + tabs.map(function (x) {
+      return '<span class="d-tab' + (x.k === tab ? ' active' : '') + '" data-tab="' + x.k + '">' + x.t + '</span>';
+    }).join('') + '<span class="spacer"></span>' +
+      '<button class="btn btn-sm btn-ghost" id="dRefresh" style="margin-bottom:4px">刷新</button></div>';
+
+    var body = '';
+    if (tab === 'base') {
+      body = '<div class="form-group"><h4>项目基础信息</h4><div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kv('项目曾用名', '-') + kv('项目变更记录', '-') +
+        kv('父级项目', '顶级项目') + kv('项目开发来源', '-') + kv('成本归属', '集团公司') +
+        kv('项目名称', p.name, 'wide') + kv('系统编号', p.no) + kv('项目编号', p.code) +
+        kv('项目类型', p.type) + kv('项目阶段', p.stage) + kv('项目层级', '项目') +
+        kv('实施方式', '经营') + kv('管理费', '-') + kv('税务等级', '-') +
+        kv('所属区域公司', p.company) + kv('所属科室', '经营管理中心') + kv('框架协议', '否') +
+        kv('无合同项目', '否') + kv('开票类型', '-') + kv('开票税率', '-') +
+        kv('收货信息', '收货人：-　电话：-　地址：-', 'full') + kv('创建人', p.creator) +
+        '</div></div>' +
+        '<div class="form-group"><h4>业主与人员</h4><div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kv('业主单位', p.owner, 'wide') + kv('业主联系人', '-') + kv('联系方式', '-') +
+        kv('乙方', '湖南郴江电力设备安装运维有限公司', 'wide') + kv('乙方联系人', '-') + kv('乙方联系方式', '-') +
+        kv('项目负责人', '-') + kv('项目经理', cmOf(p) || '待分派') + kv('设计负责人', '-') +
+        kv('EPC负责人', '-') + kv('附加单位', '-') +
+        '</div></div>' +
+        '<div class="form-group" style="border-bottom:0"><h4>费用与资料</h4><div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kv('项目所在地', p.area) + kv('签约形式', '-') + kv('开发联系人', p.creator) +
+        kv('合同金额', '¥ ' + CJ.money(p.amount)) + kv('计划投资', '-') + kv('创建时间', p.created) +
+        kv('项目附件', '暂无附件', 'full') + kv('备注', '-', 'full') +
+        '</div></div>';
+    } else if (tab === 'cost') {
+      var costs = [
+        ['人工费', 486000, 312500, '劳务班组进度款'],
+        ['材料费', 892000, 640300, '电缆、支架、逆变器等'],
+        ['机械费', 168000, 92500, '吊车、运输车辆'],
+        ['措施费', 45000, 12000, '安全文明施工'],
+        ['其他费用', 62000, 8600, '差旅、检测、报建']
+      ];
+      body = '<div class="cost-total"><span>预算合计<b>¥ ' + CJ.money(1653000) + '</b></span>' +
+        '<span>已发生<b>¥ ' + CJ.money(1065900) + '</b></span>' +
+        '<span>剩余<b>¥ ' + CJ.money(587100) + '</b></span></div>' +
+        '<div class="table-wrap"><table class="table"><colgroup><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:28%"></colgroup>' +
+        '<thead><tr><th>成本科目</th><th class="right">预算金额</th><th class="right">已发生</th><th class="right">剩余</th><th>说明</th></tr></thead><tbody>' +
+        costs.map(function (c) {
+          return '<tr><td>' + c[0] + '</td><td class="right num">' + CJ.money(c[1]) + '</td><td class="right num">' + CJ.money(c[2]) +
+            '</td><td class="right num">' + CJ.money(c[1] - c[2]) + '</td><td class="muted">' + c[3] + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="toolbar" style="border-top:1px solid var(--line)"><button class="btn btn-primary btn-sm" id="addCost">新增成本科目</button>' +
+        '<span class="hint-text">成本数据为演示值，实际以财务归集口径为准</span></div>';
+    } else if (tab === 'doc') {
+      var docs = [
+        ['中标通知书', '已上传', '2026-11-10', '中标通知书.pdf'],
+        ['合同/协议扫描件', '已上传', '2026-11-12', '合同扫描件.pdf'],
+        ['施工图纸', '已上传', '2026-11-14', '施工图.zip'],
+        ['技术交底记录', '待上传', '-', '-'],
+        ['开工报告', '待上传', '-', '-'],
+        ['安全协议', '已上传', '2026-11-14', '安全协议.pdf']
+      ];
+      body = '<div class="table-wrap"><table class="table"><colgroup><col style="width:26%"><col style="width:14%"><col style="width:18%"><col style="width:26%"><col style="width:16%"></colgroup>' +
+        '<thead><tr><th>资料名称</th><th class="center">状态</th><th class="center">上传时间</th><th>文件名</th><th class="center">操作</th></tr></thead><tbody>' +
+        docs.map(function (d) {
+          return '<tr><td>' + d[0] + '</td><td class="center"><span class="tag ' + (d[1] === '已上传' ? 'tag-green' : 'tag-gray') + '">' + d[1] +
+            '</span></td><td class="center num">' + d[2] + '</td><td class="muted">' + d[3] +
+            '</td><td class="center"><span class="link" data-upload="1">' + (d[1] === '已上传' ? '查看' : '上传') + '</span></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="hint-text" style="padding:12px 16px">资料清单按「项目接收资料」模板生成，可在系统管理中调整模板。</div>';
+    } else if (tab === 'contract') {
+      body = '<div class="flow">' +
+        flowStep('done', '发起立项申请', p.creator + '　' + p.created, '项目基本信息已保存，提交合同审批') +
+        flowStep('done', '部门负责人审核', '张君彦　2026-11-18 11:02', '同意，合同金额与预算一致') +
+        flowStep('cur', '财务审核', '高诗琼　处理中', '核对开票税率、收款条件与保证金比例') +
+        flowStep('', '总经理审批', '待流转', '') +
+        '</div>' +
+        '<div class="form-group" style="border-top:1px solid var(--line)"><h4>合同信息</h4><div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kv('合同名称', p.name, 'wide') + kv('合同金额', '¥ ' + CJ.money(p.amount)) + kv('审批状态', p.contract) +
+        kv('开票税率', '-') + kv('付款条件', '按进度付款') + kv('质保金', '5%') +
+        '</div></div>';
+    } else {
+      body = '<div class="form-group"><h4>分派项目经理</h4>' +
+        '<div class="form-grid">' +
+        '<div class="field"><label>项目经理<span class="req">*</span></label><select id="pmSel">' +
+        ['张君彦','刘奕彤','邓邝新','邝嘉勉','曹张平'].map(function (n) {
+          return '<option' + (cmOf(p) === n ? ' selected' : '') + '>' + n + '</option>';
+        }).join('') + '</select></div>' +
+        '<div class="field"><label>项目负责人</label><select><option>张君彦</option><option>高诗琼</option></select></div>' +
+        '<div class="field"><label>设计负责人</label><select><option>-</option><option>李工</option></select></div>' +
+        '<div class="field"><label>EPC负责人</label><select><option>-</option><option>周工</option></select></div>' +
+        '<div class="field"><label>现场负责人</label><select><option>刘奕彤</option><option>邓邝新</option></select></div>' +
+        '<div class="field"><label>计划开工日期</label><input type="date" value="2026-11-20"></div>' +
+        '</div>' +
+        '<div class="field span3" style="margin-top:6px"><label>项目成员</label><input placeholder="输入姓名后回车添加，支持多人"></div>' +
+        '</div>' +
+        '<div class="form-group" style="border-bottom:0"><h4>当前分派情况</h4>' +
+        '<div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kv('项目经理', cmOf(p) || '未分派') + kv('现场负责人', '刘奕彤') + kv('分派时间', '2026-11-18 15:20') +
+        '</div></div>';
+    }
+    return nav + '<div class="d-pane">' + body + '</div>';
+  }
+
+  function kv(k, v, cls) {
+    return '<div class="kv ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + (v || '-') + '</span></div>';
+  }
+  function cmOf(p) { return p.pm || ''; }
+  function flowStep(state, title, meta, note) {
+    return '<div class="flow-step ' + state + '"><div class="flow-dot">' + (state === 'done' ? '✓' : state === 'cur' ? '·' : '') +
+      '</div><div class="flow-line"></div><div class="flow-body"><div class="fs-title">' + title + '</div>' +
+      '<div class="fs-meta">' + (meta || '') + (note ? '<br>' + note : '') + '</div></div></div>';
+  }
+
+  function openDetail(idx, tab) {
+    var p = PROJECTS[idx];
+    state.selected = idx;
+    renderList();
+    var d = CJ.openDrawer({
+      title: p.name + '<span class="hint-text" style="margin-left:10px">' + p.no + '</span>',
+      width: 'min(1040px,92vw)',
+      html: detailHtml(p, tab || 'base'),
+      footer: '<button class="btn" data-close="1">关闭</button>' +
+              '<button class="btn" id="footEdit">编辑</button>' +
+              '<button class="btn btn-primary" id="footSubmit">提交审批</button>',
+      onMount: function (root, close) {
+        bindTabs(root, p);
+        root.querySelector('#footEdit').addEventListener('click', function () { close(); openForm(idx); });
+        root.querySelector('#footSubmit').addEventListener('click', function () {
+          CJ.confirm('确认提交「' + p.name + '」进入审批流程？', function () {
+            p.status = '审批中'; p.contract = '审批中'; renderList(); close(); CJ.toast('已提交审批');
+          }, '提交审批');
+        });
+      }
+    });
+    return d;
+  }
+
+  function bindTabs(root, p) {
+    root.querySelectorAll('.d-tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        root.querySelector('.drawer-body').innerHTML = detailHtml(p, t.dataset.tab);
+        bindTabs(root, p);
+      });
+    });
+    var r = root.querySelector('#dRefresh');
+    if (r) r.addEventListener('click', function () { CJ.toast('已刷新'); });
+    var addCost = root.querySelector('#addCost');
+    if (addCost) addCost.addEventListener('click', function () { CJ.toast('新增成本科目（演示）'); });
+    root.querySelectorAll('[data-upload]').forEach(function (u) {
+      u.addEventListener('click', function () { CJ.toast(u.textContent === '查看' ? '打开附件预览（演示）' : '上传附件（演示）'); });
+    });
+  }
+
+  function openFlow(p) {
+    CJ.openModal({
+      title: '审批流程 · ' + p.no,
+      width: '640px',
+      html: '<div class="flow" style="padding:6px 2px">' +
+        flowStep('done', '发起立项申请', p.creator + '　' + p.created) +
+        flowStep('done', '部门负责人审核', '张君彦　2026-11-18 11:02') +
+        flowStep('cur', '财务审核', '高诗琼　处理中') +
+        flowStep('', '总经理审批', '待流转') + '</div>',
+      footer: '<button class="btn" data-close="1">关闭</button><button class="btn btn-primary" id="urge">催办</button>',
+      onMount: function (root, close) {
+        root.querySelector('#urge').addEventListener('click', function () { close(); CJ.toast('已向当前审批人发送催办提醒'); });
+      }
+    });
+  }
+
+  /* ---------------- 新增 / 编辑 ---------------- */
+  function formHtml(p) {
+    p = p || {};
+    var types = ['其他','电网营销','新能源/业扩','配电工程'];
+    var companies = ['集团总部','郴州公司','常德公司'];
+    function opt(arr, v) { return arr.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); }
+    return '<div class="form-group"><h4>项目基础信息</h4><div class="form-grid">' +
+      '<div class="field span2"><label>项目名称<span class="req">*</span></label><input id="fName" value="' + (p.name || '') + '" placeholder="请输入项目名称"></div>' +
+      '<div class="field"><label>项目类型<span class="req">*</span></label><select id="fType2"><option value="">请选择</option>' + opt(types, p.type) + '</select></div>' +
+      '<div class="field"><label>项目曾用名</label><input placeholder="如有曾用名请填写"></div>' +
+      '<div class="field"><label>父级项目</label><select><option>顶级项目</option></select></div>' +
+      '<div class="field"><label>项目开发来源</label><select><option>-</option><option>自主开发</option><option>合作开发</option></select></div>' +
+      '<div class="field"><label>成本归属</label><select><option>集团公司</option><option>区域公司</option></select></div>' +
+      '<div class="field"><label>项目阶段</label><select><option>项目立项</option><option>项目实施准备</option><option>项目实施过程</option></select></div>' +
+      '<div class="field"><label>项目层级</label><select><option>项目</option><option>子项目</option></select></div>' +
+      '<div class="field"><label>实施方式</label><select><option>经营</option><option>自投</option><option>代建</option></select></div>' +
+      '<div class="field"><label>所属区域公司</label><select id="fCompany2">' + opt(companies, p.company) + '</select></div>' +
+      '<div class="field"><label>所属科室</label><select><option>经营管理中心</option><option>工程管理中心</option><option>财务中心</option></select></div>' +
+      '<div class="field"><label>框架协议</label><select><option>否</option><option>是</option></select></div>' +
+      '<div class="field"><label>无合同项目</label><select><option>否</option><option>是</option></select></div>' +
+      '<div class="field"><label>开票类型</label><select><option>-</option><option>增值税专用发票</option><option>增值税普通发票</option></select></div>' +
+      '<div class="field"><label>开票税率</label><select><option>-</option><option>9%</option><option>6%</option><option>3%</option></select></div>' +
+      '</div></div>' +
+      '<div class="form-group"><h4>业主与人员</h4><div class="form-grid">' +
+      '<div class="field span2"><label>业主单位<span class="req">*</span></label><input id="fOwner" value="' + (p.owner || '') + '" placeholder="请输入业主单位"></div>' +
+      '<div class="field"><label>业主联系人</label><input placeholder="请输入联系人"></div>' +
+      '<div class="field"><label>乙方</label><input value="湖南郴江电力设备安装运维有限公司"></div>' +
+      '<div class="field"><label>乙方联系人</label><input placeholder="请输入联系人"></div>' +
+      '<div class="field"><label>项目负责人</label><select><option>-</option><option>张君彦</option><option>高诗琼</option></select></div>' +
+      '<div class="field"><label>项目经理</label><select><option>-</option><option>刘奕彤</option><option>邓邝新</option></select></div>' +
+      '<div class="field"><label>设计负责人</label><select><option>-</option></select></div>' +
+      '</div></div>' +
+      '<div class="form-group" style="border-bottom:0"><h4>费用与资料</h4><div class="form-grid">' +
+      '<div class="field"><label>项目所在地</label><input value="' + (p.area || '郴州') + '"></div>' +
+      '<div class="field"><label>合同金额（元）</label><input id="fAmount" type="number" value="' + (p.amount != null ? p.amount : '') + '" placeholder="0.00"></div>' +
+      '<div class="field"><label>计划投资（元）</label><input type="number" placeholder="0.00"></div>' +
+      '<div class="field span3"><label>备注</label><textarea placeholder="请输入备注"></textarea></div>' +
+      '<div class="field span3"><label>项目附件</label><div class="hint">支持 PDF / Word / 图片，单个文件不超过 50MB（演示环境不真实上传）</div>' +
+      '<button class="btn btn-sm" type="button" id="fakeUpload">＋ 选择文件</button></div>' +
+      '</div></div>';
+  }
+
+  function openForm(idx) {
+    var editing = (idx !== undefined && idx >= 0);
+    var p = editing ? PROJECTS[idx] : {};
+    CJ.openModal({
+      title: (editing ? '编辑项目 · ' + p.no : '新增项目立项'),
+      width: 'min(900px,94vw)',
+      html: formHtml(p),
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="saveBtn">保存</button>',
+      onMount: function (root, close) {
+        root.querySelector('#fakeUpload').addEventListener('click', function () { CJ.toast('演示环境不真实上传文件'); });
+        root.querySelector('#saveBtn').addEventListener('click', function () {
+          var name = root.querySelector('#fName').value.trim();
+          var type = root.querySelector('#fType2').value;
+          var owner = root.querySelector('#fOwner').value.trim();
+          if (!name) { CJ.toast('请填写项目名称'); return; }
+          if (!type) { CJ.toast('请选择项目类型'); return; }
+          if (!owner) { CJ.toast('请填写业主单位'); return; }
+          if (editing) {
+            p.name = name; p.type = type; p.owner = owner;
+            p.company = root.querySelector('#fCompany2').value;
+            p.amount = +root.querySelector('#fAmount').value || 0;
+            CJ.toast('已保存修改');
+          } else {
+            var no = 'XM2026111800' + String(PROJECTS.length + 1).padStart(4, '0');
+            PROJECTS.unshift({
+              name: name, no: no, code: 'CJSG-DEMO-2026-01', type: type, status: '待审批',
+              owner: owner, company: root.querySelector('#fCompany2').value,
+              amount: +root.querySelector('#fAmount').value || 0,
+              created: new Date().toISOString().slice(0,10).replace(/-/g,'-') + ' 15:20:00',
+              contract: '未提交', creator: '王春海', stage: '项目立项', area: '郴州'
+            });
+            state.page = 1;
+            CJ.toast('已新增项目：' + no);
+          }
+          close(); renderList();
+        });
+      }
+    });
+  }
+
+  /* ---------------- 绑定工具条 ---------------- */
+  document.getElementById('btnAdd').addEventListener('click', function () { openForm(-1); });
+  document.getElementById('btnView').addEventListener('click', function () {
+    if (state.selected < 0) { CJ.toast('请先在列表中选择一条项目'); return; }
+    openDetail(state.selected);
+  });
+  document.getElementById('btnEdit').addEventListener('click', function () {
+    if (state.selected < 0) { CJ.toast('请先在列表中选择一条项目'); return; }
+    openForm(state.selected);
+  });
+  document.getElementById('btnDel').addEventListener('click', function () {
+    if (state.selected < 0) { CJ.toast('请先在列表中选择一条项目'); return; }
+    var p = PROJECTS[state.selected];
+    CJ.confirm('删除后不可恢复，确认删除「' + p.name + '」？', function () {
+      PROJECTS.splice(state.selected, 1);
+      state.selected = -1;
+      renderList(); CJ.toast('已删除（演示）');
+    }, '删除');
+  });
+  document.getElementById('kw').addEventListener('input', function (e) {
+    state.keyword = e.target.value.trim();
+    state.page = 1;
+    renderList();
+  });
+  document.getElementById('btnAdv').addEventListener('click', function () {
+    var bar = document.getElementById('advBar');
+    bar.style.display = bar.style.display === 'none' ? 'flex' : 'none';
+  });
+  document.getElementById('fApply').addEventListener('click', function () {
+    state.filters.type = document.getElementById('fType').value;
+    state.filters.status = document.getElementById('fStatus').value;
+    state.filters.company = document.getElementById('fCompany').value;
+    state.page = 1;
+    renderList();
+  });
+  document.getElementById('fReset').addEventListener('click', function () {
+    document.getElementById('fType').value = '';
+    document.getElementById('fStatus').value = '';
+    document.getElementById('fCompany').value = '';
+    state.filters = { type:'', status:'', company:'' };
+    state.page = 1;
+    renderList();
+  });
+
+  renderList();
+});
+</script>
+</body>
+</html>

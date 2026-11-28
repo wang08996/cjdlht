@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 机械申请</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .no-cell{font-family:var(--mono);font-size:12.5px;color:#1b2c43;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '机械申请' });
+  var D = CJS;
+  var q = { kw: '', status: '', date: '' };
+  var ST = { pending: ['待处理', 'tag-orange'], arranged: ['已安排', 'tag-green'], done: ['已完成', 'tag-blue'] };
+
+  function filtered() {
+    return D.MACH_REQS.filter(function (r) {
+      if (q.kw && !(r.no.indexOf(q.kw) >= 0 || r.proj.indexOf(q.kw) >= 0 || r.machines.indexOf(q.kw) >= 0)) return false;
+      if (q.status && r.state !== q.status) return false;
+      if (q.date && r.date !== q.date) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    var list = filtered();
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>单号 / 项目</label><input id="fKw" value="' + D.esc(q.kw) + '" placeholder="请输入单号、项目或机械"></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          '<option value="pending"' + (q.status === 'pending' ? ' selected' : '') + '>待处理</option>' +
+          '<option value="arranged"' + (q.status === 'arranged' ? ' selected' : '') + '>已安排</option>' +
+          '<option value="done"' + (q.status === 'done' ? ' selected' : '') + '>已完成</option></select></div>' +
+        '<div class="f-item"><label>用机日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 机械申请</button></div></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:16%"><col style="width:24%"><col style="width:11%"><col style="width:10%"><col style="width:16%"><col style="width:8%"><col style="width:10%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">单号</th><th>项目</th><th>申请机械</th><th class="center">用机日期</th><th>用机地点</th><th class="center">状态</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) h += '<tr><td colspan="8" class="table-empty">没有符合条件的机械申请</td></tr>';
+    list.forEach(function (r, i) {
+      var st = ST[r.state] || ST.pending;
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center no-cell">' + r.no + '</td>' +
+        '<td>' + r.proj + '</td>' +
+        '<td>' + r.machines + '</td>' +
+        '<td class="center num">' + r.date.slice(5) + '</td>' +
+        '<td>' + r.place + '</td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + r.no + '">查看</span>' +
+          (r.state === 'pending' ? '<span class="plink" data-cancel="' + r.no + '">撤回</span>' : '') +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 待处理 ' +
+      list.filter(function (r) { return r.state === 'pending'; }).length + ' 条</span>' +
+      '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('btnQuery').onclick = function () {
+      q.kw = document.getElementById('fKw').value.trim();
+      q.status = document.getElementById('fStatus').value;
+      q.date = document.getElementById('fDate').value;
+      render(); CJ.toast('查询完成');
+    };
+    document.getElementById('btnReset').onclick = function () { q = { kw: '', status: '', date: '' }; render(); };
+    document.getElementById('btnNew').onclick = function () {
+      location.href = '机械申请详情.html?mode=new';
+    };
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '机械申请详情.html?no=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-cancel]').forEach(function (b) {
+      b.onclick = function () {
+        CJ.confirm('撤回后申请单作废，需重新发起，确认撤回？', function () { CJ.toast('已撤回（演示）'); }, '撤回');
+      };
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 整改单</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .no-cell{font-family:var(--mono);font-size:12.5px;color:#1b2c43;}
+  .issue{color:#1d2733;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '整改单' });
+  var D = CJS;
+  var q = { kw: '', type: '', status: '' };
+  var ST = {
+    fixing: ['待整改', 'tag-red'], checking: ['待验收', 'tag-orange'], closed: ['已闭环', 'tag-green']
+  };
+
+  function filtered() {
+    return D.FIX_ORDERS.filter(function (r) {
+      if (q.kw && !(r.no.indexOf(q.kw) >= 0 || r.proj.indexOf(q.kw) >= 0 || r.issue.indexOf(q.kw) >= 0)) return false;
+      if (q.type && r.type !== q.type) return false;
+      if (q.status && r.state !== q.status) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    var list = filtered();
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>单号 / 项目</label><input id="fKw" value="' + D.esc(q.kw) + '" placeholder="请输入单号、项目或问题内容"></div>' +
+        '<div class="f-item"><label>类型</label><select id="fType"><option value="">全部</option>' +
+          '<option value="安全整改"' + (q.type === '安全整改' ? ' selected' : '') + '>安全整改</option>' +
+          '<option value="质量整改"' + (q.type === '质量整改' ? ' selected' : '') + '>质量整改</option></select></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
+          '<option value="fixing"' + (q.status === 'fixing' ? ' selected' : '') + '>待整改</option>' +
+          '<option value="checking"' + (q.status === 'checking' ? ' selected' : '') + '>待验收</option>' +
+          '<option value="closed"' + (q.status === 'closed' ? ' selected' : '') + '>已闭环</option></select></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 新建整改单</button></div></div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:16%"><col style="width:8%"><col style="width:19%"><col style="width:20%"><col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:11%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">单号</th><th class="center">类型</th><th>项目</th><th>问题内容</th><th class="center">等级</th><th class="center">整改人</th><th class="center">要求完成</th><th class="center">状态 / 操作</th></tr></thead><tbody>';
+
+    if (!list.length) h += '<tr><td colspan="9" class="table-empty">没有符合条件的整改单</td></tr>';
+    list.forEach(function (r, i) {
+      var st = ST[r.state] || ST.fixing;
+      var lvlTag = r.level === '重大' ? 'tag-red' : r.level === '较大' ? 'tag-orange' : 'tag-plain';
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center no-cell">' + r.no + '</td>' +
+        '<td class="center"><span class="tag ' + (r.type === '安全整改' ? 'tag-orange' : 'tag-blue') + '">' + r.type + '</span></td>' +
+        '<td>' + r.proj + '</td>' +
+        '<td class="issue">' + r.issue + '<div class="hint-text">' + (r.place || '') + '</div></td>' +
+        '<td class="center"><span class="tag ' + lvlTag + '">' + (r.level || '一般') + '</span></td>' +
+        '<td class="center">' + (r.fixer || '待指派') + '</td>' +
+        '<td class="center num">' + r.due.slice(5) + '</td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span>' +
+          '<div class="ops" style="margin-top:4px">' +
+          '<span class="plink" data-view="' + r.no + '">查看</span>' +
+          (r.state !== 'closed' ? '<span class="plink" data-view="' + r.no + '">' + (r.state === 'fixing' ? '验收' : '闭环') + '</span>' : '') +
+          '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 待整改 ' +
+      list.filter(function (r) { return r.state === 'fixing'; }).length + ' · 待验收 ' +
+      list.filter(function (r) { return r.state === 'checking'; }).length + ' · 已闭环 ' +
+      list.filter(function (r) { return r.state === 'closed'; }).length + '</span>' +
+      '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('btnQuery').onclick = function () {
+      q.kw = document.getElementById('fKw').value.trim();
+      q.type = document.getElementById('fType').value;
+      q.status = document.getElementById('fStatus').value;
+      render(); CJ.toast('查询完成');
+    };
+    document.getElementById('btnReset').onclick = function () { q = { kw: '', type: '', status: '' }; render(); };
+    document.getElementById('btnNew').onclick = function () { location.href = '整改单详情.html?mode=new'; };
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '整改单详情.html?no=' + b.dataset.view + '&mode=view'; };
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

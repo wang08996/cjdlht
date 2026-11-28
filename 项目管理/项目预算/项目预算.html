@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目预算</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:16px 0 12px;}
+  .pg-head .t{flex:1;}
+  .pg-head h1{font-size:19px;font-weight:700;color:var(--text);margin:0 0 4px;}
+  .pg-head .desc{font-size:12.5px;color:var(--muted);line-height:1.7;}
+  .pg-head .acts{display:flex;gap:8px;align-items:center;}
+  .search-row{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .kw-box{display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:3px;background:#fff;height:30px;padding:0 9px;width:320px;}
+  .kw-box input{border:0;outline:0;flex:1;height:28px;font-size:13px;background:transparent;}
+  .link{color:var(--primary);font-size:13px;cursor:pointer;}
+  .link:hover{text-decoration:underline;}
+  .link.muted{color:var(--muted);cursor:default;}
+  .adv-bar{display:none;padding:12px 16px;background:#f9fbfe;border-bottom:1px solid var(--line);gap:18px;align-items:flex-end;flex-wrap:wrap;}
+  .adv-bar.show{display:flex;}
+  .adv-item{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-2);}
+  .adv-item input,.adv-item select{height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;font-size:13px;background:#fff;min-width:180px;}
+  .adv-date{display:flex;align-items:center;gap:6px;}
+  .adv-date input{min-width:140px;}
+  .budget-table{table-layout:fixed;min-width:1080px;}
+  .budget-table th{white-space:nowrap;font-size:12.5px;padding:9px 8px;}
+  .budget-table td{padding:8px;font-size:12.5px;}
+  .budget-table .money{font-family:var(--mono);font-size:12.5px;color:#c26100;text-align:right;white-space:nowrap;}
+  .budget-table .proj{line-height:1.45;}
+  .budget-table .proj .nm{font-weight:600;color:var(--text);cursor:pointer;}
+  .budget-table .proj .nm:hover{color:var(--primary);text-decoration:underline;}
+  .budget-table .proj .sub{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;}
+  .budget-table tfoot td{background:#f7fafd;font-weight:600;border-top:1px solid var(--line-strong);}
+  .budget-table tfoot .money{color:#c26100;}
+  .budget-table tbody tr.sel{background:#f4f9ff;}
+  .row-ops{display:flex;gap:8px;justify-content:center;white-space:nowrap;}
+  .foot-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#fff;position:sticky;bottom:0;z-index:2;}
+  .foot-bar .sel{font-size:12.5px;color:var(--muted);margin-right:4px;}
+  .foot-bar .sp{flex:1;}
+  .pg2{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);}
+  .pg2 .btn{height:26px;padding:0 8px;font-size:12px;}
+  .pg2 .no{display:inline-block;min-width:24px;text-align:center;color:var(--text);}
+  .pg2 select{height:26px;border:1px solid var(--line-strong);border-radius:3px;font-size:12px;}
+  .qr-wrap{text-align:center;padding:4px 0 2px;}
+  .qr-wrap .p-name{font-size:15px;font-weight:700;margin:8px 0 2px;}
+  .qr-wrap .p-sub{font-size:12px;color:var(--muted);margin-bottom:10px;}
+  .qr-grid{width:188px;height:188px;margin:0 auto;background:#fff;padding:8px;border:1px solid var(--line);}
+  .qr-note{font-size:12px;color:var(--muted);margin-top:10px;}
+  .print-sheet{padding:8px 4px;font-size:12px;}
+  .print-sheet h2{text-align:center;font-size:18px;margin:6px 0 2px;}
+  .print-sheet .meta{text-align:center;color:#555;margin-bottom:10px;}
+  .print-sheet table{width:100%;border-collapse:collapse;}
+  .print-sheet th,.print-sheet td{border:1px solid #bbb;padding:5px 6px;}
+  .print-sheet th{background:#f2f5f9;}
+  .print-sheet td.r{text-align:right;}
+  @media print{
+    body *{visibility:hidden;}
+    .print-sheet,.print-sheet *{visibility:visible;}
+    .print-sheet{position:absolute;left:0;top:0;width:100%;}
+    .modal-mask,.modal-foot,.modal-head{display:none!important;}
+    .modal{border:0;box-shadow:none;width:100%!important;max-width:none;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="预算数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', page: '项目预算' });
+
+  var state = { kw: '', adv: false, fProject: '', fStatus: '', fStart: '', fEnd: '', page: 1, pageSize: 20, selected: [] };
+
+  var STATUS_CLS = { '草稿': 'tag-gray', '待审批': 'tag-orange', '审批中': 'tag-blue', '审批通过': 'tag-green', '已驳回': 'tag-red', '已撤销': 'tag-gray' };
+
+  function filtered() {
+    return YS.BUDGETS.filter(function (b) {
+      var kw = state.kw.trim();
+      if (kw && (b.project.indexOf(kw) === -1 && b.id.indexOf(kw) === -1 && b.projectCode.indexOf(kw) === -1 && b.creator.indexOf(kw) === -1)) return false;
+      if (state.fProject && b.project !== state.fProject) return false;
+      if (state.fStatus && b.status !== state.fStatus) return false;
+      var d = b.createdAt.slice(0, 10);
+      if (state.fStart && d < state.fStart) return false;
+      if (state.fEnd && d > state.fEnd) return false;
+      return true;
+    }).slice().sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); });
+  }
+
+  function sumRow(list) {
+    var t = { labor: 0, mat: 0, equ: 0, exp: 0, total: 0 };
+    list.forEach(function (b) {
+      var s = YS.totals(b);
+      YS.TYPES.forEach(function (x) { t[x.key] += s[x.key]; });
+      t.total += s.total;
+    });
+    return t;
+  }
+
+  function statusTag(s) { return '<span class="tag ' + (STATUS_CLS[s] || 'tag-gray') + '">' + s + '</span>'; }
+
+  function head() {
+    return '<div class="pg-head"><div class="t">' +
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">项目管理 / <b style="color:var(--text)">项目预算</b></div>' +
+      '<h1>项目预算</h1>' +
+      '<div class="desc">按项目编制人工、材料、机械、费用四类预算，提交后经成本中心、总经理审批，作为项目成本控制与付款依据。</div>' +
+      '</div><div class="acts">' +
+      '<button class="btn btn-primary" id="btnAdd">+ 新增</button>' +
+      '</div></div>';
+  }
+
+  function table(list) {
+    var pageRows = list.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
+    var body = pageRows.length ? pageRows.map(function (b) {
+      var t = YS.totals(b);
+      var ops = '';
+      if (b.status === '审批通过') {
+        ops = '<span class="link" data-view="' + b.id + '">查看</span>';
+      } else if (b.status === '已驳回' || b.status === '草稿') {
+        ops = '<span class="link" data-edit="' + b.id + '">编辑</span><span class="link" data-submit="' + b.id + '">提交</span><span class="link" data-del-row="' + b.id + '">删除</span>';
+      } else if (b.status === '待审批' || b.status === '审批中') {
+        ops = '<span class="link" data-view="' + b.id + '">查看</span><span class="link" data-revoke="' + b.id + '">撤销</span>';
+      } else {
+        ops = '<span class="link" data-view="' + b.id + '">查看</span>';
+      }
+      return '<tr data-id="' + b.id + '"' + (state.selected.indexOf(b.id) > -1 ? ' class="sel"' : '') + '>' +
+        '<td class="center"><input type="checkbox" class="cb row-cb" data-id="' + b.id + '"' + (state.selected.indexOf(b.id) > -1 ? ' checked' : '') + '></td>' +
+        '<td class="center">' + statusTag(b.status) + '</td>' +
+        '<td><div class="proj"><span class="nm" data-view="' + b.id + '">' + b.project + '</span>' +
+          '<span class="sub">' + b.projectCode + ' · ' + b.company + '</span></div></td>' +
+        '<td class="money">' + YS.money(t.total) + '</td>' +
+        YS.TYPES.map(function (x) { return '<td class="money">' + YS.money(t[x.key]) + '</td>'; }).join('') +
+        '<td><div class="proj"><span style="color:var(--text);font-size:12.5px">' + b.creator + '</span>' +
+          '<span class="sub">' + String(b.createdAt || '').slice(0, 10) + '</span></div></td>' +
+        '<td class="center"><div class="row-ops">' + ops + '</div></td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="10" class="table-empty">没有符合条件的项目预算</td></tr>';
+
+    return '<div class="table-wrap"><table class="table budget-table">' +
+      '<colgroup><col style="width:36px"><col style="width:82px"><col style="width:240px"><col style="width:116px">' +
+      '<col style="width:106px"><col style="width:106px"><col style="width:106px"><col style="width:106px">' +
+      '<col style="width:112px"><col style="width:110px"></colgroup>' +
+      '<thead><tr><th class="center"><input type="checkbox" class="cb" id="cbAll"></th><th class="center">审批状态</th>' +
+      '<th>项目</th><th class="center">预算总额(¥)</th>' +
+      '<th class="center">人工总预算(¥)</th><th class="center">材料总预算(¥)</th><th class="center">机械总预算(¥)</th>' +
+      '<th class="center">费用总预算(¥)</th>' +
+      '<th class="center">创建人/创建日期</th><th class="center">操作</th></tr></thead>' +
+      '<tbody>' + body + '</tbody></table></div>' +
+      footBar(list);
+  }
+
+  function footBar(list) {
+    var pages = Math.max(1, Math.ceil(list.length / state.pageSize));
+    return '<div class="foot-bar">' +
+      '<span class="sel">已选 ' + state.selected.length + ' 条</span>' +
+      '<button class="btn btn-sm" id="btnSubmit">提交</button>' +
+      '<button class="btn btn-sm" id="btnRevoke">撤销</button>' +
+      '<button class="btn btn-sm btn-danger" id="btnDelete">删除</button>' +
+      '<span class="sp"></span>' +
+      '<div class="pg2"><span>共 ' + list.length + ' 条</span>' +
+      '<select id="pgSize"><option value="10">10条/页</option><option value="20"' + (state.pageSize === 20 ? ' selected' : '') + '>20条/页</option><option value="50">50条/页</option></select>' +
+      '<button class="btn" id="pgPrev"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>' +
+      '<span class="no">' + state.page + ' / ' + pages + '</span>' +
+      '<button class="btn" id="pgNext"' + (state.page >= pages ? ' disabled' : '') + '>下一页</button></div></div>';
+  }
+
+  function render() {
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / state.pageSize));
+    if (state.page > pages) state.page = pages;
+    content.innerHTML = head() +
+      '<div class="card flush">' +
+      '<div class="search-row">' +
+        '<div class="kw-box"><input id="kw" placeholder="请输入关键字进行搜索" value="' + state.kw + '"></div>' +
+        '<button class="btn btn-sm" id="btnSearch">搜索</button>' +
+        '<span style="flex:1"></span>' +
+        '<span style="font-size:12px;color:var(--muted)">共 <b style="color:var(--text)">' + list.length + '</b> 条</span>' +
+      '</div>' +
+      table(list) +
+      '</div>';
+
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('kw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { state.kw = this.value; state.page = 1; render(); } });
+    document.getElementById('btnSearch').onclick = function () { state.kw = document.getElementById('kw').value; state.page = 1; render(); };
+    document.getElementById('btnAdd').onclick = function () { location.href = '预算编制.html?mode=new'; };
+
+    var all = document.getElementById('cbAll');
+    if (all) all.onchange = function () {
+      var ids = filtered().slice((state.page - 1) * state.pageSize, state.page * state.pageSize).map(function (b) { return b.id; });
+      if (this.checked) ids.forEach(function (id) { if (state.selected.indexOf(id) === -1) state.selected.push(id); });
+      else state.selected = state.selected.filter(function (id) { return ids.indexOf(id) === -1; });
+      render();
+    };
+    document.querySelectorAll('.row-cb').forEach(function (cb) {
+      cb.onchange = function () {
+        var id = this.dataset.id;
+        if (this.checked) { if (state.selected.indexOf(id) === -1) state.selected.push(id); }
+        else state.selected = state.selected.filter(function (x) { return x !== id; });
+        render();
+      };
+    });
+
+    document.querySelectorAll('[data-edit]').forEach(function (n) { n.onclick = function () { location.href = '预算编制.html?mode=edit&id=' + encodeURIComponent(this.dataset.edit); }; });
+    document.querySelectorAll('[data-view]').forEach(function (n) { n.onclick = function () { viewBudget(this.dataset.view); }; });
+    document.querySelectorAll('[data-flow]').forEach(function (n) { n.onclick = function () { flow(this.dataset.flow); }; });
+    document.querySelectorAll('[data-approve]').forEach(function (n) { n.onclick = function () { flow(this.dataset.approve, true); }; });
+    document.querySelectorAll('[data-submit]').forEach(function (n) { n.onclick = function () { submitOne(this.dataset.submit); }; });
+    document.querySelectorAll('[data-revoke]').forEach(function (n) { n.onclick = function () { revokeOne(this.dataset.revoke); }; });
+    document.querySelectorAll('[data-del-row]').forEach(function (n) { n.onclick = function () { deleteOne(this.dataset.delRow); }; });;
+
+    document.getElementById('pgSize').onchange = function () { state.pageSize = +this.value; state.page = 1; render(); };
+    document.getElementById('pgPrev').onclick = function () { if (state.page > 1) { state.page--; render(); } };
+    document.getElementById('pgNext').onclick = function () { state.page++; render(); };
+
+    document.getElementById('btnSubmit').onclick = batchSubmit;
+    document.getElementById('btnRevoke').onclick = batchRevoke;
+    document.getElementById('btnDelete').onclick = batchDelete;
+  }
+
+  function pickSelected() {
+    return YS.BUDGETS.filter(function (b) { return state.selected.indexOf(b.id) > -1; });
+  }
+
+  function submitOne(id) {
+    var b = YS.find(id);
+    if (!b) return;
+    CJ.confirm('确认提交「' + b.project + '」预算审批？提交后不可直接修改。', function () {
+      b.status = '待审批';
+      b.approval = [{ node: '编制提交', by: b.creator, at: YS.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), result: '已提交', opinion: '提交预算审批。' }];
+      b.updatedAt = YS.fmt(new Date());
+      YS.save(); state.selected = []; render(); CJ.toast('已提交审批');
+    }, '提交审批');
+  }
+
+  function batchSubmit() {
+    var list = pickSelected();
+    if (!list.length) return CJ.toast('请勾选需要提交的记录');
+    var ok = list.filter(function (b) { return b.status === '草稿' || b.status === '已驳回'; });
+    if (!ok.length) return CJ.toast('仅草稿或已驳回的预算可以提交');
+    CJ.confirm('将提交 ' + ok.length + ' 条预算审批，确认继续？', function () {
+      ok.forEach(function (b) {
+        b.status = '待审批';
+        b.approval = [{ node: '编制提交', by: b.creator, at: YS.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), result: '已提交', opinion: '批量提交预算审批。' }];
+      });
+      YS.save(); state.selected = []; render(); CJ.toast('已提交 ' + ok.length + ' 条');
+    }, '提交');
+  }
+
+  function batchRevoke() {
+    var list = pickSelected();
+    if (!list.length) return CJ.toast('请勾选需要撤销的记录');
+    var ok = list.filter(function (b) { return b.status === '待审批' || b.status === '审批中'; });
+    if (!ok.length) return CJ.toast('仅待审批/审批中的预算可以撤销');
+    CJ.confirm('撤销后预算退回编制状态，需重新提交审批，确认撤销 ' + ok.length + ' 条？', function () {
+      ok.forEach(function (b) {
+        b.status = '草稿';
+        b.approval = (b.approval || []).concat([{ node: '撤销', by: '张生', at: YS.fmt(new Date()), result: '已撤销', opinion: '编制人撤销审批' }]);
+      });
+      YS.save(); state.selected = []; render(); CJ.toast('已撤销');
+    }, '撤销');
+  }
+
+  function revokeOne(id) {
+    state.selected = [id]; batchRevoke();
+  }
+
+  function batchDelete() {
+    var list = pickSelected();
+    if (!list.length) return CJ.toast('请勾选需要删除的记录');
+    var ok = list.filter(function (b) { return b.status === '草稿' || b.status === '已驳回'; });
+    if (!ok.length) return CJ.toast('仅未提交审核（草稿/已驳回）的预算可以删除');
+    CJ.confirm('删除后预算及其明细将不可恢复，确认删除 ' + ok.length + ' 条？', function () {
+      YS.BUDGETS = YS.BUDGETS.filter(function (b) { return ok.indexOf(b) === -1; });
+      YS.save(); state.selected = []; render(); CJ.toast('已删除');
+    }, '删除');
+  }
+
+  function deleteOne(id) {
+    var b = YS.find(id);
+    if (!b) return;
+    if (b.status !== '草稿' && b.status !== '已驳回') return CJ.toast('已提交审核的预算不可删除');
+    CJ.confirm('删除后「' + b.project + '」预算及明细将不可恢复，确认删除？', function () {
+      YS.BUDGETS = YS.BUDGETS.filter(function (x) { return x.id !== id; });
+      YS.save(); state.selected = []; render(); CJ.toast('已删除');
+    }, '删除');
+  }
+
+  function printList() {
+    var list = state.selected.length ? pickSelected() : filtered();
+    if (!list.length) return CJ.toast('没有可打印的预算记录');
+    var sum = sumRow(list);
+    var rows = list.map(function (b) {
+      var t = YS.totals(b);
+      return '<tr><td>' + b.project + '</td><td>' + b.status + '</td><td class="r">' + YS.money(t.total) + '</td>' +
+        YS.TYPES.map(function (x) { return '<td class="r">' + YS.money(t[x.key]) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var m = CJ.openModal({
+      title: '打印预览',
+      width: '980px',
+      html: '<div class="print-sheet">' +
+        '<h2>项目预算汇总表</h2>' +
+        '<div class="meta">郴江电力科技有限公司 · 打印时间 ' + YS.fmt(new Date()) + '</div>' +
+        '<table><thead><tr><th>项目</th><th>审批状态</th><th>预算总额</th><th>人工</th><th>材料</th><th>设备</th><th>费用</th><th>分包</th><th>其他</th></tr></thead><tbody>' + rows +
+        '<tr><td>合计</td><td>' + list.length + ' 个项目</td><td class="r">' + YS.money(sum.total) + '</td>' +
+        YS.TYPES.map(function (x) { return '<td class="r">' + YS.money(sum[x.key]) + '</td>'; }).join('') + '</tr></tbody></table>' +
+        '<div style="margin-top:10px;font-size:11px;color:#666">编制：' + (list[0].creator || '') + '　　审核：王春海　　批准：张生</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="doPrint">打印</button>',
+      onMount: function (root, close) {
+        root.querySelector('#doPrint').onclick = function () { window.print(); };
+      }
+    });
+  }
+
+  function viewBudget(id) {
+    var b = YS.find(id), t = YS.totals(b);
+    var rows = b.items.map(function (it, i) {
+      return '<tr><td class="center">' + (i + 1) + '</td><td>' + it.name + '</td><td>' + (it.subName || '') + '</td><td>' + it.subCode + '</td><td class="right">' + YS.money(it.amount) + '</td><td style="color:var(--muted)">' + (it.memo || '—') + '</td></tr>';
+    }).join('');
+    CJ.openDrawer({
+      title: '预算明细 · ' + b.project,
+      width: '860px',
+      html: '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
+        YS.TYPES.map(function (x) { return '<div style="flex:1;min-width:100px;border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:#fbfdff"><div style="font-size:11.5px;color:var(--muted)">' + x.desc + '</div><div style="font-family:var(--mono);color:#c26100;margin-top:3px">' + YS.money(t[x.key]) + '</div></div>'; }).join('') + '</div>' +
+        '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">预算总额 <b style="font-family:var(--mono);color:#c26100;font-size:16px">¥ ' + YS.money(t.total) + '</b>　·　编制人 ' + b.creator + '　·　' + b.createdAt + '</div>' +
+        '<div class="table-wrap"><table class="table" style="min-width:720px"><thead><tr><th class="center" style="width:48px">序号</th><th>预算名称</th><th>二级预算类型</th><th>类型编码</th><th class="center">预算金额(¥)</th><th>备注</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (b.rejectReason ? '<div style="margin-top:12px;background:#fff5f5;border:1px solid #f2cdcd;color:#b33;padding:10px;border-radius:4px;font-size:12.5px">驳回原因：' + b.rejectReason + '</div>' : ''),
+      footer: '<button class="btn" data-close="1">关闭</button>',
+      onMount: function (root, close) { }
+    });
+  }
+
+  function flow(id, approveMode) {
+    var b = YS.find(id);
+    if (!b) return;
+    var nodes = b.approval || [];
+    var cls = { '已提交': 'tag-blue', '通过': 'tag-green', '驳回': 'tag-red', '已撤销': 'tag-gray' };
+    var html = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">' + b.id + ' · ' + b.project + '</div>' +
+      '<div class="tl">' + nodes.map(function (n) {
+        return '<div class="tl-item"><div class="t">' + n.at + ' · ' + n.node + ' · ' + n.by + ' <span class="tag ' + (cls[n.result] || 'tag-gray') + '">' + n.result + '</span></div>' +
+          '<div class="c" style="color:#44546a">' + (n.opinion || '—') + '</div></div>';
+      }).join('') + '</div>' +
+      (b.rejectReason ? '<div style="margin-top:12px;background:#fff5f5;border:1px solid #f2cdcd;color:#b33;padding:10px;border-radius:4px">驳回原因：' + b.rejectReason + '</div>' : '') +
+      (approveMode && b.status === '待审批' ? '<div class="field" style="margin-top:12px"><label>审批意见</label><textarea id="apOp" placeholder="请填写审批意见"></textarea></div>' : '');
+    CJ.openDrawer({
+      title: '审批记录',
+      width: '560px',
+      html: html,
+      footer: approveMode && b.status === '待审批'
+        ? '<button class="btn btn-danger" id="btnRej">驳回</button><button class="btn btn-primary" id="btnPass">通过</button>'
+        : '<button class="btn" data-close="1">关闭</button>',
+      onMount: function (root, close) {
+        var pass = root.querySelector('#btnPass');
+        if (pass) pass.onclick = function () {
+          var op = root.querySelector('#apOp').value.trim();
+          if (!op) return CJ.toast('请填写审批意见');
+          b.status = '审批通过';
+          b.revision = '--';
+          b.approval.push({ node: '成本中心审核', by: '王春海', at: YS.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), result: '通过', opinion: op });
+          b.approval.push({ node: '总经理审批', by: '张生', at: YS.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), result: '通过', opinion: '同意执行。' });
+          YS.save(); close(); render(); CJ.toast('审批通过，预算已生效');
+        };
+        var rej = root.querySelector('#btnRej');
+        if (rej) rej.onclick = function () {
+          var op = root.querySelector('#apOp').value.trim();
+          if (!op) return CJ.toast('请填写驳回原因');
+          b.status = '已驳回'; b.rejectReason = op;
+          b.approval.push({ node: '成本中心审核', by: '王春海', at: YS.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), result: '驳回', opinion: op });
+          YS.save(); close(); render(); CJ.toast('已驳回，退回编制人');
+        };
+      }
+    });
+  }
+
+  function tutorial() {
+    CJ.openModal({
+      title: '项目预算使用教程',
+      width: '640px',
+      html: '<div style="font-size:13px;line-height:2;color:#33455c">' +
+        '<p><b>1. 新增预算</b>：选择项目 → 添加预算明细（预算类型、二级预算类型弹窗选择并带出编码）→ 填写金额 → 暂存或提交审核。</p>' +
+        '<p><b>2. 批量导入</b>：在编制页右上角【导入】下载模板，按模板填写后上传，单文件不超过 5MB。</p>' +
+        '<p><b>3. 编辑与删除</b>：提交审核前可继续新增、修改、删除预算明细；已提交审核的预算只能查看。</p>' +
+        '<p><b>4. 审核</b>：提交后进入成本中心审核 → 总经理审批，驳回后可修改并重新提交。</p></div>',
+      footer: '<button class="btn btn-primary" data-close="1">知道了</button>'
+    });
+  }
+
+  function qrSvg() {
+    var n = 25, cell = 7, dark = [];
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        var finder = (x < 7 && y < 7) || (x > n - 8 && y < 7) || (x < 7 && y > n - 8);
+        var bit = finder ? ((x % 6 === 0) || (y % 6 === 0) || (x === 3 && y === 3) || (x === n - 9 && y === 3)) : (((x * 3 + y * 5 + x * y) % 7) < 3);
+        if (bit) dark.push([x, y]);
+      }
+    }
+    var rects = dark.map(function (p) { return '<rect x="' + (p[0] * cell) + '" y="' + (p[1] * cell) + '" width="' + cell + '" height="' + cell + '"/>'; }).join('');
+    return '<svg viewBox="0 0 ' + (n * cell) + ' ' + (n * cell) + '" width="172" height="172" fill="#10233f">' + rects + '</svg>';
+  }
+
+  function invite() {
+    CJ.openModal({
+      title: '邀请组织内成员填写',
+      width: '520px',
+      html: '<div style="background:#fff8e8;border:1px solid #f6dcc0;color:#8a5a00;padding:8px 10px;font-size:12.5px;border-radius:4px;margin-bottom:12px">有权限的成员扫码或点击消息，可在微信内跳转至对应单据</div>' +
+        '<div class="qr-wrap"><div class="p-name">项目预算</div><div class="p-sub">郴江电力 · 项目管理</div>' +
+        '<div class="qr-grid">' + qrSvg() + '</div>' +
+        '<div class="qr-note">用微信扫一扫打开</div></div>',
+      footer: '<button class="btn" id="btnSaveQr">保存二维码</button><button class="btn" id="btnCopyLink">复制链接</button>',
+      onMount: function (root, close) {
+        root.querySelector('#btnCopyLink').onclick = function () {
+          var link = location.href.replace(/[^/]*$/, '') + '项目预算.html';
+          if (navigator.clipboard) navigator.clipboard.writeText(link);
+          CJ.toast('链接已复制：' + link);
+        };
+        root.querySelector('#btnSaveQr').onclick = function () { CJ.toast('二维码已保存（演示环境不生成图片文件）'); };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

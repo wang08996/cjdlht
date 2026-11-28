@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 人员证件资质维护</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;letter-spacing:.2px;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center;padding-top:6px;}
+  .mini-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#fff;}
+  .mini{padding:11px 18px;border-right:1px solid #f0f3f8;}
+  .mini:last-child{border-right:none;}
+  .mini .k{font-size:12.5px;color:#8795a8;}
+  .mini .v{font-size:19px;font-weight:600;font-family:var(--mono);line-height:1.5;}
+  .mini .v.blue{color:var(--primary);}
+  .mini .v.orange{color:var(--warning);}
+  .mini .v.red{color:var(--danger);}
+  .mini .v small{font-size:12px;font-family:var(--font);color:#8795a8;font-weight:400;margin-left:4px;}
+  .body-grid{display:flex;align-items:flex-start;}
+  .tree-col{width:248px;flex:0 0 248px;border-right:1px solid var(--line);padding:10px 0 18px;max-height:820px;overflow:auto;}
+  .tree-col .ts-box{padding:0 12px 8px;}
+  .tree-col .ts-box input{width:100%;height:28px;border:1px solid #dbe4ef;border-radius:4px;padding:0 8px;outline:none;}
+  .tree-row{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;cursor:pointer;font-size:13px;color:#33455c;position:relative;}
+  .tree-row:hover{background:#f7faff;}
+  .tree-row.on{background:#eaf3fe;color:var(--primary);font-weight:600;box-shadow:inset 2px 0 0 var(--primary);}
+  .tree-row .arw{width:12px;height:12px;display:inline-flex;transition:transform .18s;color:#9aa7b8;}
+  .tree-row .arw svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;}
+  .tree-row.open .arw{transform:rotate(90deg);}
+  .tree-row .cnt{margin-left:auto;font-size:11.5px;color:#9aa7b8;font-family:var(--mono);}
+  .tree-row.lv2{padding-left:32px;height:31px;}
+  .tree-row.lv1{font-weight:600;}
+  .tree-sub{display:none;}
+  .tree-sub.show{display:block;}
+  .right-col{flex:1;min-width:0;}
+  .f-item input{width:170px;}
+  .f-item select{width:132px;}
+  .table td{font-size:12.5px;padding:9px 8px;}
+  .cert-name{line-height:1.45;font-size:12px;word-break:break-all;}
+  .cert-name .sub{display:block;color:#8795a8;font-size:11px;margin-top:3px;}
+  .issuer{color:#4b5b70;font-size:11.5px;line-height:1.45;}
+  .date-cell{font-family:var(--mono);font-size:11px;line-height:1.55;color:#33455c;white-space:nowrap;}
+  .no-cell,.zt{font-family:var(--mono);font-size:10.5px;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dept-cell{line-height:1.35;}
+  .dept-cell .co{display:block;color:#33455c;}
+  .dept-cell .sub{display:block;color:#8795a8;font-size:10.5px;}
+  .ops .plink{font-size:12px;}
+  .mini-stats .mini{cursor:pointer;}
+  .tip-bar{display:flex;align-items:center;gap:8px;padding:8px 18px;background:#fffbf2;border-bottom:1px solid #f6e7c8;color:#8a6428;font-size:12px;}
+  .tip-bar .dot{width:6px;height:6px;border-radius:50%;background:#d9822b;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="证件数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '证件资质' });
+  var q = { dept: '', kw: '', type: '', state: '', expiry: '', page: 1 };
+  var PAGE_SIZE = 10;
+
+  function inDept(c) {
+    if (!q.dept) return true;
+    return c.dept === q.dept || c.dept.indexOf(q.dept + '/') === 0;
+  }
+
+  function stateHit(c) {
+    if (!q.state) return true;
+    if (q.state === 'valid') return ZZ.isActive(c) && (ZZ.daysLeft(c) === null || ZZ.daysLeft(c) >= 0);
+    if (q.state === 'warning') {
+      var d = ZZ.daysLeft(c);
+      return ZZ.isActive(c) && d !== null && d >= 0 && d <= 120;
+    }
+    if (q.state === 'expired') return ZZ.isActive(c) && ZZ.daysLeft(c) !== null && ZZ.daysLeft(c) < 0;
+    if (q.state === 'pending') return c.state === 'pending_dept' || c.state === 'pending_hr';
+    return c.state === q.state;
+  }
+
+  function expiryHit(c) {
+    if (!q.expiry) return true;
+    var d = ZZ.daysLeft(c);
+    if (d === null) return false;
+    if (q.expiry === 'expired') return d < 0;
+    var n = +q.expiry;
+    return d >= 0 && d <= n;
+  }
+
+  function filtered() {
+    return ZZ.CERTS.filter(function (c) {
+      if (!inDept(c)) return false;
+      if (q.kw) {
+        var kw = q.kw.toLowerCase();
+        var hay = (c.name + c.empNo + c.certNo + c.certName + c.issuer + c.dept + (c.post || '')).toLowerCase();
+        if (hay.indexOf(kw) < 0) return false;
+      }
+      if (q.type && c.type !== q.type) return false;
+      if (!stateHit(c)) return false;
+      if (!expiryHit(c)) return false;
+      return true;
+    }).sort(function (a, b) {
+      var da = ZZ.daysLeft(a), db = ZZ.daysLeft(b);
+      if (da === null) da = 99999; if (db === null) db = 99999;
+      var pa = a.state === 'pending_dept' || a.state === 'pending_hr' ? -1 : 0;
+      var pb = b.state === 'pending_dept' || b.state === 'pending_hr' ? -1 : 0;
+      if (pa !== pb) return pa - pb;
+      return da - db;
+    });
+  }
+
+  function countCert(dept, includeChildren) {
+    return ZZ.CERTS.filter(function (c) {
+      if (!dept) return true;
+      if (includeChildren) return c.dept === dept || c.dept.indexOf(dept + '/') === 0;
+      return c.dept === dept;
+    }).length;
+  }
+
+  function head() {
+    return '<div class="pg-head">' +
+      '<div><div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>证件资质</b></div>' +
+      '<h1>人员证件资质维护</h1>' +
+      '<div class="desc">员工特种作业证、安全考核证、职称与技能证书统一台账；到期 120 天起分档预警，录入需部门初审 + HR 终审。</div></div>' +
+      '<div class="acts">' +
+        '<button class="btn" id="btnImport">导入</button>' +
+        '<button class="btn" id="btnExport">导出</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 新增证件</button>' +
+      '</div></div>';
+  }
+
+  function stats() {
+    var active = ZZ.CERTS.filter(ZZ.isActive);
+    var d120 = active.filter(function (c) { var d = ZZ.daysLeft(c); return d !== null && d >= 0 && d <= 120; }).length;
+    var expired = active.filter(function (c) { var d = ZZ.daysLeft(c); return d !== null && d < 0; }).length;
+    var pending = ZZ.CERTS.filter(function (c) { return c.state === 'pending_dept' || c.state === 'pending_hr'; }).length;
+    return '<div class="mini-stats">' +
+      '<div class="mini" data-jump="valid"><div class="k">有效证件（含复审中）</div><div class="v blue">' + active.length + '<small>张</small></div></div>' +
+      '<div class="mini" data-jump="warning"><div class="k">120 天内到期</div><div class="v orange">' + d120 + '<small>张</small></div></div>' +
+      '<div class="mini" data-jump="expired"><div class="k">已过期仍在职</div><div class="v red">' + expired + '<small>张</small></div></div>' +
+      '<div class="mini" data-jump="pending"><div class="k">待审批</div><div class="v orange">' + pending + '<small>单</small></div></div>' +
+      '</div>';
+  }
+
+  function tree() {
+    var h = '<div class="tree-col"><div class="ts-box"><input id="treeKw" placeholder="搜索部门"></div>';
+    h += '<div class="tree-row lv1' + (q.dept === '' ? ' on' : '') + '" data-dept=""><span class="arw" style="visibility:hidden"></span>全部部门<span class="cnt">' + ZZ.CERTS.length + '</span></div>';
+    ZZ.DEPTS.forEach(function (r, ri) {
+      h += '<div class="tree-row lv1' + (q.dept === r.name ? ' on' : '') + ' open" data-dept="' + r.name + '" data-toggle="r' + ri + '">' +
+        '<span class="arw" data-arrow="r' + ri + '"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>' + r.name +
+        '<span class="cnt">' + countCert(r.name, true) + '</span></div>';
+      h += '<div class="tree-sub show" id="r' + ri + '">';
+      (r.children || []).forEach(function (c2) {
+        var full = r.name + '/' + c2.name;
+        h += '<div class="tree-row lv2' + (q.dept === full ? ' on' : '') + '" data-dept="' + full + '">' +
+          '<span class="arw" style="visibility:hidden"></span>' + c2.name + '<span class="cnt">' + countCert(full, false) + '</span></div>';
+      });
+      h += '</div>';
+    });
+    return h + '</div>';
+  }
+
+  function filters() {
+    var types = ZZ.TYPES.map(function (t) {
+      return '<option value="' + t.code + '"' + (q.type === t.code ? ' selected' : '') + '>' + t.name + '</option>';
+    }).join('');
+    var states = [
+      ['valid', '有效'], ['warning', '120 天内到期'], ['expired', '已过期'], ['pending', '待审批'],
+      ['rejected', '已驳回'], ['reviewing', '复审中'], ['revoked', '已注销'], ['void', '已作废']
+    ].map(function (s) {
+      return '<option value="' + s[0] + '"' + (q.state === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+    }).join('');
+    var exps = [['7', '7 天内'], ['30', '30 天内'], ['60', '60 天内'], ['120', '120 天内'], ['expired', '已过期']]
+      .map(function (s) {
+        return '<option value="' + s[0] + '"' + (q.expiry === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
+      }).join('');
+    return '<div class="filter-panel"><div class="f-row">' +
+      '<div class="f-item"><label>姓名 / 工号</label><input id="fKw" value="' + q.kw + '" placeholder="姓名、工号、证书编号"></div>' +
+      '<div class="f-item"><label>证件类型</label><select id="fType"><option value="">全部类型</option>' + types + '</select></div>' +
+      '<div class="f-item"><label>持证状态</label><select id="fState"><option value="">全部状态</option>' + states + '</select></div>' +
+      '<div class="f-item"><label>到期区间</label><select id="fExpiry"><option value="">不限</option>' + exps + '</select></div>' +
+      '</div><div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+      '<button class="btn" id="btnReset">重置</button>' +
+      '<span class="hint-text" style="margin-left:8px" id="deptHint">' + (q.dept ? '当前部门：' + q.dept : '当前范围：全部部门') + '</span>' +
+      '</div></div>';
+  }
+
+  function rows(list) {
+    if (!list.length) return '<tr><td colspan="11" class="table-empty">没有符合条件的证件记录</td></tr>';
+    return list.map(function (c) {
+      var st = ZZ.displayState(c);
+      var al = ZZ.alertOf(c);
+      var hasPending = c.state === 'pending_dept' || c.state === 'pending_hr';
+      return '<tr>' +
+        '<td><div class="strong">' + c.name + '</div><div class="hint-text" style="font-size:11.5px">' + c.empNo + '</div></td>' +
+        '<td><div class="dept-cell"><span class="co">' + c.dept.split('/')[0] + '</span><span class="sub">' + ZZ.deptName(c.dept) + ' · ' + (c.post || '-') + '</span></div></td>' +
+        '<td class="center"><span class="tag ' + (ZZ.typeOf(c.type) ? ZZ.typeOf(c.type).tag : 'tag-gray') + '">' + (ZZ.typeOf(c.type) ? ZZ.typeOf(c.type).short : c.type) + '</span></td>' +
+        '<td><div class="cert-name">' + c.certName + '<span class="sub">' + c.scope + '</span></div></td>' +
+        '<td class="center zt" title="' + c.certNo + '">' + c.certNo + '</td>' +
+        '<td class="issuer">' + c.issuer + '</td>' +
+        '<td class="center date-cell">' + (c.longTerm ? '长期有效' : c.from + '<br>~ ' + c.to) + '</td>' +
+        '<td class="center"><span class="tag ' + al.cls + '">' + al.text + '</span></td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span>' +
+          (c.state === 'rejected' ? '<div class="hint-text" style="font-size:11px;margin-top:3px">待修改重提</div>' : '') + '</td>' +
+        '<td class="center"><span class="tag ' + (c.verify === '已核验' ? 'tag-green' : c.verify === '存疑' ? 'tag-red' : 'tag-gray') + '">' + c.verify + '</span>' +
+          '<div class="hint-text" style="font-size:11px;margin-top:3px">' + c.origin + '</div></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + c.id + '">查看</span>' +
+          (hasPending ? '<span class="plink" data-approve="' + c.id + '">审批</span>' : '') +
+          '<span class="plink" data-edit="' + c.id + '">编辑</span>' +
+          ((c.state === 'valid' || c.state === 'reviewing') && !c.longTerm && ZZ.daysLeft(c) <= 120 ? '<span class="plink" data-review="' + c.id + '">' + (ZZ.daysLeft(c) < 0 ? '换证' : '复审') + '</span>' : '') +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function render() {
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (q.page > pages) q.page = pages;
+    var pageList = list.slice((q.page - 1) * PAGE_SIZE, q.page * PAGE_SIZE);
+
+    content.innerHTML = '<div class="card flush">' + head() + stats() +
+      '<div class="tip-bar"><span class="dot"></span>证件录入提交后进入审批：部门负责人初审 → 集团 HR 终审；审批中的证件不参与到期预警。</div>' +
+      '<div class="body-grid">' + tree() +
+      '<div class="right-col">' + filters() +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:7%"><col style="width:10%"><col style="width:7%"><col style="width:17%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:8%"><col style="width:7%"><col style="width:6%"><col style="width:9%"></colgroup>' +
+      '<thead><tr><th class="center">姓名 / 工号</th><th class="center">部门 / 岗位</th><th class="center">证件类型</th>' +
+      '<th class="center">证件名称 / 作业类别</th><th class="center">证书编号</th><th class="center">发证机关</th>' +
+      '<th class="center">有效期</th><th class="center">剩余天数</th><th class="center">状态</th>' +
+      '<th class="center">核验 / 原件</th><th class="center">操作</th></tr></thead>' +
+      '<tbody>' + rows(pageList) + '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条，按到期日排序；审批中单据置顶</span>' +
+      '<span style="margin-left:auto"></span>' +
+      '<button class="btn btn-sm" id="pgPrev"' + (q.page <= 1 ? ' disabled' : '') + '>上一页</button>' +
+      '<span class="hint-text">第 ' + q.page + ' / ' + pages + ' 页</span>' +
+      '<button class="btn btn-sm" id="pgNext"' + (q.page >= pages ? ' disabled' : '') + '>下一页</button>' +
+      '</div></div></div>';
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('treeKw').oninput = function () {
+      var kw = this.value.trim();
+      document.querySelectorAll('.tree-row').forEach(function (r) {
+        var name = r.dataset.dept || '';
+        if (!name) return;
+        r.style.display = name.indexOf(kw) > -1 || (r.dataset.toggle && kw === '') ? '' : (name.indexOf(kw) > -1 ? '' : 'none');
+      });
+    };
+    document.querySelectorAll('[data-dept]').forEach(function (r) {
+      r.onclick = function () { q.dept = r.dataset.dept; q.page = 1; render(); };
+    });
+    document.querySelectorAll('[data-arrow]').forEach(function (a) {
+      a.onclick = function (ev) {
+        ev.stopPropagation();
+        var box = document.getElementById(a.dataset.arrow);
+        if (box) { box.classList.toggle('show'); a.closest('.tree-row').classList.toggle('open'); }
+      };
+    });
+    document.querySelectorAll('.mini[data-jump]').forEach(function (m) {
+      m.onclick = function () {
+        var j = m.dataset.jump;
+        q.state = j === 'valid' ? '' : j;
+        q.expiry = '';
+        if (j === 'valid') { q.state = ''; q.expiry = ''; }
+        q.page = 1; render(); CJ.toast('已按「' + m.querySelector('.k').textContent + '」筛选');
+      };
+    });
+    document.getElementById('btnQuery').onclick = function () {
+      q.kw = document.getElementById('fKw').value.trim();
+      q.type = document.getElementById('fType').value;
+      q.state = document.getElementById('fState').value;
+      q.expiry = document.getElementById('fExpiry').value;
+      q.page = 1; render(); CJ.toast('查询完成，共 ' + filtered().length + ' 条');
+    };
+    document.getElementById('btnReset').onclick = function () {
+      q = { dept: '', kw: '', type: '', state: '', expiry: '', page: 1 }; render();
+    };
+    document.getElementById('pgPrev').onclick = function () { if (q.page > 1) { q.page--; render(); } };
+    document.getElementById('pgNext').onclick = function () { q.page++; render(); };
+    document.getElementById('btnNew').onclick = function () { location.href = '证照详情.html?mode=new'; };
+    document.getElementById('btnExport').onclick = exportCsv;
+    document.getElementById('btnImport').onclick = importModal;
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '证照详情.html?id=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.onclick = function () { location.href = '证照详情.html?id=' + b.dataset.approve + '&mode=approve'; };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '证照详情.html?id=' + b.dataset.edit + '&mode=edit'; };
+    });
+    document.querySelectorAll('[data-review]').forEach(function (b) {
+      b.onclick = function () { startReview(b.dataset.review); };
+    });
+  }
+
+  function startReview(id) {
+    var c = ZZ.CERTS.filter(function (x) { return x.id === id; })[0];
+    CJ.confirm('确认为「' + c.name + '」的「' + c.certName + '」发起复审？<br>将生成待办给证件管理员，并同步通知本人与部门负责人。', function () {
+      c.state = 'reviewing';
+      c.remark = (c.remark ? c.remark + '；' : '') + ZZ.fmt(new Date()) + ' 发起复审';
+      c.logs.push({ at: ZZ.fmt(new Date()) + ' ' + new Date().toTimeString().slice(0, 5), by: '王春海', text: '发起复审，已通知本人及部门负责人' });
+      ZZ.save(); render(); CJ.toast('复审待办已生成');
+    }, '发起复审');
+  }
+
+  function exportCsv() {
+    var list = filtered();
+    var head = ['姓名', '工号', '部门', '岗位', '证件类型', '证件名称', '作业类别', '证书编号', '发证机关', '发证日期', '有效期起', '有效期止', '复审日期', '状态', '剩余天数', '核验状态', '原件存放'];
+    var lines = [head.join(',')];
+    list.forEach(function (c) {
+      var st = ZZ.displayState(c)[0];
+      var d = ZZ.daysLeft(c);
+      lines.push([c.name, c.empNo, c.dept, c.post || '', c.typeName, c.certName, c.scope, c.certNo, c.issuer,
+        c.issueDate, c.from, c.to, c.reviewDate, st, d === null ? '长期' : d, c.verify, c.origin]
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '人员证件台账_' + ZZ.fmt(new Date()) + '.csv';
+    a.click();
+    CJ.toast('已导出 ' + list.length + ' 条证件记录');
+  }
+
+  function importModal() {
+    CJ.openModal({
+      title: '批量导入证件台账',
+      width: '640px',
+      html: '<div style="font-size:13px;line-height:1.9;color:#33455c">' +
+        '<p style="margin:0 0 8px">1. 下载模板后按列填写，<b>员工编号、证件类型、证书编号、发证机关、有效期起止</b>为必填。</p>' +
+        '<p style="margin:0 0 8px">2. 支持一次导入 500 行；证书编号重复、员工不存在、日期格式错误会逐行返回原因。</p>' +
+        '<p style="margin:0 0 12px">3. 导入成功的记录进入“待部门初审”，仍需走审批流后生效。</p>' +
+        '<div style="border:1px dashed #c8d6e8;border-radius:6px;padding:26px;text-align:center;background:#fbfdff;color:#8795a8">' +
+        '点击选择文件，或拖拽 .xlsx / .xls 到此处<div style="margin-top:8px"><button class="btn" id="pickFile">下载导入模板</button></div></div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="doImport">开始导入</button>',
+      onMount: function (root, close) {
+        root.querySelector('#pickFile').onclick = function () { CJ.toast('模板已下载：人员证件导入模板.xlsx'); };
+        root.querySelector('#doImport').onclick = function () {
+          close(); CJ.toast('演示环境：导入文件解析后进入待部门初审');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

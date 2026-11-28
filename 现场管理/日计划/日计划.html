@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 日计划</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .st-none{color:#8795a8;border-color:#e3e9f2;background:#fff;}
+  .wk-cell{font-family:var(--mono);color:#1b2c43;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '日计划' });
+  var D = CJS;
+
+  var OFFS = [3, 2, 1, 0, -1, -2, -3];        // 未来 3 天 + 今天 + 过去 3 天
+  var q = { date: '', status: '', proj: '' };
+
+  function shortName(n) {
+    return n;
+  }
+
+  function projDept(name) {
+    var hit = '';
+    D.PROJECTS.forEach(function (p) { if (p.name === name) hit = p.dept; });
+    return hit;
+  }
+
+  function deptText(list) {
+    var out = [];
+    list.forEach(function (x) {
+      var s = x.split('/')[1] || x;
+      if (out.indexOf(s) < 0) out.push(s);
+    });
+    return out.length ? out.join('、') : '—';
+  }
+
+  function rows() {
+    return OFFS.map(function (off) {
+      var d = D.dayOf(off);
+      var ds = D.fmtDate(d);
+      var p = D.dayPlanOf(ds);
+      var c = D.dayCounts(p);
+      var wd = D.WD[d.getDay()];
+      var names = [];
+      var depts = [];
+      (p.tasks || []).forEach(function (t) {
+        if (names.indexOf(t.proj) < 0) names.push(t.proj);
+        var dp = projDept(t.proj);
+        if (dp && depts.indexOf(dp) < 0) depts.push(dp);
+      });
+      return {
+        id: ds, date: ds, label: D.fmtMD(d), wd: (off === 0 ? '今天' : wd),
+        proj: c.proj, work: c.work, people: c.people, mach: c.mach,
+        status: p.status, fromWeek: p.fromWeek, tasks: p.tasks,
+        names: names.map(shortName), dept: deptText(depts),
+        creator: p.status === 'none' ? '—' : D.ME,
+        ctime: p.status === 'none' ? '—' : D.fmtDate(D.dayOf(off - 1)).slice(5).replace('-', '/') + ' 17:20'
+      };
+    });
+  }
+
+  var ST = { published: ['已发布', 'tag-green'], draft: ['草稿', 'tag-orange'], none: ['未排', 'st-none tag-plain'] };
+
+  function filtered() {
+    return rows().filter(function (r) {
+      if (q.date && r.date !== q.date) return false;
+      if (q.status && r.status !== q.status) return false;
+      if (q.proj && !r.tasks.some(function (t) { return t.proj === q.proj; })) return false;
+      return true;
+    });
+  }
+
+  function render() {
+    var list = filtered();
+    var projOpts = D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '">' + p.name + '</option>'; }).join('');
+    var h = '<div class="card flush">' +
+      '<div class="filter-panel"><div class="f-row">' +
+        '<div class="f-item"><label>日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
+        '<div class="f-item"><label>状态</label><select id="fStatus">' +
+          ['<option value="">全部</option>',
+           '<option value="draft"' + (q.status === 'draft' ? ' selected' : '') + '>草稿</option>',
+           '<option value="published"' + (q.status === 'published' ? ' selected' : '') + '>已发布</option>',
+           '<option value="none"' + (q.status === 'none' ? ' selected' : '') + '>未排</option>'].join('') +
+        '</select></div>' +
+        '<div class="f-item"><label>项目</label><select id="fProj"><option value="">全部</option>' + projOpts + '</select></div>' +
+      '</div>' +
+      '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<button class="btn btn-primary" id="btnNew">+ 新增日计划</button></div>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:5%"><col style="width:9%"><col style="width:20%"><col style="width:10%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:12%"><col style="width:15%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th>项目</th><th class="center">部门</th><th class="center">作业任务</th><th class="center">投入人数</th><th class="center">机械台数</th><th class="center">状态</th><th class="center">创建人 / 时间</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!list.length) {
+      h += '<tr><td colspan="10" class="table-empty">没有符合条件的日计划，可点「+ 新增日计划」排某一天</td></tr>';
+    }
+    list.forEach(function (r, i) {
+      var st = ST[r.status] || ST.none;
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td class="center wk-cell"><span class="strong">' + r.label + '</span></td>' +
+        '<td>' + (r.names.length ? r.names.map(function (n) { return '<div style="line-height:1.65">' + n + '</div>'; }).join('') : '<span class="muted">未排项目</span>') + '</td>' +
+        '<td class="center">' + r.dept + '</td>' +
+        '<td class="center num">' + (r.work || 0) + ' 项</td>' +
+        '<td class="center num">' + (r.people || 0) + ' 人</td>' +
+        '<td class="center num">' + (r.mach || 0) + ' 台</td>' +
+        '<td class="center"><span class="tag ' + st[1] + '">' + st[0] + '</span></td>' +
+        '<td class="center">' + r.creator + '<div class="hint-text" style="font-size:11px">' + r.ctime + '</div></td>' +
+        '<td class="center"><div class="ops">' +
+          '<span class="plink" data-view="' + r.id + '">查看</span>' +
+          (r.status === 'none'
+            ? '<span class="plink" data-edit="' + r.id + '">排计划</span>'
+            : '<span class="plink" data-edit="' + r.id + '">修改</span>' +
+              (r.status === 'draft' ? '<span class="plink" data-submit="' + r.id + '">提交发布</span>' : '')) +
+        '</div></td></tr>';
+    });
+    h += '</tbody></table></div>' +
+      '<div class="list-foot"><span class="hint-text">共 ' + list.length + ' 条 · 草稿 ' + list.filter(function (r) { return r.status === 'draft'; }).length +
+        ' · 已发布 ' + list.filter(function (r) { return r.status === 'published'; }).length + '</span>' +
+        '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('fDate').onchange = function () { q.date = this.value; };
+    document.getElementById('fStatus').onchange = function () { q.status = this.value; };
+    document.getElementById('fProj').onchange = function () { q.proj = this.value; };
+    document.getElementById('btnQuery').onclick = function () {
+      q.date = document.getElementById('fDate').value;
+      q.status = document.getElementById('fStatus').value;
+      q.proj = document.getElementById('fProj').value;
+      render(); CJ.toast('查询完成');
+    };
+    document.getElementById('btnReset').onclick = function () { q = { date: '', status: '', proj: '' }; render(); };
+    document.getElementById('btnNew').onclick = openNew;
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '日计划详情.html?d=' + b.dataset.view + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '日计划详情.html?d=' + b.dataset.edit + '&mode=edit'; };
+    });
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.submit;
+        CJ.confirm('发布后现场人员可在手机端查看当日安排，确认发布 ' + id + ' 的日计划？', function () {
+          CJ.toast('日计划已发布（演示）'); render();
+        }, '发布');
+      };
+    });
+  }
+
+  function openNew() {
+    var d = D.dayOf(0);
+    CJ.openModal({
+      title: '新增日计划', width: 'min(460px,92vw)',
+      html: '<div class="form-grid"><div class="field span2"><label>计划日期 <i>*</i></label><input type="date" id="nDate" value="' + D.fmtDate(d) + '"></div></div>' +
+        '<div class="hint-text" style="margin-top:6px">新建后进入该日计划详情，可添加作业任务或从周计划带出。</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="nOk">确定</button>',
+      onMount: function (root, close) {
+        root.querySelector('#nOk').onclick = function () {
+          var v = root.querySelector('#nDate').value;
+          if (!v) return CJ.toast('请选择日期');
+          location.href = '日计划详情.html?d=' + v + '&mode=edit';
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

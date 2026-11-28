@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 班组编辑</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .app{min-width:900px;}
+  .tp-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;flex-wrap:wrap;}
+  .tp-title{font-size:15px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:8px;}
+  .tp-title .tag{font-weight:500;}
+  .tp-sub{font-size:12px;color:#8795a8;margin-top:4px;line-height:1.5;}
+  .tp-bar .grow{flex:1;}
+  .tp-form .form-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;}
+  .tp-form .field{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:5px 10px;padding:7px 0;}
+  .tp-form .field > label{grid-column:1;grid-row:1;text-align:right;white-space:nowrap;font-size:12.5px;font-weight:500;color:#4d5c70;margin:0;}
+  .tp-form .field > input,.tp-form .field > select,.tp-form .field > textarea,.tp-form .field > .tp-ro{grid-column:2;grid-row:1;width:100%;min-width:0;}
+  .tp-form .field > .hint{grid-column:2;grid-row:2;margin-top:-1px;}
+  .tp-form .field input,.tp-form .field select{height:32px;border:1px solid #dbe4ef;border-radius:4px;font-size:12.5px;}
+  .tp-form .field textarea{border:1px solid #dbe4ef;border-radius:4px;font-size:12.5px;}
+  .tp-form .field .hint{font-size:11.5px;line-height:1.5;}
+  .tp-ro{min-height:32px;border:1px solid #eef2f7;background:#f8fafd;border-radius:4px;padding:6px 9px;font-size:12.5px;color:#4d5c70;line-height:1.5;word-break:break-all;}
+  .tp-sec .sec-title h3{font-size:13.5px;}
+  .tp-sec .card-body{padding:12px 16px 14px;}
+  .tp-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .tp-pick{border:1px solid #e3eaf4;border-radius:6px;background:#fbfcfe;padding:10px 12px;min-width:0;}
+  .tp-pick-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .tp-pick-head .pt{font-size:13px;font-weight:600;color:#1d2733;}
+  .tp-pick-head .pc{font-size:11.5px;color:#8795a8;}
+  .tp-pick-head .grow{flex:1;}
+  .tp-pick-head .btn{height:27px;}
+  .tp-pick-desc{font-size:11.5px;color:#8b97a8;line-height:1.5;margin-top:5px;}
+  .tp-pick-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;min-height:33px;align-content:flex-start;}
+  .tp-chip{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 7px;border:1px solid #dfe8f4;background:#fff;border-radius:4px;font-size:12px;color:#3d4c60;max-width:100%;}
+  .tp-chip .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tp-chip .tr{font-size:10.5px;color:#98a2b3;white-space:nowrap;}
+  .tp-chip .x{color:#a7b2c1;cursor:pointer;font-size:11px;line-height:1;padding:1px 2px;}
+  .tp-chip .x:hover{color:var(--danger);}
+  .tp-chip.own{border-color:#cfe0f7;background:#f7faff;}
+  .tp-chip.lab{border-color:#f2dfc2;background:#fffaf1;}
+  .tp-pick-empty{font-size:12px;color:#a7b2c1;padding:7px 2px;}
+  .tp-summary{display:flex;align-items:center;gap:14px;margin-top:12px;padding:8px 11px;background:#f7f9fc;border:1px solid #e8edf5;border-radius:4px;font-size:12px;color:#68778c;flex-wrap:wrap;}
+  .tp-summary b{font-family:var(--mono);font-size:14px;color:#1a70d6;margin:0 2px;}
+  .tp-summary .split{color:#c3ccda;}
+  .tp-steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 12px;}
+  .tp-step{display:flex;align-items:center;gap:6px;font-size:12px;color:#8b97a8;}
+  .tp-step i{width:18px;height:18px;border-radius:50%;background:#eef2f7;color:#8b97a8;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;}
+  .tp-step.on{color:#1a70d6;font-weight:600;}
+  .tp-step.on i{background:#e9f2ff;color:#1a70d6;}
+  .tp-step.done i{background:#e9f8f0;color:#12a05c;}
+  .tp-step.bad i{background:#fdeeee;color:#d64545;}
+  .tp-step-line{height:1px;background:#e3eaf4;width:28px;}
+  .tp-alert{background:#fff8e8;border:1px solid #f3ddb6;color:#8a5a16;border-radius:4px;padding:9px 11px;font-size:12px;line-height:1.6;margin-bottom:11px;}
+  .tp-alert.red{background:#fdf0f0;border-color:#f0cccc;color:#a33a3a;}
+  .tp-foot{display:flex;align-items:center;gap:9px;padding:13px 16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-top:12px;}
+  .tp-foot .grow{flex:1;}
+  .tp-foot .tip{font-size:12px;color:#8b97a8;}
+  .tp-view-actions{display:flex;gap:8px;}
+  .pick-toolbar{display:flex;align-items:center;gap:10px;padding-bottom:9px;flex-wrap:wrap;}
+  .pick-toolbar input{height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;width:240px;}
+  .pick-toolbar .grow{flex:1;}
+  .pick-toolbar .cnt{font-size:12px;color:#68778c;}
+  .pick-list{max-height:52vh;overflow:auto;border:1px solid #e8edf5;border-radius:4px;}
+  .pick-list table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .pick-list th{position:sticky;top:0;background:#f7f9fc;z-index:2;font-size:12px;font-weight:500;color:#4d5c70;padding:8px;border-bottom:1px solid #e8edf5;text-align:center;white-space:nowrap;}
+  .pick-list td{font-size:12px;padding:7px 8px;border-bottom:1px solid #f2f5fa;color:#4d5c70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pick-list tr:hover td{background:#f8fbff;}
+  .pick-list .nm{font-weight:600;color:#1d2733;}
+  .pick-list .sub{font-size:11px;color:#98a2b3;}
+  .pick-list input[type=checkbox]{width:14px;height:14px;accent-color:#1a70d6;}
+  @media (max-width:1180px){
+    .tp-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .tp-form .form-grid .span3{grid-column:span 2;}
+    .tp-pick-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    .tp-form .form-grid{grid-template-columns:1fr;}
+    .tp-form .form-grid .span2,.tp-form .form-grid .span3{grid-column:span 1;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="劳务库数据.js"></script>
+<script src="班组数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '班组设置' });
+  var ALL = TEAM.load();
+  var params = new URLSearchParams(location.search);
+  var mode = params.get('mode') || 'new';
+  var recId = params.get('id') || '';
+  var current = TEAM.byId(ALL, recId);
+  if (mode !== 'new' && !current) {
+    content.innerHTML = '<div class="card"><div style="padding:60px 20px;text-align:center;color:#8795a8">未找到该班组，可能已被删除。<br><br><button class="btn btn-primary" id="btnBackOnly">返回班组设置</button></div></div>';
+    document.querySelector('#btnBackOnly').onclick = function () { location.href = '班组设置.html'; };
+    return;
+  }
+  var isView = mode === 'view';
+  var isNew = mode === 'new';
+  var members = current ? current.members.slice() : [];
+  var labors = current ? current.labors.slice() : [];
+  var LW_ALL = LW.load();
+
+  function esc(v) { return TEAM.esc(v); }
+  function back() { location.href = '班组设置.html'; }
+
+  function person(name) { return TEAM.personInfo(name) || { name: name, trade: '' }; }
+
+  function titleBlock() {
+    var title = isNew ? '创建班组' : (isView ? '查看班组' : '修改班组');
+    var tags = '';
+    if (!isNew) {
+      tags = '<span class="tag ' + (TEAM.STATE_CLS[current.state] || 'tag-gray') + '">' + (TEAM.STATE_TEXT[current.state] || current.state) + '</span>' +
+        '<span class="tag ' + (TEAM.APPROVAL_CLS[current.approval] || 'tag-gray') + '">' + (TEAM.APPROVAL_TEXT[current.approval] || current.approval) + '</span>' +
+        '<span class="tag tag-plain">' + esc(current.id) + '</span>';
+    }
+    var sub = isNew ? '班组由自有员工与劳务人员组成；保存后进入「待提交」，可在班组列表提交审批。'
+      : (isView ? '班组档案与人员构成只读；修改请点击右上角「修改」。' : '调整班组基础信息与人员构成，保存后审批状态保持不变。');
+    return '<div class="card"><div class="tp-bar"><div class="tp-title">' + title + tags + '</div><span class="grow"></span>' +
+      (isView ? '<div class="tp-view-actions"><button class="btn" id="btnBack">返回</button><button class="btn btn-primary" id="btnEdit">修改</button></div>'
+        : '<button class="btn btn-primary" id="btnSave">保存</button><button class="btn" id="btnBack">返回</button>') +
+      '</div><div class="tp-bar" style="padding-top:0"><div class="tp-sub">' + sub + '</div></div></div>';
+  }
+
+  function ro(label, value, span) {
+    return '<div class="field' + (span ? ' ' + span : '') + '"><label>' + label + '</label><div class="tp-ro">' + (value ? esc(value) : '—') + '</div></div>';
+  }
+
+  function basicSection() {
+    var d = current || {};
+    var body = '<div class="form-grid">';
+    if (isView) {
+      body += ro('班组名称', d.name) + ro('归属部门', d.dept) + ro('班组负责人', d.leader);
+      body += ro('启用状态', TEAM.STATE_TEXT[d.state] || d.state) + ro('审批状态', TEAM.APPROVAL_TEXT[d.approval] || d.approval);
+      body += ro('申请人', d.applicant || '—') + ro('创建人', d.creator || '—') + ro('创建时间', d.createdAt || '—');
+      body += ro('备　注', d.remark || '无', 'span3');
+    } else {
+      body += '<div class="field"><label>班组名称<i>*</i></label><input id="f_name" value="' + esc(d.name || '') + '" placeholder="如：郴州配网组，2–30 字" maxlength="30"></div>';
+      body += '<div class="field"><label>归属部门<i>*</i></label><select id="f_dept"><option value="">请选择归属部门</option>' + LW.DEPTS.map(function (x) { return '<option' + (d.dept === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><div class="hint">部门决定班组的区域公司与计划归属。</div></div>';
+      body += '<div class="field"><label>班组负责人<i>*</i></label><input id="f_leader" value="' + esc(d.leader || '') + '" placeholder="请输入负责人姓名"></div>';
+      body += '<div class="field"><label>启用状态<i>*</i></label><select id="f_state"><option value="active"' + ((d.state || 'active') === 'active' ? ' selected' : '') + '>生效</option><option value="disabled"' + (d.state === 'disabled' ? ' selected' : '') + '>禁用</option></select></div>';
+      body += '<div class="field"><label>申请人</label><div class="tp-ro">' + esc(d.applicant || '王春海') + '</div><div class="hint">默认当前操作人，提交审批时记录。</div></div>';
+      body += '<div class="field span3"><label>备　注</label><textarea id="f_remark" style="min-height:58px" placeholder="说明班组作业范围、驻点、特殊要求">' + esc(d.remark || '') + '</textarea></div>';
+    }
+    body += '</div>';
+    return '<div class="card tp-sec"><div class="sec-title"><h3>基本信息</h3><span class="sub">' + (isView ? '只读' : '带 * 为必填项') + '</span></div><div class="card-body tp-form">' + body + '</div></div>';
+  }
+
+  function pickBox(kind, title, desc, arr, cls) {
+    var h = '<div class="tp-pick"><div class="tp-pick-head"><span class="pt">' + title + '</span><span class="pc">已选 <b id="cnt_' + kind + '">' + arr.length + '</b> 人</span><span class="grow"></span>' +
+      (isView ? '' : '<button class="btn btn-sm" type="button" data-pick="' + kind + '">+ 选择' + (kind === 'member' ? '员工' : '劳务人员') + '</button>') + '</div>' +
+      '<div class="tp-pick-desc">' + desc + '</div><div class="tp-pick-list" id="list_' + kind + '"></div></div>';
+    return h;
+  }
+
+  function peopleSection() {
+    var body = '<div class="tp-pick-grid">' +
+      pickBox('member', '自有员工', '从公司在册员工中选择，参加考勤与工资核算。', members, 'own') +
+      pickBox('labor', '劳务人员', '从劳务库外包 / 临时人员中选择，按工价结算。', labors, 'lab') +
+      '</div>' +
+      '<div class="tp-summary"><span>班组合计 <b id="totalPeople">' + (members.length + labors.length) + '</b> 人</span><span class="split">|</span>' +
+      '<span>自有员工 <b id="sumMember">' + members.length + '</b></span><span>劳务人员 <b id="sumLabor">' + labors.length + '</b></span>' +
+      '<span class="split">|</span><span>人员重复选择时，系统自动从另一类中移除。</span></div>';
+    return '<div class="card tp-sec"><div class="sec-title"><h3>人员构成</h3><span class="sub">' + (isView ? '共 ' + (members.length + labors.length) + ' 人' : '至少选择 1 人') + '</span></div><div class="card-body">' + body + '</div></div>';
+  }
+
+  function approvalSection() {
+    var d = current || {};
+    var body = '';
+    if (isNew) {
+      body = '<div class="tp-alert">保存后为「待提交」状态。请在班组列表点击「提交审批」，经现场管理部批准后班组生效。</div>';
+    } else {
+      var ap = d.approval;
+      var step2 = 'done', step2i = '✓', step3 = '', step3i = '3';
+      if (ap === 'draft') { step2 = 'on'; step2i = '2'; step3 = ''; }
+      if (ap === 'pending') { step3 = 'on'; }
+      if (ap === 'approved') { step3 = 'done'; step3i = '✓'; }
+      if (ap === 'rejected') { step3 = 'bad'; step3i = '!'; }
+      body += '<div class="tp-steps"><span class="tp-step done"><i>✓</i>创建</span><span class="tp-step-line"></span>' +
+        '<span class="tp-step ' + step2 + '"><i>' + step2i + '</i>提交审批</span><span class="tp-step-line"></span>' +
+        '<span class="tp-step ' + step3 + '"><i>' + step3i + '</i>' + (ap === 'rejected' ? '未批准' : '批准生效') + '</span></div>';
+      if (ap === 'rejected') body += '<div class="tp-alert red">审批未通过：' + esc(d.remark || '请核对班组信息与人员构成后重新提交。') + '</div>';
+    }
+    var rows = isNew ? '' :
+      '<div class="form-grid">' + ro('申请人', d.applicant || '—') + ro('创建人', d.creator || '—') + ro('创建时间', d.createdAt || '—') +
+      ro('提交时间', d.submittedAt || '未提交') + ro('审批状态', TEAM.APPROVAL_TEXT[d.approval] || d.approval) + ro('班组编号', d.id) + '</div>';
+    return '<div class="card tp-sec"><div class="sec-title"><h3>审批信息</h3><span class="sub">' + (isView ? '流程留痕' : '本期原型只记录状态，不做审批台') + '</span></div><div class="card-body">' + body + rows + '</div></div>';
+  }
+
+  function foot() {
+    return '<div class="tp-foot"><span class="tip">' + (isView ? '以上信息来自班组档案。' : '保存后写入班组数据；提交审批请在班组列表操作。') + '</span><span class="grow"></span>' +
+      '<button class="btn" id="btnBack2">返回</button>' + (isView ? '<button class="btn btn-primary" id="btnEdit2">修改</button>' : '<button class="btn btn-primary" id="btnSave2">保存</button>') + '</div>';
+  }
+
+  function chip(name, kind) {
+    var p = person(name);
+    var tr = p.trade ? '<span class="tr">' + esc(p.trade) + '</span>' : '';
+    return '<span class="tp-chip ' + (kind === 'member' ? 'own' : 'lab') + '"><span class="n" title="' + esc(name) + '">' + esc(name) + '</span>' + tr +
+      (isView ? '' : '<span class="x" data-remove="' + kind + '" data-name="' + esc(name) + '">✕</span>') + '</span>';
+  }
+
+  function renderLists() {
+    ['member', 'labor'].forEach(function (kind) {
+      var arr = kind === 'member' ? members : labors;
+      var box = document.querySelector('#list_' + kind);
+      if (!box) return;
+      box.innerHTML = arr.length ? arr.map(function (n) { return chip(n, kind); }).join('') : '<div class="tp-pick-empty">未选择' + (kind === 'member' ? '自有员工' : '劳务人员') + '</div>';
+      var cnt = document.querySelector('#cnt_' + kind);
+      if (cnt) cnt.textContent = arr.length;
+      box.querySelectorAll('[data-remove]').forEach(function (x) {
+        x.onclick = function () {
+          var n = x.dataset.name;
+          if (kind === 'member') members = members.filter(function (v) { return v !== n; });
+          else labors = labors.filter(function (v) { return v !== n; });
+          renderLists();
+        };
+      });
+    });
+    var total = document.querySelector('#totalPeople');
+    if (total) total.textContent = members.length + labors.length;
+    var sm = document.querySelector('#sumMember'); if (sm) sm.textContent = members.length;
+    var sl = document.querySelector('#sumLabor'); if (sl) sl.textContent = labors.length;
+  }
+
+  function render() {
+    content.innerHTML = titleBlock() + basicSection() + peopleSection() + foot();
+    bindBase();
+    renderLists();
+  }
+
+  function bindBase() {
+    if (document.querySelector('#btnBack')) document.querySelector('#btnBack').onclick = back;
+    if (document.querySelector('#btnBack2')) document.querySelector('#btnBack2').onclick = back;
+    if (isView) {
+      var edit = function () { location.href = '班组编辑.html?mode=edit&id=' + encodeURIComponent(current.id); };
+      if (document.querySelector('#btnEdit')) document.querySelector('#btnEdit').onclick = edit;
+      if (document.querySelector('#btnEdit2')) document.querySelector('#btnEdit2').onclick = edit;
+      return;
+    }
+    if (document.querySelector('#btnSave')) document.querySelector('#btnSave').onclick = validateSave;
+    if (document.querySelector('#btnSave2')) document.querySelector('#btnSave2').onclick = validateSave;
+    content.querySelectorAll('[data-pick]').forEach(function (b) { b.onclick = function () { openPicker(b.dataset.pick); }; });
+  }
+
+  function openPicker(kind) {
+    var wantOwn = kind === 'member';
+    var pool = LW_ALL.filter(function (p) { return wantOwn ? p.type === '自有' : p.type !== '自有'; });
+    if (!pool.length) { CJ.toast(wantOwn ? '劳务库中暂无自有员工' : '劳务库中暂无外包 / 临时人员'); return; }
+    var selected = (wantOwn ? members : labors).slice();
+    var body = '<div class="pick-toolbar"><input id="pickSearch" placeholder="搜索姓名 / 手机号 / 工种 / 施工队">' +
+      '<span class="grow"></span><span class="cnt">已选 <b id="pickCount">' + selected.length + '</b> 人</span></div>' +
+      '<div class="pick-list"><table><thead><tr><th style="width:36px">选</th><th style="width:120px">姓名</th><th style="width:90px">工种</th>' +
+      '<th style="width:150px">归属部门</th><th style="width:140px">施工队</th><th style="width:88px">保险</th></tr></thead><tbody>';
+    pool.forEach(function (p) {
+      var ins = LW.insuranceInfo(p);
+      body += '<tr data-name="' + esc(p.name) + '" data-kw="' + esc([p.name, p.phone, p.trade, p.team, p.dept].join(' ')) + '">' +
+        '<td class="center"><input type="checkbox" value="' + esc(p.name) + '"' + (selected.indexOf(p.name) > -1 ? ' checked' : '') + '></td>' +
+        '<td><div class="nm">' + esc(p.name) + '</div><div class="sub">' + esc(p.phone) + '</div></td>' +
+        '<td>' + esc(p.trade) + '</td><td>' + esc(p.dept) + '</td><td>' + esc(p.team || '—') + '</td>' +
+        '<td><span class="tag ' + ins.cls + '">' + ins.text + '</span></td></tr>';
+    });
+    body += '</tbody></table></div>';
+    var footer = '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="pickOk">确定选择</button>';
+    CJ.openModal({
+      title: wantOwn ? '选择自有员工' : '选择劳务人员',
+      width: '780px',
+      html: body,
+      footer: footer,
+      onMount: function (root, close) {
+        function sync() {
+          var n = root.querySelectorAll('tbody input[type=checkbox]:checked').length;
+          root.querySelector('#pickCount').textContent = n;
+        }
+        root.querySelectorAll('tbody input[type=checkbox]').forEach(function (c) { c.onchange = sync; });
+        root.querySelector('#pickSearch').oninput = function () {
+          var kw = this.value.trim();
+          root.querySelectorAll('tbody tr').forEach(function (tr) {
+            tr.style.display = !kw || tr.dataset.kw.indexOf(kw) > -1 ? '' : 'none';
+          });
+        };
+        root.querySelector('#pickOk').onclick = function () {
+          var names = Array.prototype.slice.call(root.querySelectorAll('tbody input[type=checkbox]:checked')).map(function (c) { return c.value; });
+          if (wantOwn) {
+            var overlap = names.filter(function (n) { return labors.indexOf(n) > -1; });
+            members = names;
+            if (overlap.length) {
+              labors = labors.filter(function (n) { return names.indexOf(n) < 0; });
+              CJ.toast(overlap.join('、') + ' 已从劳务人员中移除');
+            }
+          } else {
+            var overlap2 = names.filter(function (n) { return members.indexOf(n) > -1; });
+            labors = names;
+            if (overlap2.length) {
+              members = members.filter(function (n) { return names.indexOf(n) < 0; });
+              CJ.toast(overlap2.join('、') + ' 已从自有员工中移除');
+            }
+          }
+          close();
+          renderLists();
+        };
+      }
+    });
+  }
+
+  function validateSave() {
+    var name = document.querySelector('#f_name').value.trim();
+    var dept = document.querySelector('#f_dept').value;
+    var leader = document.querySelector('#f_leader').value.trim();
+    var state = document.querySelector('#f_state').value;
+    var remark = document.querySelector('#f_remark').value.trim();
+    function err(id, msg) {
+      var e = document.querySelector('#' + id);
+      if (e) { e.style.borderColor = '#d64545'; e.focus(); }
+      CJ.toast(msg);
+    }
+    if (name.length < 2 || name.length > 30) return err('f_name', '班组名称需为 2–30 个字');
+    var dup = ALL.filter(function (t) { return t !== current && t.name === name; });
+    if (dup.length) return err('f_name', '班组名称「' + name + '」已存在（' + dup[0].id + '）');
+    if (!dept) return err('f_dept', '请选择归属部门');
+    if (!leader) return err('f_leader', '请填写班组负责人');
+    if (!members.length && !labors.length) { CJ.toast('请至少选择 1 名自有员工或劳务人员'); return; }
+    if (!isNew && current.approval === 'pending') { CJ.toast('审批中的班组不可修改，请先在列表撤销提交'); return; }
+
+    if (isNew) {
+      var rec = {
+        id: TEAM.nextId(ALL),
+        name: name,
+        dept: dept,
+        org: LW.orgOfDept(dept),
+        leader: leader,
+        members: members.slice(),
+        labors: labors.slice(),
+        approval: 'draft',
+        state: state,
+        applicant: '王春海',
+        creator: '王春海',
+        createdAt: TEAM.todayStamp(),
+        submittedAt: '',
+        remark: remark
+      };
+      ALL.push(rec);
+      TEAM.save(ALL);
+      try { sessionStorage.setItem('team_flash', '已创建班组「' + rec.name + '」，请提交审批'); } catch (e) {}
+    } else {
+      current.name = name;
+      current.dept = dept;
+      current.org = LW.orgOfDept(dept);
+      current.leader = leader;
+      current.state = state;
+      current.members = members.slice();
+      current.labors = labors.slice();
+      current.remark = remark;
+      TEAM.save(ALL);
+      try { sessionStorage.setItem('team_flash', '班组「' + current.name + '」已更新'); } catch (e) {}
+    }
+    back();
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

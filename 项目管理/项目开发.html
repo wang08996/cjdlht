@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目开发</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../框架/框架.css">
+<style>
+  .d-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;background:#fff;position:sticky;top:0;z-index:2;}
+  .d-tab{padding:7px 12px;font-size:13px;color:var(--text-2);cursor:pointer;border-radius:3px 3px 0 0;}
+  .d-tab:hover{color:var(--primary);background:#f5f9ff;}
+  .d-tab.active{color:#fff;background:var(--primary);}
+  .d-toolbar{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .stage-bar{display:flex;align-items:center;gap:8px;padding:12px 18px;background:#f7fafd;border-bottom:1px solid var(--line);font-size:13px;color:var(--text-2);flex-wrap:wrap;}
+  .stage{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:#fff;border:1px solid var(--line-strong);color:var(--muted);font-size:12.5px;}
+  .stage.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+</style>
+</head>
+<body>
+<script src="../框架/菜单.js"></script>
+<script src="../框架/框架.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', page: '项目开发' });
+
+  /* 演示数据：项目名称/编号/状态取自真实系统，金额与任务明细为演示值 */
+  var DEVS = [
+    { name:'桂阳本力电子有限公司 能源管理协议补充协议（一期储能）', no:'XM20261112000002', type:'新能源/业扩', stage:'已中标/转正式项目',
+      owner:'桂阳本力电子有限公司', mode:'自投', company:'郴州公司', created:'2026-11-12 11:16:19', coop:'无任务' },
+    { name:'桂阳本力电子有限公司能源管理协议补充协议（二期储能）', no:'XM20261112000001', type:'新能源/业扩', stage:'已中标/转正式项目',
+      owner:'桂阳本力电子有限公司', mode:'自投', company:'郴州公司', created:'2026-11-12 11:10:02', coop:'无任务' },
+    { name:'资兴市汉宁路以南、唐鲤大道以西地块分布式光伏发电项目（光伏逆变器试验项目）', no:'XM20261028000001', type:'新能源/业扩', stage:'已中标/转正式项目',
+      owner:'资兴市城市建设投资有限公司', mode:'自投', company:'郴州公司', created:'2026-10-28 16:22:48', coop:'待处理' },
+    { name:'苏仙区飞天山镇宝安岭瑶族村村民委员会屋顶光伏发电项目', no:'XM20261026000001', type:'新能源/业扩', stage:'已中标/转正式项目',
+      owner:'苏仙区飞天山镇宝安岭瑶族村村民委员会', mode:'自投', company:'郴州公司', created:'2026-10-26 09:41:35', coop:'无任务' },
+    { name:'CJAZKJ2025-01 中国石化湖南石油分公司2025-2026年充换电站施工框架合同', no:'XM20261025000001', type:'配电工程', stage:'已中标/转正式项目',
+      owner:'中国石化销售股份有限公司湖南石油分公司', mode:'经营', company:'集团总部', created:'2026-10-25 14:08:20', coop:'处理中' },
+    { name:'苏仙区飞天山镇宝安岭瑶族村村民委员会屋顶光伏发电项目', no:'XM20261021000001', type:'新能源/业扩', stage:'成果确认',
+      owner:'苏仙区飞天山镇宝安岭瑶族村村民委员会', mode:'自投', company:'郴州公司', created:'2026-10-21 10:55:09', coop:'无任务' },
+    { name:'湘能华磊光电分布式光伏电站EMIC项目(管理费)', no:'XM20261020000001', type:'新能源/业扩', stage:'已中标/转正式项目',
+      owner:'湘能华磊光电股份有限公司', mode:'经营', company:'郴州公司', created:'2026-10-20 15:37:44', coop:'无任务' },
+    { name:'格瑞普物资贸易', no:'XM20261016000001', type:'其他', stage:'已中标/转正式项目',
+      owner:'湖南格瑞普新材料有限公司', mode:'经营', company:'郴州公司', created:'2026-10-16 10:05:27', coop:'无任务' }
+  ];
+
+  var state = { selected: -1, page: 1, pageSize: 10, keyword: '' };
+
+  content.innerHTML =
+    '<div class="card flush">' +
+      '<div class="toolbar">' +
+        '<button class="btn btn-primary" id="btnAdd">新增</button>' +
+        '<button class="btn" id="btnView">查看</button>' +
+        '<button class="btn" id="btnEdit">编辑</button>' +
+        '<button class="btn btn-danger" id="btnDel">删除</button>' +
+        '<span class="spacer"></span>' +
+        '<div class="search-box" style="width:280px"><input id="kw" placeholder="搜索项目名称"></div>' +
+      '</div>' +
+      '<div class="proj-list" id="list"></div>' +
+      '<div class="pager" id="pager"></div>' +
+    '</div>';
+
+  function rows() {
+    return DEVS.filter(function (d) { return !state.keyword || d.name.indexOf(state.keyword) > -1; });
+  }
+
+  function stageTag(s) {
+    return '<span class="tag ' + (s === '成果确认' ? 'tag-orange' : 'tag-green') + '">' + s + '</span>';
+  }
+
+  function render() {
+    var all = rows();
+    var start = (state.page - 1) * state.pageSize;
+    var pageRows = all.slice(start, start + state.pageSize);
+    document.getElementById('list').innerHTML = pageRows.length ? pageRows.map(function (d) {
+      var i = DEVS.indexOf(d);
+      return '<div class="proj-card' + (state.selected === i ? ' sel' : '') + '" data-i="' + i + '">' +
+        '<div class="pc-top"><span class="pc-title">' + d.name + '</span>' +
+        '<span class="pc-tags"><span class="tag tag-plain">' + d.type + '</span>' + stageTag(d.stage) + '</span></div>' +
+        '<div class="pc-bot"><span class="pc-no">' + d.no + '</span>' +
+        '<span class="hint-text">所属公司：' + d.company + '　实施方式：' + d.mode + '</span></div></div>';
+    }).join('') : '<div class="empty"><p>没有符合条件的项目</p></div>';
+
+    document.getElementById('pager').innerHTML = CJ.pager(all.length, state.page, state.pageSize);
+    bind();
+  }
+
+  function bind() {
+    document.querySelectorAll('.proj-card').forEach(function (c) {
+      c.addEventListener('click', function () { state.selected = +c.dataset.i; render(); });
+      c.addEventListener('dblclick', function () { openDetail(+c.dataset.i); });
+    });
+    document.querySelectorAll('#pager .pg').forEach(function (pg) {
+      pg.addEventListener('click', function () {
+        var t = pg.textContent;
+        var pages = Math.max(1, Math.ceil(rows().length / state.pageSize));
+        if (/^\d+$/.test(t)) { state.page = +t; render(); }
+        else if (t === '>' && state.page < pages) { state.page++; render(); }
+        else if (t === '<' && state.page > 1) { state.page--; render(); }
+      });
+    });
+  }
+
+  /* ---------- 详情 ---------- */
+  var TASKS = [
+    { type:'工程成果', dept:'工程管理中心', owner:'刘奕彤', status:'已提交', desc:'已完成现场勘察与屋顶承重核算，输出勘察报告与初步排布方案',
+      pub:'2026-11-14 10:20', result:'勘察报告.pdf', resultDesc:'含屋面测绘、遮挡分析', op:'查看' },
+    { type:'需求说明', dept:'经营管理中心', owner:'张君彦', status:'处理中', desc:'业主新增储能容量由 200kWh 调整为 261kWh，需同步修订报价与设备清单',
+      pub:'2026-11-16 09:05', result:'-', resultDesc:'-', op:'查看' }
+  ];
+
+  function dTabs(active) {
+    var tabs = ['需求与成果', '项目转正', '补充附件', '新增任务'];
+    return '<div class="d-tabs">' + tabs.map(function (t) {
+      return '<span class="d-tab' + (t === active ? ' active' : '') + '" data-tab="' + t + '">' + t + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function detailHtml(d, tab) {
+    tab = tab || '需求与成果';
+    var head = '<div class="stage-bar"><span>当前阶段：</span>' + stageTag(d.stage) +
+      '<span class="hint-text" style="margin-left:6px">协同状态：' + d.coop + '</span>' +
+      '<span class="spacer"></span>' +
+      '<button class="btn btn-sm" data-act="trans">项目转正</button>' +
+      '<button class="btn btn-sm" data-act="attach">补充附件</button>' +
+      '<button class="btn btn-sm btn-primary" data-act="newtask">新增任务</button>' +
+      '<button class="btn btn-sm btn-ghost" data-act="refresh">刷新</button></div>';
+
+    var body = '';
+    if (tab === '需求与成果') {
+      body = '<div class="table-wrap"><table class="table"><colgroup>' +
+        '<col style="width:11%"><col style="width:13%"><col style="width:10%"><col style="width:10%">' +
+        '<col style="width:22%"><col style="width:12%"><col style="width:9%"><col style="width:8%"><col style="width:5%"></colgroup>' +
+        '<thead><tr><th>任务类型</th><th>责任部门</th><th>当前处理人</th><th>任务状态</th><th>需求说明</th>' +
+        '<th>发布时间</th><th>工程成果</th><th>成果说明</th><th>操作</th></tr></thead><tbody>' +
+        (TASKS.length ? TASKS.map(function (t) {
+          return '<tr><td>' + t.type + '</td><td>' + t.dept + '</td><td>' + t.owner + '</td>' +
+            '<td class="center"><span class="tag ' + (t.status === '已提交' ? 'tag-green' : 'tag-orange') + '">' + t.status + '</span></td>' +
+            '<td style="line-height:1.6">' + t.desc + '</td><td class="num muted">' + t.pub + '</td>' +
+            '<td>' + (t.result === '-' ? '<span class="muted">-</span>' : '<span class="link" data-file="1">' + t.result + '</span>') + '</td>' +
+            '<td class="muted">' + t.resultDesc + '</td><td class="center"><span class="link" data-file="1">查看</span></td></tr>';
+        }).join('') : '') +
+        '</tbody></table></div>' +
+        '<div class="empty" style="display:' + (TASKS.length ? 'none' : 'flex') + '"><p>暂无需求或工程成果</p></div>';
+    } else if (tab === '项目转正') {
+      body = '<div class="form-group"><h4>转正条件核对</h4>' +
+        '<div class="kv-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        kvKV('中标/成交通知', '已归档') + kvKV('合同签订', '已签订') + kvKV('项目立项', '已立项') +
+        kvKV('成本预算', '已编制') + kvKV('项目经理分派', '已分派') + kvKV('资料接收', '6/8 项') +
+        '</div>' +
+        '<div class="hint-text" style="margin-top:10px">转正后将生成正式项目编号，并解锁「项目实施准备」「项目实施过程」模块。</div>' +
+        '<div style="margin-top:14px"><button class="btn btn-primary" data-act="doTrans">发起项目转正</button></div></div>';
+    } else if (tab === '补充附件') {
+      body = '<div class="form-group" style="border-bottom:0"><h4>附件清单</h4>' +
+        '<div class="table-wrap"><table class="table"><colgroup><col style="width:34%"><col style="width:18%"><col style="width:20%"><col style="width:28%"></colgroup>' +
+        '<thead><tr><th>附件名称</th><th class="center">类型</th><th class="center">上传时间</th><th class="center">操作</th></tr></thead><tbody>' +
+        '<tr><td>能源管理协议（一期）</td><td class="center">合同</td><td class="center num">2026-11-12</td><td class="center"><span class="link" data-file="1">查看</span></td></tr>' +
+        '<tr><td>现场勘察照片</td><td class="center">图片</td><td class="center num">2026-11-14</td><td class="center"><span class="link" data-file="1">查看</span></td></tr>' +
+        '</tbody></table></div>' +
+        '<div style="padding:14px 0"><button class="btn" data-act="upload">＋ 上传附件</button>' +
+        '<span class="hint-text" style="margin-left:10px">支持 PDF / JPG / PNG / ZIP，单个不超过 50MB（演示）</span></div></div>';
+    } else {
+      body = '<div class="form-group"><h4>新增任务</h4><div class="form-grid">' +
+        '<div class="field"><label>任务类型</label><select><option>需求说明</option><option>工程成果</option><option>现场问题</option></select></div>' +
+        '<div class="field"><label>责任部门</label><select><option>工程管理中心</option><option>经营管理中心</option><option>财务中心</option></select></div>' +
+        '<div class="field"><label>当前处理人</label><select><option>刘奕彤</option><option>张君彦</option><option>邝嘉勉</option></select></div>' +
+        '<div class="field span3"><label>任务内容</label><textarea placeholder="请描述需求或需要输出的成果"></textarea></div>' +
+        '</div><div style="margin-top:12px"><button class="btn btn-primary" data-act="saveTask">保存并发布</button></div></div>';
+    }
+
+    return head + dTabs(tab) + '<div class="d-pane">' + body + '</div>';
+  }
+
+  function kvKV(k, v) {
+    return '<div class="kv"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+  }
+
+  function openDetail(i, tab) {
+    var d = DEVS[i];
+    state.selected = i; render();
+    CJ.openDrawer({
+      title: d.name,
+      width: 'min(1100px,93vw)',
+      html: detailHtml(d, tab),
+      footer: '<button class="btn" data-close="1">关闭</button><button class="btn" id="editBtn">编辑</button>' +
+              '<button class="btn btn-primary" data-act="doTrans">项目转正</button>',
+      onMount: function (root, close) { bindDrawer(root, d, close); }
+    });
+  }
+
+  function bindDrawer(root, d, close) {
+    root.querySelectorAll('.d-tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        root.querySelector('.drawer-body').innerHTML = detailHtml(d, t.dataset.tab);
+        bindDrawer(root, d, close);
+      });
+    });
+    root.querySelectorAll('[data-file]').forEach(function (f) {
+      f.addEventListener('click', function () { CJ.toast('附件预览（演示）'); });
+    });
+    root.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.dataset.act;
+        if (a === 'refresh') { CJ.toast('已刷新'); }
+        else if (a === 'trans' || a === 'doTrans') { CJ.confirm('确认将「' + d.name + '」转为正式项目？', function () {
+          d.stage = '已中标/转正式项目'; render(); close(); CJ.toast('已转为正式项目');
+        }, '项目转正'); }
+        else if (a === 'attach' || a === 'upload') { CJ.toast('演示环境不真实上传文件'); }
+        else if (a === 'newtask') { root.querySelector('.drawer-body').innerHTML = detailHtml(d, '新增任务'); bindDrawer(root, d, close); }
+        else if (a === 'saveTask') { CJ.toast('任务已发布（演示）'); }
+      });
+    });
+    var e = root.querySelector('#editBtn');
+    if (e) e.addEventListener('click', function () { close(); openForm(iOf(d)); });
+  }
+
+  function iOf(d) { return DEVS.indexOf(d); }
+
+  /* ---------- 新增 / 编辑 ---------- */
+  function openForm(i) {
+    var editing = i !== undefined && i >= 0;
+    var d = editing ? DEVS[i] : {};
+    CJ.openModal({
+      title: editing ? '编辑开发项目 · ' + d.no : '新增开发项目',
+      width: 'min(820px,94vw)',
+      html: '<div class="form-group"><h4>项目信息</h4><div class="form-grid">' +
+        '<div class="field span3"><label>项目名称<span class="req">*</span></label><input id="fName" value="' + (d.name || '') + '"></div>' +
+        '<div class="field"><label>项目类型</label><select id="fType"><option>新能源/业扩</option><option>配电工程</option><option>电网营销</option><option>其他</option></select></div>' +
+        '<div class="field"><label>实施方式</label><select><option>自投</option><option>经营</option><option>代建</option></select></div>' +
+        '<div class="field"><label>所属公司</label><select id="fCompany"><option>郴州公司</option><option>集团总部</option><option>常德公司</option></select></div>' +
+        '<div class="field span3"><label>业主单位<span class="req">*</span></label><input id="fOwner" value="' + (d.owner || '') + '"></div>' +
+        '<div class="field span3"><label>开发说明</label><textarea placeholder="记录项目来源、跟进情况、关键条件"></textarea></div>' +
+        '</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="save">保存</button>',
+      onMount: function (root, close) {
+        root.querySelector('#save').addEventListener('click', function () {
+          var name = root.querySelector('#fName').value.trim();
+          var owner = root.querySelector('#fOwner').value.trim();
+          if (!name) { CJ.toast('请填写项目名称'); return; }
+          if (!owner) { CJ.toast('请填写业主单位'); return; }
+          if (editing) {
+            d.name = name; d.owner = owner;
+            d.type = root.querySelector('#fType').value;
+            d.company = root.querySelector('#fCompany').value;
+            CJ.toast('已保存修改');
+          } else {
+            DEVS.unshift({
+              name: name, no: 'XM2026111800' + String(DEVS.length + 2).padStart(4, '0'),
+              type: root.querySelector('#fType').value, stage: '开发中', owner: owner,
+              mode: '自投', company: root.querySelector('#fCompany').value,
+              created: '2026-11-18 15:20:00', coop: '无任务'
+            });
+            CJ.toast('已新增开发项目');
+          }
+          close(); render();
+        });
+      }
+    });
+  }
+
+  document.getElementById('btnAdd').addEventListener('click', function () { openForm(-1); });
+  document.getElementById('btnView').addEventListener('click', function () {
+    if (state.selected < 0) return CJ.toast('请先选择一条项目');
+    openDetail(state.selected);
+  });
+  document.getElementById('btnEdit').addEventListener('click', function () {
+    if (state.selected < 0) return CJ.toast('请先选择一条项目');
+    openForm(state.selected);
+  });
+  document.getElementById('btnDel').addEventListener('click', function () {
+    if (state.selected < 0) return CJ.toast('请先选择一条项目');
+    var d = DEVS[state.selected];
+    CJ.confirm('确认删除「' + d.name + '」？', function () {
+      DEVS.splice(state.selected, 1); state.selected = -1; render(); CJ.toast('已删除（演示）');
+    }, '删除');
+  });
+  document.getElementById('kw').addEventListener('input', function (e) {
+    state.keyword = e.target.value.trim(); state.page = 1; render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>

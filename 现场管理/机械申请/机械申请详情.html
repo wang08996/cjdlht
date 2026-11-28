@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 机械申请详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .flow{display:flex;align-items:center;gap:0;padding:14px 18px;background:#fbfcfe;border:1px solid #eef2f8;border-radius:4px;}
+  .fl-node{display:flex;flex-direction:column;gap:3px;min-width:132px;}
+  .fl-node .n{font-size:12.5px;color:#1b2c43;font-weight:600;}
+  .fl-node .s{font-size:11.5px;color:#8795a8;}
+  .fl-node.on .n{color:var(--primary);}
+  .fl-line{flex:1;height:1px;background:#dfe6f0;margin:0 10px;position:relative;}
+  .fl-line::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-radius:50%;background:#dfe6f0;}
+  .mat-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #eef2f8;}
+  .mat-row:last-child{border-bottom:0;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '机械申请' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var no = qs.get('no') || '';
+  var mode = qs.get('mode') || (no ? 'view' : 'new');
+  var rec = no ? D.reqByNo(no) : null;
+  var form = rec ? JSON.parse(JSON.stringify(rec)) : {
+    no: 'JX-' + D.fmtDate(D.dayOf(0)).replace(/-/g, '') + '-00' + (D.MACH_REQS.length + 1),
+    proj: D.PROJECTS[2].name, machines: '挖掘机 × 1', date: D.fmtDate(D.dayOf(0)), slot: '08:00–17:30',
+    place: '北湖区 · 高速杆迁瓦窑坪支线工程', state: 'pending', applicant: D.ME, reason: '', photos: 0, time: D.fmtStamp(new Date())
+  };
+  var items = form.machines ? form.machines.split('、').map(function (s) {
+    var p = s.split(' × ');
+    return { name: p[0], qty: parseInt(p[1], 10) || 1 };
+  }) : [{ name: '挖掘机', qty: 1 }];
+
+  var ST = { pending: ['待处理', 'tag-orange'], arranged: ['已安排', 'tag-green'], done: ['已完成', 'tag-blue'] };
+
+  function render() {
+    var st = ST[form.state] || ST.pending;
+    var step = form.state === 'pending' ? 2 : form.state === 'arranged' ? 3 : 4;
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回机械申请</span><span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">机械申请 <span class="tag ' + st[1] + '">' + st[0] + '</span></div>' +
+          '<div class="dt-sub">单号 ' + form.no + ' · 申请人 ' + form.applicant + ' · 申请时间 ' + form.time + '</div></div>' +
+        (mode === 'view'
+          ? '<button class="btn" id="editBtn">修改</button>'
+          : '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submitApply">提交申请</button>') +
+      '</div>';
+
+    /* 流程 */
+    var nodes = [
+      ['发起人', form.applicant + ' · ' + D.DEPT, 1],
+      ['机械管理中心 机械专员', form.state === 'pending' ? '待处理 · 2 小时内响应' : '已受理 · ' + form.time, 2],
+      ['安排机械', form.arrange || '填写租赁公司 / 车牌 / 单价', 3],
+      ['申请完成', form.state === 'done' ? '机械已退场，可核对台班' : '可查看到场机械', 4]
+    ];
+    h += '<div class="dt-sec"><div class="flow">' + nodes.map(function (n, i) {
+      var on = n[2] <= step ? ' on' : '';
+      var tag = n[2] <= step ? '已完成' : n[2] === step + 1 ? '待处理' : '待处理';
+      return (i ? '<div class="fl-line"></div>' : '') + '<div class="fl-node' + on + '"><span class="n">' + n[0] + '</span><span class="s">' + (n[2] === 2 && form.state === 'pending' ? n[1] : (n[2] <= step ? '已完成' : n[1])) + '</span></div>';
+    }).join('') + '</div></div>';
+
+    /* 申请信息 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">申请信息</div><div class="form-grid">' +
+      '<div class="field"><label>申请人</label><input value="' + form.applicant + '" disabled></div>' +
+      '<div class="field"><label>申请部门</label><input value="' + D.DEPT + '" disabled></div>' +
+      '<div class="field"><label>申请时间</label><input value="' + form.time + '" disabled></div>' +
+      '<div class="field span2"><label>所属项目 <i>*</i></label><select id="mProj"' + (mode === 'view' ? ' disabled' : '') + '>' +
+        D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '"' + (p.name === form.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>用机日期 <i>*</i></label><input id="mDate" type="date" value="' + form.date + '"' + (mode === 'view' ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>用机地点</label><input id="mPlace" value="' + D.esc(form.place) + '"' + (mode === 'view' ? ' disabled' : '') + '></div>' +
+      '<div class="field span2"><label>用机时段</label><input id="mSlot" value="' + D.esc(form.slot) + '"' + (mode === 'view' ? ' disabled' : '') + '></div>' +
+      '</div></div>';
+
+    /* 机械 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">申请机械 <i style="color:#e5484d;font-style:normal">*</i></div><div id="matList">' +
+      items.map(function (it, i) {
+        return '<div class="mat-row"><div style="flex:0 0 240px">' +
+          (mode === 'view'
+            ? '<span class="strong">' + it.name + '</span>'
+            : '<select class="mname" data-i="' + i + '" style="height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 8px;font-size:12.5px;width:100%">' +
+              D.MACHINES.map(function (m) { return '<option' + (m.name === it.name ? ' selected' : '') + '>' + m.name + '</option>'; }).join('') + '</select>') +
+          '</div><div style="flex:0 0 80px">' +
+          (mode === 'view' ? '<span class="num">' + it.qty + ' 台</span>'
+            : '<input class="mqty" data-i="' + i + '" type="number" min="1" value="' + it.qty + '" style="width:74px;height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 8px;font-family:var(--mono)">') +
+          '</div>' + (mode === 'view' ? '' : '<span class="muted">台</span><span class="spacer"></span><span class="plink" data-delmat="' + i + '" style="color:#d9534f">移除</span>') + '</div>';
+      }).join('') + '</div>' +
+      (mode === 'view' ? '' : '<div style="margin-top:10px"><button class="btn" id="addMat">+ 添加机械</button></div>') + '</div>';
+
+    /* 事由 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">用机事由</div>' +
+      (mode === 'view'
+        ? '<div style="font-size:12.5px;color:#4d5c70;line-height:1.8">' + (form.reason || '—') + '</div>'
+        : '<textarea id="mReason" style="width:100%;min-height:78px;border:1px solid #dbe4ef;border-radius:4px;padding:9px 11px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit" placeholder="说明作业内容、工程量与用机必要性">' + D.esc(form.reason) + '</textarea>') + '</div>';
+
+    /* 照片 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">现场照片（' + (form.photos || 0) + '/3）</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      new Array((form.photos || 0) + 1).join('x').split('x').map(function () {
+        return '<div style="width:110px;height:78px;border-radius:3px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#8394a8">照片</div>';
+      }).join('') +
+      (mode === 'view' ? '' : '<div id="addPhoto" style="width:110px;height:78px;border-radius:3px;background:#fff;border:1px dashed #c9d6e5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#7c8fa6;cursor:pointer">+ 拍照</div>') +
+      '</div></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '机械申请.html'; };
+    var pj = document.getElementById('mProj');
+    if (pj) pj.onchange = function () {
+      form.proj = this.value;
+      var p = D.projByName(this.value);
+      if (p) { form.place = p.area + ' · ' + p.name; document.getElementById('mPlace').value = form.place; }
+    };
+    ['mDate', 'mPlace', 'mSlot', 'mReason'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.onchange = function () {
+        var k = { mDate: 'date', mPlace: 'place', mSlot: 'slot', mReason: 'reason' }[id];
+        form[k] = this.value;
+      };
+    });
+    document.querySelectorAll('.mname').forEach(function (s) { s.onchange = function () { items[+s.dataset.i].name = s.value; }; });
+    document.querySelectorAll('.mqty').forEach(function (s) { s.onchange = function () { items[+s.dataset.i].qty = parseInt(s.value, 10) || 1; }; });
+    document.querySelectorAll('[data-delmat]').forEach(function (b) {
+      b.onclick = function () {
+        if (items.length === 1) return CJ.toast('至少保留一项机械');
+        items.splice(+b.dataset.delmat, 1); render();
+      };
+    });
+    var am = document.getElementById('addMat');
+    if (am) am.onclick = function () { items.push({ name: D.MACHINES[0].name, qty: 1 }); render(); };
+    var ap = document.getElementById('addPhoto');
+    if (ap) ap.onclick = function () {
+      if (form.photos >= 3) return CJ.toast('现场照片最多 3 张');
+      form.photos++; render(); CJ.toast('已拍照（演示）');
+    };
+    var sd = document.getElementById('saveDraft');
+    if (sd) sd.onclick = function () { CJ.toast('已保存草稿'); };
+    var sb = document.getElementById('submitApply');
+    if (sb) sb.onclick = function () {
+      if (!form.date) return CJ.toast('请选择用机日期');
+      if (!items.length) return CJ.toast('请至少填写一项机械');
+      form.machines = items.map(function (i) { return i.name + ' × ' + i.qty; }).join('、');
+      form.state = 'pending';
+      CJ.confirm('提交后由机械管理中心在 2 小时内响应，确认提交？', function () {
+        CJ.toast('机械申请已提交'); location.href = '机械申请.html';
+      }, '提交');
+    };
+    var eb = document.getElementById('editBtn');
+    if (eb) eb.onclick = function () { location.href = '机械申请详情.html?no=' + form.no + '&mode=edit'; };
+  }
+
+  if (mode === 'new') form.state = 'pending';
+  render();
+});
+</script>
+</body>
+</html>

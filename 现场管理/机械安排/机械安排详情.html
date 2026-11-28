@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 机械安排详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .kv-row{display:flex;gap:14px;padding:6px 0;font-size:12.5px;color:#4d5c70;}
+  .kv-row b{flex:0 0 88px;color:#8795a8;font-weight:400;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '机械安排' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var no = qs.get('no') || '';
+  var reqNo = qs.get('req') || '';
+  var mode = qs.get('mode') || (reqNo ? 'arrange' : no ? 'view' : 'new');
+
+  var LESSORS = ['郴州宏基机械租赁', '郴州三和机械', '郴州远大设备租赁', '郴州兴达机械'];
+  var PLATES = { '汽车吊': ['湘L·E9012', '湘L·E9035'], '挖掘机': ['湘L·K3456', '湘L·K3488'], '随车吊': ['湘L·B7788'], '装载机': ['湘L·A2210'], '压路机': ['湘L·D5566'], '混凝土泵车': ['湘L·F1188'], '发电机': ['湘L·G6620'] };
+
+  var req = reqNo ? D.reqByNo(reqNo) : null;
+  var rec = no ? D.arrByNo(no) : null;
+  var form = rec ? JSON.parse(JSON.stringify(rec)) : {
+    no: 'AP-' + D.fmtDate(D.dayOf(0)).replace(/-/g, '') + '-00' + (D.MACH_ARRS.length + 1),
+    reqNo: req ? req.no : '临时安排',
+    proj: req ? req.proj : D.PROJECTS[2].name,
+    machine: req ? req.machines.split(' × ')[0] : '挖掘机',
+    qty: 1, date: req ? req.date : D.fmtDate(D.dayOf(0)),
+    slot: req ? req.slot : '08:00–17:30',
+    lessor: LESSORS[0], plate: '湘L·K3456', price: 1500, note: '', state: 'arranged'
+  };
+
+  var ST = { arranged: ['已安排', 'tag-green'], done: ['已完成', 'tag-blue'] };
+  var view = mode === 'view';
+
+  function plateOpts(name) {
+    return (PLATES[name] || ['湘L·E9012']).map(function (p) { return '<option' + (p === form.plate ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+  }
+
+  function render() {
+    var st = ST[form.state] || ST.arranged;
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回机械安排</span><span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">机械安排单 <span class="tag ' + st[1] + '">' + st[0] + '</span></div>' +
+          '<div class="dt-sub">单号 ' + form.no + ' · 关联申请 ' + form.reqNo + ' · 经办人 ' + D.ME + '</div></div>' +
+        (view ? '<button class="btn" id="editBtn">修改安排</button>'
+              : '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submitArr">提交安排</button>') +
+      '</div>';
+
+    if (req) {
+      h += '<div class="dt-sec"><div class="dt-sec-title">申请单信息</div>' +
+        '<div class="kv-row"><b>项目</b><span>' + req.proj + '</span></div>' +
+        '<div class="kv-row"><b>申请机械</b><span>' + req.machines + '</span></div>' +
+        '<div class="kv-row"><b>用机时段</b><span>' + req.date + ' ' + req.slot + '</span></div>' +
+        '<div class="kv-row"><b>用机地点</b><span>' + req.place + '</span></div>' +
+        '<div class="kv-row"><b>用机事由</b><span>' + (req.reason || '—') + '</span></div></div>';
+    }
+
+    h += '<div class="dt-sec"><div class="dt-sec-title">安排信息</div><div class="form-grid">' +
+      '<div class="field span2"><label>所属项目 <i>*</i></label><select id="aProj"' + (view ? ' disabled' : '') + '>' +
+        D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '"' + (p.name === form.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field"><label>安排日期 <i>*</i></label><input id="aDate" type="date" value="' + form.date + '"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>机械类型 <i>*</i></label>' +
+        (view ? '<input value="' + form.machine + '" disabled>' :
+        '<select id="aMach">' + D.MACHINES.map(function (m) { return '<option' + (m.name === form.machine ? ' selected' : '') + '>' + m.name + '</option>'; }).join('') + '</select>') + '</div>' +
+      '<div class="field"><label>数量</label><input id="aQty" type="number" min="1" value="' + form.qty + '"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>用机时段</label><input id="aSlot" value="' + D.esc(form.slot) + '"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>租赁公司 <i>*</i></label>' +
+        (view ? '<input value="' + form.lessor + '" disabled>' :
+        '<select id="aComp">' + LESSORS.map(function (c) { return '<option' + (c === form.lessor ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>') + '</div>' +
+      '<div class="field"><label>车牌 / 编号 <i>*</i></label>' +
+        (view ? '<input value="' + form.plate + '" disabled>' :
+        '<select id="aPlate">' + plateOpts(form.machine) + '</select>') + '</div>' +
+      '<div class="field"><label>单价（元/台班） <i>*</i></label><input id="aPrice" type="number" min="0" value="' + form.price + '"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>预计台班费</label><input id="aSum" value="' + D.money(form.price * form.qty) + '" disabled style="font-family:var(--mono)"></div>' +
+      '<div class="field span3"><label>备注</label><input id="aNote" value="' + D.esc(form.note) + '" placeholder="如：含司机、燃油另计"' + (view ? ' disabled' : '') + '></div>' +
+      '</div></div>';
+
+    h += '<div class="dt-sec"><div class="dt-sec-title">到场与台班</div>' +
+      '<div class="hint-text">安排提交后，机械进场时间由现场负责人在手机端「履职打卡 · 机械进场」确认；台班工时自动带入日完工「机械工时」。</div></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '机械安排.html'; };
+    var am = document.getElementById('aMach');
+    if (am) am.onchange = function () {
+      form.machine = this.value;
+      form.plate = (PLATES[form.machine] || ['湘L·E9012'])[0];
+      render();
+    };
+    ['aProj', 'aDate', 'aQty', 'aSlot', 'aComp', 'aPlate', 'aPrice', 'aNote'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.onchange = function () {
+        var k = { aProj: 'proj', aDate: 'date', aQty: 'qty', aSlot: 'slot', aComp: 'lessor', aPlate: 'plate', aPrice: 'price', aNote: 'note' }[id];
+        form[k] = this.value;
+        var sum = document.getElementById('aSum');
+        if (sum) sum.value = D.money((+form.price || 0) * (+form.qty || 0));
+      };
+    });
+    var sd = document.getElementById('saveDraft');
+    if (sd) sd.onclick = function () { CJ.toast('已保存草稿'); };
+    var sb = document.getElementById('submitArr');
+    if (sb) sb.onclick = function () {
+      if (!form.date) return CJ.toast('请选择安排日期');
+      if (!form.lessor) return CJ.toast('请选择租赁公司');
+      CJ.confirm('提交后机械专员将通知租赁公司进场，确认提交？', function () {
+        CJ.toast('机械安排已提交');
+        var req2 = D.reqByNo(form.reqNo);
+        if (req2) { req2.state = 'arranged'; req2.arrange = form.machine + ' ' + form.plate + ' · ' + form.price + ' 元/台班'; }
+        D.MACH_ARRS.push({
+          no: form.no, reqNo: form.reqNo, proj: form.proj, machine: form.machine, qty: +form.qty || 1, date: form.date,
+          slot: form.slot, lessor: form.lessor, plate: form.plate, price: +form.price || 0, note: form.note, state: 'arranged'
+        });
+        location.href = '机械安排.html';
+      }, '提交');
+    };
+    var eb = document.getElementById('editBtn');
+    if (eb) eb.onclick = function () { location.href = '机械安排详情.html?no=' + form.no + '&mode=arrange'; };
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

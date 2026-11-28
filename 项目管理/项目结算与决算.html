@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目结算与决算</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../框架/框架.css">
+<style>
+  .proj-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .proj-bar label{color:var(--muted);font-size:12.5px;}
+  .proj-bar select{height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px;min-width:340px;}
+  .money-sum{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);}
+  .ms-item{padding:14px 16px;border-right:1px solid var(--line);}
+  .ms-item:last-child{border-right:0;}
+  .ms-item .mk{color:var(--muted);font-size:12.5px;margin-bottom:5px;}
+  .ms-item .mv{font-size:18px;font-family:var(--mono);font-weight:600;}
+</style>
+</head>
+<body>
+<script src="../框架/菜单.js"></script>
+<script src="../框架/框架.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', page: '项目结算与决算' });
+
+  var PROJECTS = [
+    { no:'XM20261008000010', name:'嘉禾县裕丰铸业有限公司光储项目施工合同', contract:5480000 },
+    { no:'XM20261013000001', name:'湖南省桂东至新田（宁远）高速公路 桂东至郴州段国家电网苏仙分公司10kV及以下杆线搬迁工程', contract:7216000 },
+    { no:'XM20261009000012', name:'国网苏仙区供电公司110kV坳上变配套送出10kV坳坦II线新建工程', contract:3184000 }
+  ];
+
+  /* 五个页签的表格数据（结构与字段取自真实系统，数值为演示值） */
+  var TABS = {
+    '开票申请': {
+      cols: [ ['申请单号','14%'], ['项目名称','27%'], ['开票类型','13%'], ['开票金额（元）','12%'], ['税率','6%'], ['状态','9%'], ['申请日期','10%'], ['操作','9%'] ],
+      rows: [
+        [{v:'KP20261118000001',c:'num link',a:'inv'},{v:'嘉禾县裕丰铸业有限公司光储项目施工合同',c:'cell-proj'},{v:'增值税专用发票',c:''},{v:'1,860,000.00',c:'right num'},{v:'9%',c:'center'},{v:'待审批',c:'center',tag:'tag-gray'},{v:'2026-11-18',c:'center num'},{v:'查看',c:'center link',a:'inv'}],
+        [{v:'KP20261112000002',c:'num link',a:'inv'},{v:'湖南省桂东至新田（宁远）高速公路 桂东至郴州段国家电网苏仙分公司10kV及以下杆线搬迁工程',c:'cell-proj'},{v:'增值税专用发票',c:''},{v:'2,400,000.00',c:'right num'},{v:'9%',c:'center'},{v:'已开票',c:'center',tag:'tag-green'},{v:'2026-11-12',c:'center num'},{v:'查看',c:'center link',a:'inv'}],
+        [{v:'KP20261028000003',c:'num link',a:'inv'},{v:'国网苏仙区供电公司110kV坳上变配套送出10kV坳坦II线新建工程',c:'cell-proj'},{v:'增值税专用发票',c:''},{v:'980,000.00',c:'right num'},{v:'9%',c:'center'},{v:'已开票',c:'center',tag:'tag-green'},{v:'2026-10-28',c:'center num'},{v:'查看',c:'center link',a:'inv'}],
+        [{v:'KP20261016000001',c:'num link',a:'inv'},{v:'格瑞普物资贸易',c:'cell-proj'},{v:'增值税普通发票',c:''},{v:'360,000.00',c:'right num'},{v:'6%',c:'center'},{v:'已退回',c:'center',tag:'tag-red'},{v:'2026-10-16',c:'center num'},{v:'查看',c:'center link',a:'inv'}]
+      ]
+    },
+    '项目非发票收入': {
+      cols: [ ['收入编号','16%'], ['项目名称','34%'], ['收入类型','12%'], ['金额（元）','13%'], ['到账日期','12%'], ['状态','13%'] ],
+      rows: [
+        [{v:'SR20261118000001',c:'num link',a:'inc'},{v:'嘉禾县裕丰铸业有限公司光储项目施工合同',c:'cell-proj'},{v:'政府补贴款',c:''},{v:'120,000.00',c:'right num'},{v:'2026-11-18',c:'center num'},{v:'待确认',c:'center',tag:'tag-gray'}],
+        [{v:'SR20261105000002',c:'num link',a:'inc'},{v:'郴州北湖机场分布式光伏发电项目',c:'cell-proj'},{v:'保险理赔',c:''},{v:'35,600.00',c:'right num'},{v:'2026-11-05',c:'center num'},{v:'已确认',c:'center',tag:'tag-green'}],
+        [{v:'SR20261020000001',c:'num link',a:'inc'},{v:'湘能华磊光电分布式光伏电站EMIC项目(管理费)',c:'cell-proj'},{v:'管理费收入',c:''},{v:'86,000.00',c:'right num'},{v:'2026-10-20',c:'center num'},{v:'已确认',c:'center',tag:'tag-green'}]
+      ]
+    },
+    '项目结算申请': {
+      cols: [ ['结算单号','14%'], ['项目名称','30%'], ['合同金额（元）','13%'], ['结算金额（元）','13%'], ['状态','9%'], ['申请日期','10%'], ['操作','11%'] ],
+      rows: [
+        [{v:'JS20261118000001',c:'num link',a:'stl'},{v:'嘉禾县裕丰铸业有限公司光储项目施工合同',c:'cell-proj'},{v:'5,480,000.00',c:'right num'},{v:'5,312,400.00',c:'right num'},{v:'待审批',c:'center',tag:'tag-gray'},{v:'2026-11-18',c:'center num'},{v:'查看',c:'center link',a:'stl'}],
+        [{v:'JS20261102000002',c:'num link',a:'stl'},{v:'国网苏仙区供电公司城郊飞天山镇和平村东边岭台区改造等工程',c:'cell-proj'},{v:'1,286,000.00',c:'right num'},{v:'1,214,800.00',c:'right num'},{v:'审核中',c:'center',tag:'tag-orange'},{v:'2026-11-02',c:'center num'},{v:'查看',c:'center link',a:'stl'}],
+        [{v:'JS20261020000001',c:'num link',a:'stl'},{v:'格瑞普物资贸易',c:'cell-proj'},{v:'360,000.00',c:'right num'},{v:'360,000.00',c:'right num'},{v:'已结算',c:'center',tag:'tag-green'},{v:'2026-10-20',c:'center num'},{v:'查看',c:'center link',a:'stl'}]
+      ]
+    },
+    '项目结算定案': {
+      cols: [ ['定案单号','14%'], ['项目名称','30%'], ['送审金额（元）','13%'], ['审定金额（元）','13%'], ['审减额（元）','12%'], ['定案日期','9%'], ['操作','9%'] ],
+      rows: [
+        [{v:'DA20261112000001',c:'num link',a:'fin'},{v:'湖南省桂东至新田（宁远）高速公路 桂东至郴州段国家电网苏仙分公司10kV及以下杆线搬迁工程',c:'cell-proj'},{v:'7,216,000.00',c:'right num'},{v:'6,982,300.00',c:'right num'},{v:'233,700.00',c:'right num'},{v:'2026-11-12',c:'center num'},{v:'查看',c:'center link',a:'fin'}],
+        [{v:'DA20261028000002',c:'num link',a:'fin'},{v:'国网苏仙区供电公司110kV坳上变配套送出10kV坳坦II线新建工程',c:'cell-proj'},{v:'3,184,000.00',c:'right num'},{v:'3,120,500.00',c:'right num'},{v:'63,500.00',c:'right num'},{v:'2026-10-28',c:'center num'},{v:'查看',c:'center link',a:'fin'}]
+      ]
+    },
+    '项目收款核销': {
+      cols: [ ['收款单号','14%'], ['项目名称','32%'], ['收款金额（元）','13%'], ['已核销（元）','13%'], ['未核销（元）','13%'], ['状态','9%'], ['操作','6%'] ],
+      rows: [
+        [{v:'SK20261114000001',c:'num link',a:'rcv'},{v:'嘉禾县裕丰铸业有限公司光储项目施工合同',c:'cell-proj'},{v:'1,860,000.00',c:'right num'},{v:'1,860,000.00',c:'right num'},{v:'0.00',c:'right num'},{v:'已核销',c:'center',tag:'tag-green'},{v:'查看',c:'center link',a:'rcv'}],
+        [{v:'SK20261106000002',c:'num link',a:'rcv'},{v:'湖南省桂东至新田（宁远）高速公路 桂东至郴州段国家电网苏仙分公司10kV及以下杆线搬迁工程',c:'cell-proj'},{v:'2,400,000.00',c:'right num'},{v:'1,800,000.00',c:'right num'},{v:'600,000.00',c:'right num'},{v:'部分核销',c:'center',tag:'tag-orange'},{v:'查看',c:'center link',a:'rcv'}],
+        [{v:'SK20261022000001',c:'num link',a:'rcv'},{v:'国网苏仙区供电公司110kV坳上变配套送出10kV坳坦II线新建工程',c:'cell-proj'},{v:'980,000.00',c:'right num'},{v:'980,000.00',c:'right num'},{v:'0.00',c:'right num'},{v:'已核销',c:'center',tag:'tag-green'},{v:'查看',c:'center link',a:'rcv'}]
+      ]
+    }
+  };
+
+  var PRE = {
+    '开票申请': '<div class="filter-bar"><div class="filter-item"><label>申请单号</label><input placeholder="按申请单号搜索" style="min-width:180px"></div>' +
+      '<div class="filter-item"><label>开票状态</label><select><option>全部</option><option>待审批</option><option>已开票</option><option>已退回</option></select></div>' +
+      '<div class="filter-actions"><button class="btn btn-primary" id="q1">查询</button><button class="btn">重置</button></div></div>' +
+      '<div class="toolbar"><button class="btn btn-primary" id="addInv">新增开票申请</button><button class="btn">导出</button>' +
+      '<span class="spacer"></span><span class="hint-text">开票金额支持不含税金额与税额手工调整</span></div>',
+    '项目非发票收入': '<div class="toolbar"><button class="btn btn-primary" id="addInc">登记非发票收入</button><button class="btn">导出</button>' +
+      '<span class="spacer"></span><span class="hint-text">补贴、理赔、管理费等无发票收入在此登记</span></div>',
+    '项目结算申请': '<div class="toolbar"><button class="btn btn-primary" id="addStl">发起结算申请</button><button class="btn">导出</button>' +
+      '<span class="spacer"></span><span class="hint-text">结算金额不得超过合同金额，超支需走变更</span></div>',
+    '项目结算定案': '<div class="toolbar"><button class="btn btn-primary" id="addFin">发起结算定案</button><button class="btn">导出</button>' +
+      '<span class="spacer"></span><span class="hint-text">定案后生成审减记录，同步至财务</span></div>',
+    '项目收款核销': '<div class="toolbar"><button class="btn btn-primary" id="addRcv">登记收款</button><button class="btn">核销</button>' +
+      '<span class="spacer"></span><span class="hint-text">按收款单核销到具体开票申请</span></div>'
+  };
+
+  var state = { tab:'开票申请', page:1, pageSize:10 };
+
+  content.innerHTML =
+    '<div class="card flush">' +
+      '<div class="proj-bar"><label>当前项目</label>' +
+      '<select>' + PROJECTS.map(function (p) { return '<option>' + p.name + '（' + p.no + '）</option>'; }).join('') + '</select>' +
+      '<span class="hint-text">项目阶段：项目结算与决算　项目经理：刘奕彤</span></div>' +
+      '<div class="money-sum" id="sum"></div>' +
+      '<div class="subtabs" id="subtabs">' +
+        Object.keys(TABS).map(function (k) { return '<span class="subtab' + (k === state.tab ? ' active' : '') + '" data-tab="' + k + '">' + k + '</span>'; }).join('') +
+      '</div>' +
+      '<div id="pane"></div>' +
+    '</div>';
+
+  document.getElementById('sum').innerHTML =
+    '<div class="ms-item"><div class="mk">合同金额</div><div class="mv" style="color:var(--primary)">¥ 5,480,000.00</div></div>' +
+    '<div class="ms-item"><div class="mk">已开票</div><div class="mv">¥ 4,260,000.00</div></div>' +
+    '<div class="ms-item"><div class="mk">已收款</div><div class="mv" style="color:var(--success)">¥ 3,840,000.00</div></div>' +
+    '<div class="ms-item"><div class="mk">未收款</div><div class="mv" style="color:var(--warning)">¥ 420,000.00</div></div>';
+
+  function render() {
+    document.querySelectorAll('.subtab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === state.tab); });
+    var tab = TABS[state.tab];
+    var body = '<div class="table-wrap"><table class="table" style="table-layout:fixed">' +
+      '<colgroup>' + tab.cols.map(function (c) { return '<col style="width:' + c[1] + '">'; }).join('') + '</colgroup>' +
+      '<thead><tr>' + tab.cols.map(function (c) { return '<th' + (c[1] === '8%' || c[1] === '9%' ? ' class="center"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      tab.rows.map(function (r, ri) {
+        return '<tr>' + r.map(function (cell) {
+          var cls = (cell.c || '') + (cell.c && cell.c.indexOf('right') > -1 ? ' text-right' : '');
+          var v = cell.tag ? '<span class="tag ' + cell.tag + '">' + cell.v + '</span>' : cell.v;
+          if (cell.a) v = '<span class="' + (cell.c || '') + '" data-row="' + ri + '" data-kind="' + cell.a + '">' + cell.v + '</span>';
+          return '<td class="' + cls + '">' + v + '</td>';
+        }).join('') + '</tr>';
+      }).join('') +
+      '</tbody></table></div>' +
+      CJ.pager(tab.rows.length, state.page, state.pageSize);
+    document.getElementById('pane').innerHTML = PRE[state.tab] + body;
+    bindActions();
+  }
+
+  function bindActions() {
+    var adders = {
+      addInv: openInvoiceForm, addInc: function () { openSimpleForm('登记非发票收入', '收入类型', ['政府补贴款','保险理赔','管理费收入','违约金收入']); },
+      addStl: function () { openSimpleForm('发起结算申请', '结算类型', ['完工结算','进度结算','终期结算']); },
+      addFin: function () { openSimpleForm('发起结算定案', '定案依据', ['审计报告','业主确认单','第三方造价审核']); },
+      addRcv: function () { openSimpleForm('登记收款', '收款方式', ['银行转账','承兑汇票','现金']); }
+    };
+    Object.keys(adders).forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener('click', adders[id]);
+    });
+    document.querySelectorAll('[data-kind]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        var tab = TABS[state.tab];
+        var row = tab.rows[+a.dataset.row];
+        CJ.openDrawer({
+          title: state.tab + ' · ' + row[0].v,
+          width: 'min(820px,93vw)',
+          html: '<div class="form-group"><h4>单据信息</h4><div class="kv-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+            tab.cols.map(function (c, i) {
+              if (c[0] === '操作') return '';
+              var cell = row[i];
+              var v = cell.tag ? '<span class="tag ' + cell.tag + '">' + cell.v + '</span>' : cell.v;
+              return '<div class="kv"><span class="k" style="flex:0 0 100px">' + c[0] + '</span><span class="v">' + v + '</span></div>';
+            }).join('') +
+            '</div></div>' +
+            '<div class="form-group" style="border-bottom:0"><h4>流程轨迹</h4>' +
+            '<div style="font-size:12.5px;line-height:2;color:#7b8798">· 2026-11-18　发起人　提交单据<br>· 2026-11-18　项目经理　审核通过<br>· 待流转　财务复核</div></div>',
+          footer: '<button class="btn" data-close="1">关闭</button><button class="btn btn-primary" id="printDoc">打印单据</button>',
+          onMount: function (root, close) {
+            root.querySelector('#printDoc').addEventListener('click', function () { close(); CJ.toast('已生成单据打印视图（演示）'); });
+          }
+        });
+      });
+    });
+    document.querySelectorAll('#pane .pager .pg').forEach(function (pg) {
+      pg.addEventListener('click', function () {
+        var t = pg.textContent;
+        if (/^\d+$/.test(t)) { state.page = +t; render(); }
+      });
+    });
+    var q = document.getElementById('q1');
+    if (q) q.addEventListener('click', function () { CJ.toast('已按条件查询'); });
+  }
+
+  function openInvoiceForm() {
+    CJ.openModal({
+      title: '新增开票申请',
+      width: 'min(780px,94vw)',
+      html: '<div class="form-group"><h4>开票信息</h4><div class="form-grid">' +
+        '<div class="field span2"><label>项目<span class="req">*</span></label><select>' +
+        PROJECTS.map(function (p) { return '<option>' + p.name + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>开票类型</label><select><option>增值税专用发票</option><option>增值税普通发票</option></select></div>' +
+        '<div class="field"><label>税率</label><select><option>9%</option><option>6%</option><option>3%</option></select></div>' +
+        '<div class="field"><label>不含税金额（元）</label><input id="iTaxFree" type="number" value="1706422.02"></div>' +
+        '<div class="field"><label>税额（元）</label><input id="iTax" type="number" value="153577.98"></div>' +
+        '<div class="field span2"><label>价税合计（元）</label><input id="iTotal" type="number" value="1860000" readonly></div>' +
+        '<div class="field"><label>申请日期</label><input type="date" value="2026-11-18"></div>' +
+        '<div class="field span3"><label>开票备注</label><textarea placeholder="业主要求、开票节点说明等"></textarea></div>' +
+        '</div><div class="hint-text" style="margin-top:6px">价税合计随不含税金额与税额自动计算，也可手工调整（与真实系统口径一致）</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="saveInv">提交</button>',
+      onMount: function (root, close) {
+        var tf = root.querySelector('#iTaxFree'), tx = root.querySelector('#iTax');
+        function calc() {
+          root.querySelector('#iTotal').value = ((+tf.value || 0) + (+tx.value || 0)).toFixed(2);
+        }
+        tf.addEventListener('input', calc); tx.addEventListener('input', calc);
+        root.querySelector('#saveInv').addEventListener('click', function () {
+          TABS['开票申请'].rows.unshift([
+            {v:'KP2026111800' + String(TABS['开票申请'].rows.length + 2).padStart(4,'0'), c:'num link', a:'inv'},
+            {v: root.querySelector('select').value, c:'cell-proj'},
+            {v:'增值税专用发票', c:''},
+            {v: CJ.money(root.querySelector('#iTotal').value), c:'right num'},
+            {v:'9%', c:'center'},
+            {v:'待审批', c:'center', tag:'tag-gray'},
+            {v:'2026-11-18', c:'center num'},
+            {v:'查看', c:'center link', a:'inv'}
+          ]);
+          close(); render(); CJ.toast('开票申请已提交审批');
+        });
+      }
+    });
+  }
+
+  function openSimpleForm(title, label, options) {
+    CJ.openModal({
+      title: title,
+      width: 'min(680px,94vw)',
+      html: '<div class="form-group" style="border-bottom:0"><div class="form-grid">' +
+        '<div class="field span2"><label>项目<span class="req">*</span></label><select>' +
+        PROJECTS.map(function (p) { return '<option>' + p.name + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>' + label + '</label><select>' +
+        options.map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>金额（元）<span class="req">*</span></label><input type="number" placeholder="0.00"></div>' +
+        '<div class="field"><label>日期</label><input type="date" value="2026-11-18"></div>' +
+        '<div class="field span3"><label>说明</label><textarea placeholder="请输入业务说明"></textarea></div>' +
+        '</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="okSimple">提交</button>',
+      onMount: function (root, close) {
+        root.querySelector('#okSimple').addEventListener('click', function () { close(); CJ.toast(title + '已提交（演示）'); });
+      }
+    });
+  }
+
+  document.getElementById('subtabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.subtab');
+    if (!t) return;
+    state.tab = t.dataset.tab; state.page = 1; render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>

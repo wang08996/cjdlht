@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 履职打卡详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .back{color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .kv-row{display:flex;gap:14px;padding:6px 0;font-size:12.5px;color:#4d5c70;}
+  .kv-row b{flex:0 0 96px;color:#8795a8;font-weight:400;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '履职打卡' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var task = D.dutyById(qs.get('id'));
+  var mode = qs.get('mode') === 'check' ? 'check' : 'view';
+
+  function render() {
+    var done = task.records.length;
+    var pct = task.required ? Math.round(done / task.required * 100) : 0;
+    var h = '<div class="card flush">' +
+      '<div class="dt-bar">' +
+        '<span class="back" id="back">← 返回履职打卡</span><span class="v-line"></span>' +
+        '<div class="dt-main"><div class="dt-title">' + task.task + ' <span class="tag ' + (done >= task.required ? 'tag-green' : 'tag-orange') + '">' + (done >= task.required ? '已完成' : '部分打卡') + '</span></div>' +
+          '<div class="dt-sub">' + task.proj + ' · 计划日期 ' + task.date + ' · 应到 ' + task.required + ' 人 / 实到 ' + done + ' 人（' + pct + '%）</div></div>' +
+        '<button class="btn btn-primary" id="addCheck">+ 代打卡</button>' +
+      '</div>';
+
+    h += '<div class="dt-sec"><div class="dt-sec-title">作业信息</div><div class="form-grid">' +
+      '<div class="field"><label>风险等级</label><div>' + D.riskTag(task.risk) + '</div></div>' +
+      '<div class="field"><label>责任人</label><div>' + task.leader + '</div></div>' +
+      '<div class="field"><label>队长</label><div>' + task.captain + '</div></div>' +
+      '<div class="field span2"><label>作业地点</label><div>' + task.loc + '</div></div>' +
+      '<div class="field"><label>注意事项</label><div>' + task.note + '</div></div>' +
+      '</div></div>';
+
+    h += '<div class="dt-sec"><div class="dt-sec-title">打卡明细（' + done + ' / ' + task.required + '）</div>' +
+      '<div class="table-wrap"><table class="table"><colgroup><col style="width:6%"><col style="width:12%"><col style="width:10%"><col style="width:12%"><col style="width:34%"><col style="width:10%"><col style="width:16%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">姓名</th><th class="center">角色</th><th class="center">打卡时间</th><th>打卡地点（定位）</th><th class="center">现场照片</th><th class="center">操作</th></tr></thead><tbody>' +
+      (task.records.length ? task.records.map(function (r, i) {
+        return '<tr><td class="center num">' + (i + 1) + '</td>' +
+          '<td class="center strong">' + r.name + '</td>' +
+          '<td class="center">' + r.role + '</td>' +
+          '<td class="center num">' + r.time + '</td>' +
+          '<td>' + r.place + '</td>' +
+          '<td class="center"><span class="tag tag-plain">' + r.photos + ' 张</span></td>' +
+          '<td class="center"><div class="ops"><span class="plink" data-photo="' + i + '">查看照片</span><span class="plink" data-del="' + i + '" style="color:#d9534f">撤销</span></div></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="table-empty">还没有人打卡，可点右上角「代打卡」补录</td></tr>') +
+      '</tbody></table></div></div>';
+
+    h += '<div class="dt-sec"><div class="hint-text">打卡需定位到作业现场 500 米范围内，由责任人现场拍照确认；IV / V 级风险作业必须履职打卡，未打卡会在项目部看板标红。</div></div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').onclick = function () { location.href = '履职打卡.html'; };
+    document.getElementById('addCheck').onclick = openCheck;
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        CJ.confirm('撤销后该人员视为未打卡，确认撤销？', function () {
+          task.records.splice(+b.dataset.del, 1); render(); CJ.toast('已撤销');
+        }, '撤销');
+      };
+    });
+    document.querySelectorAll('[data-photo]').forEach(function (b) {
+      b.onclick = function () { CJ.toast('演示环境：现场照片为模拟占位'); };
+    });
+  }
+
+  function openCheck() {
+    var now = D.fmtStamp(new Date()).slice(11, 16);
+    CJ.openModal({
+      title: '履职打卡 · ' + task.task, width: 'min(680px,94vw)',
+      html: '<div class="form-grid">' +
+        '<div class="field span2"><label>打卡时间</label><input id="cTime" value="' + now + '"></div>' +
+        '<div class="field"><label>打卡人</label><div class="pickone" id="cWho"><span class="muted">点击选择人员</span></div></div>' +
+        '<div class="field span2"><label>打卡地点 <i>*</i></label><div style="display:flex;gap:8px"><input id="cPlace" value="' + D.esc(task.loc) + '" style="flex:1"><button class="btn" id="cLoc">定位</button></div>' +
+          '<div class="hint-text" style="margin-top:5px">已定位 · 与作业点偏差 13m（演示）</div></div>' +
+        '<div class="field span3"><label>备注事项</label><input id="cNote" placeholder="如：班前交底、安全措施确认"></div>' +
+        '<div class="field span3"><label>现场照片 <i>*</i></label><div id="cPhoto" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="cOk">提交打卡</button>',
+      onMount: function (root, close) {
+        var who = '', photos = 0;
+        root.querySelector('#cWho').onclick = function () {
+          D.pickWorker(function (n) { who = n; root.querySelector('#cWho').textContent = n; }, '选择打卡人');
+        };
+        var grid = root.querySelector('#cPhoto');
+        var drawPh = function () {
+          grid.innerHTML = new Array(photos + 1).join('x').split('x').map(function () {
+            return '<div style="width:92px;height:66px;border-radius:3px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#8394a8">照片</div>';
+          }).join('') + '<div id="cAdd" style="width:92px;height:66px;border-radius:3px;border:1px dashed #c9d6e5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#7c8fa6;cursor:pointer">+ 拍照</div>';
+          grid.querySelector('#cAdd').onclick = function () {
+            if (photos >= 6) return CJ.toast('现场照片最多 6 张');
+            photos++; drawPh();
+          };
+        };
+        drawPh();
+        root.querySelector('#cLoc').onclick = function () { CJ.toast('已获取定位（演示）'); };
+        root.querySelector('#cOk').onclick = function () {
+          if (!who) return CJ.toast('请选择打卡人');
+          if (!root.querySelector('#cPlace').value.trim()) return CJ.toast('打卡地点为必填');
+          if (!photos) return CJ.toast('请至少拍摄 1 张现场照片');
+          task.records.push({ name: who, role: '技工', time: root.querySelector('#cTime').value || now, place: root.querySelector('#cPlace').value + ' · 定位偏差 13m', photos: photos });
+          close(); render(); CJ.toast('打卡成功');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

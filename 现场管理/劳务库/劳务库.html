@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 劳务库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .app{min-width:900px;}
+  .lw-top{padding:0;}
+  .lw-tabs{display:flex;align-items:center;gap:0;padding:0 16px;border-bottom:1px solid var(--line);}
+  .lw-tab{height:44px;padding:0 26px;display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:13.5px;cursor:pointer;position:relative;}
+  .lw-tab:hover{color:var(--primary);}
+  .lw-tab.on{color:var(--primary);font-weight:600;}
+  .lw-tab.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;background:var(--primary);border-radius:2px;}
+  .lw-tab em{font-style:normal;font-size:11.5px;font-weight:400;color:#9aa8ba;background:#f3f6fb;border-radius:9px;padding:1px 7px;}
+  .lw-tab.on em{color:var(--primary);background:var(--primary-soft);}
+  .lw-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px;padding:16px 18px 2px;}
+  .lw-f{display:flex;align-items:center;gap:8px;min-width:0;}
+  .lw-f label{flex:0 0 68px;text-align:right;font-size:12.5px;color:#4d5c70;white-space:nowrap;}
+  .lw-f input,.lw-f select{height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;min-width:0;flex:1;}
+  .lw-f input:focus,.lw-f select:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 2px rgba(26,112,214,.07);}
+  .lw-actions{display:flex;align-items:center;gap:9px;padding:14px 18px 16px;flex-wrap:wrap;}
+  .lw-actions .grow{flex:1;}
+  .lw-layout{display:grid;grid-template-columns:154px minmax(0,1fr);align-items:start;gap:12px;}
+  .lw-tree{width:154px;flex:0 0 154px;margin-bottom:0;position:sticky;top:10px;}
+  .lw-tree .sec-title{padding:10px 12px;}
+  .lw-tree .sec-title h3{font-size:13px;}
+  .lw-tree-body{padding:6px 0 9px;}
+  .lw-node{display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;cursor:pointer;color:#4d5c70;font-size:12.5px;border-left:2px solid transparent;}
+  .lw-node:hover{background:#f6faff;color:var(--primary);}
+  .lw-node.on{background:#eef4ff;color:var(--primary);border-left-color:var(--primary);font-weight:600;}
+  .lw-node .nt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lw-node b{font-family:var(--mono);font-size:11.5px;font-weight:500;color:#98a2b3;background:#f5f7fb;border-radius:9px;padding:1px 6px;}
+  .lw-node.on b{color:var(--primary);background:#fff;}
+  .lw-node.root{font-weight:600;color:#1d2733;}
+  .lw-node.child{padding-left:24px;}
+  .lw-main{width:auto;min-width:0;margin-bottom:0;}
+  .lw-toolbar{display:flex;align-items:center;gap:16px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .lw-list-title{font-size:14px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:8px;}
+  .lw-list-title::before{content:"";width:3px;height:13px;background:var(--primary);border-radius:2px;}
+  .lw-stat{font-size:12.5px;color:#68778c;}
+  .lw-stat b{font-family:var(--mono);font-size:14px;margin:0 2px;}
+  .lw-stat b.green{color:var(--success);}
+  .lw-stat b.red{color:var(--danger);}
+  .lw-stat b.gray{color:#7b8798;}
+  .lw-table{min-width:1310px;}
+  .lw-table th,.lw-table td{padding:8px 9px;}
+  .lw-table th:nth-child(1),.lw-table td:nth-child(1){position:sticky;left:0;z-index:2;background:#fff;}
+  .lw-table th:nth-child(1){background:#f7f9fc;z-index:6;}
+  .lw-table th:nth-child(2),.lw-table td:nth-child(2){position:sticky;left:45px;z-index:2;background:#fff;box-shadow:5px 0 6px -4px rgba(23,54,92,.16);}
+  .lw-table th:nth-child(2){background:#f7f9fc;z-index:6;}
+  .lw-table th:last-child,.lw-table td:last-child{position:sticky;right:0;z-index:3;background:#fff;box-shadow:-5px 0 7px -4px rgba(23,54,92,.18);}
+  .lw-table th:last-child{background:#f7f9fc;z-index:7;}
+  .lw-table tbody tr:hover td{background:#f8fbff;}
+  .lw-table tbody tr:hover td:nth-child(1),.lw-table tbody tr:hover td:nth-child(2),.lw-table tbody tr:hover td:last-child{background:#f8fbff;}
+  .lw-name{font-weight:600;color:#1d2733;line-height:1.45;white-space:nowrap;}
+  .lw-name-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;}
+  .lw-name-tags .tag{height:18px;font-size:11px;padding:0 5px;}
+  .lw-sub{font-size:11.5px;color:#8b97a8;line-height:1.45;margin-top:3px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .lw-wage{font-family:var(--mono);font-size:12.5px;color:#b23b3b;white-space:nowrap;}
+  .lw-wage small{color:#98a2b3;font-size:11px;}
+  .lw-ops{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;font-size:12px;white-space:nowrap;}
+  .lw-ops .link{white-space:nowrap;}
+  .lw-pager{display:flex;align-items:center;gap:7px;padding:11px 14px;border-top:1px solid #f0f3f8;font-size:12.5px;color:#7b8899;flex-wrap:wrap;}
+  .lw-pager .grow{flex:1;}
+  .lw-pager .pg{min-width:27px;height:27px;border:1px solid #dbe4ef;background:#fff;border-radius:3px;color:#4d5c70;cursor:pointer;padding:0 6px;font-size:12.5px;}
+  .lw-pager .pg:hover{border-color:var(--primary-line);color:var(--primary);}
+  .lw-pager .pg.cur{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .lw-pager .pg[disabled]{opacity:.45;cursor:not-allowed;}
+  .lw-empty{padding:48px 10px;text-align:center;color:#a7b2c1;line-height:1.8;}
+  .lw-empty b{color:var(--primary);cursor:pointer;}
+  .lw-wage-box{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}
+  .lw-wage-cur{background:#f7f9fc;border:1px solid #e8edf5;border-radius:4px;padding:11px 13px;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+  .lw-wage-cur .nm{font-size:14px;font-weight:600;}
+  .lw-wage-cur .tr{font-size:12px;color:#8b97a8;}
+  .lw-wage-cur .val{margin-left:auto;font-family:var(--mono);font-size:20px;font-weight:600;color:#b23b3b;}
+  .lw-wage-cur .val small{font-size:11px;color:#8b97a8;font-weight:400;}
+  .lw-history{margin-top:16px;}
+  .lw-history h4{margin:0 0 8px;font-size:13px;color:#1d2733;display:flex;align-items:center;gap:7px;}
+  .lw-history h4::before{content:"";width:3px;height:12px;background:var(--primary);}
+  .lw-history .table{min-width:0;}
+  .lw-history .table th,.lw-history .table td{padding:7px 8px;font-size:12px;}
+  .lw-note{font-size:12px;color:#8b97a8;line-height:1.6;margin-top:10px;}
+  @media (max-width:1240px){
+    .lw-filter{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .lw-top .lw-filter{padding-bottom:12px;}
+  }
+  @media (max-width:980px){
+    .lw-layout{flex-direction:column;}
+    .lw-tree{width:100%;flex:none;position:static;}
+    .lw-tree-body{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px;}
+    .lw-node{border:1px solid #e6edf6;border-radius:3px;padding:0 9px;height:30px;}
+    .lw-node.child{padding-left:9px;}
+  }
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="劳务库数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '劳务库' });
+  var LIST = LW.load();
+  var state = {
+    tab: 'long',
+    org: '',
+    q: { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '' },
+    page: 1,
+    size: 10
+  };
+
+  function staffList(tab) {
+    return LIST.filter(function (r) { return r.staffType === tab; });
+  }
+
+  function scopeList() {
+    var tab = state.tab;
+    return LIST.filter(function (r) {
+      if (tab && r.staffType !== tab) return false;
+      if (state.org && r.org !== state.org) return false;
+      return true;
+    });
+  }
+
+  function filtered() {
+    return scopeList().filter(function (r) {
+      var q = state.q;
+      if (q.name && r.name.indexOf(q.name) === -1) return false;
+      if (q.idCard && r.idCard.indexOf(q.idCard.toUpperCase()) === -1) return false;
+      if (q.phone && String(r.phone).indexOf(q.phone) === -1) return false;
+      if (q.trade && r.trade !== q.trade) return false;
+      if (q.insurance && LW.insuranceInfo(r).code !== q.insurance) return false;
+      if (q.team && r.team !== q.team) return false;
+      if (q.status && r.status !== q.status) return false;
+      if (q.access && r.accessStatus !== q.access) return false;
+      return true;
+    });
+  }
+
+  function countBy(list, status) {
+    return list.filter(function (r) { return r.status === status; }).length;
+  }
+
+  function statusTag(r) {
+    return '<span class="tag ' + (LW.STATUS_CLS[r.status] || 'tag-gray') + '">' + (LW.STATUS_TEXT[r.status] || r.status) + '</span>';
+  }
+
+  function insTag(r) {
+    var ins = LW.insuranceInfo(r);
+    return '<span class="tag ' + ins.cls + '">' + ins.text + '</span>';
+  }
+
+  function typeTag(r) {
+    return '<span class="tag ' + (LW.TYPE_CLS[r.type] || 'tag-gray') + '">' + LW.esc(r.type) + '</span>';
+  }
+
+  function accessTag(r) {
+    return r.accessStatus === '已准入'
+      ? '<span class="tag tag-green">已准入</span>'
+      : '<span class="tag tag-gray">未准入</span>';
+  }
+
+  function opt(v, text, cur) {
+    return '<option value="' + LW.esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + LW.esc(text) + '</option>';
+  }
+
+  function filterHtml() {
+    var q = state.q;
+    var h = '<div class="lw-filter">';
+    h += '<div class="lw-f"><label>姓名</label><input id="fName" value="' + LW.esc(q.name) + '" placeholder="请输入姓名"></div>';
+    h += '<div class="lw-f"><label>身份证</label><input id="fIdCard" value="' + LW.esc(q.idCard) + '" placeholder="输入全部或后四位"></div>';
+    h += '<div class="lw-f"><label>手机号</label><input id="fPhone" value="' + LW.esc(q.phone) + '" placeholder="请输入手机号"></div>';
+    h += '<div class="lw-f"><label>工种</label><select id="fTrade">' + opt('', '全部', q.trade) +
+      LW.TRADES.map(function (t) { return opt(t, t, q.trade); }).join('') + '</select></div>';
+    h += '<div class="lw-f"><label>保险状态</label><select id="fInsurance">' + opt('', '全部', q.insurance) +
+      opt('ok', '保险有效', q.insurance) + opt('warn', '7天到期', q.insurance) + opt('bad', '保险过期', q.insurance) + '</select></div>';
+    h += '<div class="lw-f"><label>施工队</label><select id="fTeam">' + opt('', '全部', q.team) +
+      LW.TEAMS.map(function (t) { return opt(t.name, t.name, q.team); }).join('') + '</select></div>';
+    h += '<div class="lw-f"><label>状态</label><select id="fStatus">' + opt('', '全部', q.status) +
+      opt('draft', '草稿', q.status) + opt('effective', '有效', q.status) + opt('sealed', '封存', q.status) + '</select></div>';
+    h += '<div class="lw-f"><label>国网准入</label><select id="fAccess">' + opt('', '全部', q.access) +
+      opt('已准入', '已准入', q.access) + opt('未准入', '未准入', q.access) + '</select></div>';
+    h += '</div>';
+    h += '<div class="lw-actions">' +
+      '<button class="btn btn-primary" id="btnSearch">查询</button>' +
+      '<button class="btn" id="btnReset">重置</button>' +
+      '<span class="grow"></span>' +
+      '<button class="btn btn-primary" id="btnNew">+ 新增劳务人员</button>' +
+      '</div>';
+    return h;
+  }
+
+  function treeHtml() {
+    var tabRecords = staffList(state.tab);
+    var total = tabRecords.length;
+    var h = '<div class="card lw-tree"><div class="sec-title"><h3>组织架构</h3></div><div class="lw-tree-body">';
+    h += '<div class="lw-node root' + (state.org === '' ? ' on' : '') + '" data-org=""><span class="nt">集团总部</span><b>' + total + '</b></div>';
+    LW.ORGS.forEach(function (org) {
+      var n = tabRecords.filter(function (r) { return r.org === org; }).length;
+      h += '<div class="lw-node child' + (state.org === org ? ' on' : '') + '" data-org="' + LW.esc(org) + '"><span class="nt">' + LW.esc(org) + '</span><b>' + n + '</b></div>';
+    });
+    return h + '</div></div>';
+  }
+
+  function opsHtml(r) {
+    var h = '<div class="lw-ops"><span class="link" data-act="view" data-id="' + r.id + '">查看</span>';
+    if (r.status === 'draft') {
+      h += '<span class="link" data-act="edit" data-id="' + r.id + '">修改</span>' +
+        '<span class="link danger" data-act="del" data-id="' + r.id + '">删除</span>';
+    } else if (r.status === 'effective') {
+      h += '<span class="link" data-act="edit" data-id="' + r.id + '">修改</span>' +
+        '<span class="link" data-act="wage" data-id="' + r.id + '">更改工价</span>' +
+        '<span class="link" data-act="seal" data-id="' + r.id + '">封存</span>';
+    } else if (r.status === 'sealed') {
+      h += '<span class="link" data-act="unseal" data-id="' + r.id + '">解封</span>';
+    }
+    return h + '</div>';
+  }
+
+  function listRows() {
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / state.size));
+    if (state.page > pages) state.page = pages;
+    var shown = list.slice((state.page - 1) * state.size, state.page * state.size);
+    var scope = scopeList();
+    var effective = countBy(scope, 'effective');
+    var sealed = countBy(scope, 'sealed');
+    var draft = countBy(scope, 'draft');
+
+    var longAll = staffList('long').length;
+    var tempAll = staffList('temp').length;
+
+    var h = '<div class="card lw-top">' +
+      '<div class="lw-tabs">' +
+      '<div class="lw-tab' + (state.tab === 'long' ? ' on' : '') + '" data-tab="long">长期工 <em>' + longAll + '</em></div>' +
+      '<div class="lw-tab' + (state.tab === 'temp' ? ' on' : '') + '" data-tab="temp">临时工 <em>' + tempAll + '</em></div>' +
+      '</div>' + filterHtml() + '</div>';
+
+    h += '<div class="lw-layout">' + treeHtml();
+    h += '<div class="card flush lw-main">' +
+      '<div class="lw-toolbar">' +
+      '<span class="lw-list-title">人员列表</span>' +
+      '<span class="lw-stat">有效人员 <b class="green">' + effective + '</b> 人</span>' +
+      '<span class="lw-stat">封存人员 <b class="red">' + sealed + '</b> 人</span>' +
+      '<span class="lw-stat">草稿 <b class="gray">' + draft + '</b> 人</span>' +
+      '<span class="grow"></span>' +
+      '<span class="lw-stat">共 <b>' + list.length + '</b> 条</span>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="table lw-table" style="table-layout:fixed">' +
+      '<colgroup>' +
+      '<col style="width:45px"><col style="width:112px"><col style="width:126px"><col style="width:150px">' +
+      '<col style="width:50px"><col style="width:50px"><col style="width:82px"><col style="width:100px">' +
+      '<col style="width:158px"><col style="width:70px"><col style="width:88px"><col style="width:96px"><col style="width:150px">' +
+      '</colgroup>' +
+      '<thead><tr><th class="center">序</th><th>姓名</th><th>手机号</th><th>身份证</th><th class="center">性别</th><th class="center">年龄</th><th class="center">国网准入</th><th class="center">工价</th><th>施工队</th><th class="center">状态</th><th class="center">来源</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
+
+    if (!shown.length) {
+      h += '<tr><td colspan="13" class="lw-empty">没有符合条件的人员<br>换个筛选条件，或点击右上角 <b id="emptyNew">+ 新增劳务人员</b> 直接录入</td></tr>';
+    } else {
+      shown.forEach(function (r, i) {
+        var ti = LW.teamInfo(r.team);
+        h += '<tr>' +
+          '<td class="center num">' + ((state.page - 1) * state.size + i + 1) + '</td>' +
+          '<td><div class="lw-name">' + LW.esc(r.name) + '</div><div class="lw-name-tags">' + typeTag(r) + insTag(r) + '</div></td>' +
+          '<td class="num">' + LW.esc(r.phone) + '</td>' +
+          '<td class="num">' + LW.esc(LW.maskId(r.idCard)) + '</td>' +
+          '<td class="center">' + LW.esc(r.gender) + '</td>' +
+          '<td class="center num">' + LW.esc(r.age) + '</td>' +
+          '<td class="center">' + accessTag(r) + '</td>' +
+          '<td class="center"><span class="lw-wage">' + Number(r.wage).toFixed(2) + ' <small>元/天</small></span></td>' +
+          '<td><div class="lw-sub" style="max-width:150px" title="' + LW.esc(r.team) + '">' + LW.esc(r.team) + '</div><div class="lw-sub">' + LW.esc(ti.company) + '</div></td>' +
+          '<td class="center">' + statusTag(r) + '</td>' +
+          '<td class="center">' + LW.esc(r.source) + '</td>' +
+          '<td class="center"><div>' + LW.esc(r.creator) + '</div><div class="lw-sub" style="text-align:center">' + LW.esc(r.createdAt) + '</div></td>' +
+          '<td class="center">' + opsHtml(r) + '</td>' +
+          '</tr>';
+      });
+    }
+
+    h += '</tbody></table></div><div class="lw-pager">' +
+      '<span>共 ' + list.length + ' 条 · 每页 ' + state.size + ' 条</span><span class="grow"></span>' +
+      '<button class="pg" data-pg="1"' + (state.page <= 1 ? ' disabled' : '') + '>首页</button>' +
+      '<button class="pg" data-pg="prev"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    for (var n = 1; n <= pages; n++) {
+      if (pages > 7 && n > 2 && n < pages - 1 && Math.abs(n - state.page) > 1) {
+        if (n === 3) h += '<span>…</span>';
+        continue;
+      }
+      h += '<button class="pg' + (n === state.page ? ' cur' : '') + '" data-pg="' + n + '">' + n + '</button>';
+    }
+    h += '<button class="pg" data-pg="next"' + (state.page >= pages ? ' disabled' : '') + '>下一页</button>' +
+      '<button class="pg" data-pg="' + pages + '"' + (state.page >= pages ? ' disabled' : '') + '>末页</button>' +
+      '</div></div></div>';
+    return h;
+  }
+
+  function render() {
+    content.innerHTML = listRows();
+    bind();
+  }
+
+  function readFilters() {
+    state.q.name = (document.querySelector('#fName').value || '').trim();
+    state.q.idCard = (document.querySelector('#fIdCard').value || '').trim();
+    state.q.phone = (document.querySelector('#fPhone').value || '').trim();
+    state.q.trade = document.querySelector('#fTrade').value;
+    state.q.insurance = document.querySelector('#fInsurance').value;
+    state.q.team = document.querySelector('#fTeam').value;
+    state.q.status = document.querySelector('#fStatus').value;
+    state.q.access = document.querySelector('#fAccess').value;
+  }
+
+  function find(id) {
+    for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return LIST[i];
+    return null;
+  }
+
+  function openWage(r) {
+    var ins = LW.insuranceInfo(r);
+    var logs = (r.priceLog || []).slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var rows = logs.map(function (x, i) {
+      return '<tr><td class="center num">' + (i + 1) + '</td><td class="center num">' + LW.esc(x.date) + '</td><td class="center">' + LW.esc(x.operator) + '</td>' +
+        '<td class="right num">' + (x.oldWage === '—' ? '—' : Number(x.oldWage).toFixed(2)) + '</td>' +
+        '<td class="right num">' + Number(x.newWage).toFixed(2) + '</td><td>' + LW.esc(x.note || '') + '</td></tr>';
+    }).join('');
+    if (!rows) rows = '<tr><td colspan="6" style="text-align:center;color:#a7b2c1;padding:20px">暂无变更记录</td></tr>';
+
+    var html = '<div class="lw-wage-cur">' +
+      '<div><div class="nm">' + LW.esc(r.name) + '</div><div class="tr">' + LW.esc(r.trade) + ' · ' + LW.esc(r.team) + '</div></div>' +
+      '<div class="val">' + Number(r.wage).toFixed(2) + ' <small>元/天</small></div></div>' +
+      '<div class="lw-wage-box">' +
+      '<div class="field"><label>变更最新工价 <i>*</i></label><div style="display:flex;align-items:center;gap:8px">' +
+      '<input id="wageNew" type="number" min="0" step="0.01" value="' + Number(r.wage).toFixed(2) + '" style="flex:1;height:32px;border:1px solid #dbe4ef;border-radius:3px;padding:0 9px;">' +
+      '<span class="muted">元/天</span></div><div class="hint">工价调整后仅影响后续排班与结算，不追溯已完工记录。</div></div>' +
+      '</div>' +
+      '<div class="field"><label>变更备注</label><textarea id="wageNote" placeholder="说明调价原因，如：技能等级上调 / 市场工价调整" style="min-height:64px;border:1px solid #dbe4ef;border-radius:3px;padding:8px 9px;width:100%;resize:vertical;"></textarea></div>' +
+      '<div class="lw-history"><h4>工价变更记录</h4><div class="table-wrap"><table class="table"><thead><tr>' +
+      '<th class="center" style="width:42px">序</th><th class="center" style="width:100px">日期</th><th class="center" style="width:88px">操作人</th>' +
+      '<th class="right" style="width:88px">原工价</th><th class="right" style="width:88px">变更为</th><th>备注</th></tr></thead><tbody>' + rows +
+      '</tbody></table></div></div>' +
+      '<div class="lw-note">当前保险：' + ins.text + '；工价变更不影响保险、准入与班组归属。</div>';
+
+    CJ.openModal({
+      title: '更改工价',
+      width: '680px',
+      html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="wageSave">确认变更</button>',
+      onMount: function (root, close) {
+        var save = root.querySelector('#wageSave');
+        var input = root.querySelector('#wageNew');
+        input.focus();
+        save.onclick = function () {
+          var n = Number(input.value);
+          if (!isFinite(n) || n <= 0) { CJ.toast('请输入大于 0 的工价'); input.focus(); return; }
+          if (Math.abs(n - r.wage) < 0.001) { CJ.toast('新工价与当前工价一致，无需变更'); return; }
+          var old = r.wage;
+          r.wage = Math.round(n * 100) / 100;
+          if (!Array.isArray(r.priceLog)) r.priceLog = [];
+          r.priceLog.unshift({
+            date: LW.todayStr(),
+            operator: '王春海',
+            oldWage: old,
+            newWage: r.wage,
+            note: (root.querySelector('#wageNote').value || '').trim()
+          });
+          LW.save(LIST);
+          close();
+          render();
+          CJ.toast('工价已变更为 ' + r.wage.toFixed(2) + ' 元/天');
+        };
+      }
+    });
+  }
+
+  function bind() {
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.onclick = function () {
+        state.tab = b.dataset.tab;
+        state.org = '';
+        state.page = 1;
+        render();
+      };
+    });
+
+    document.querySelectorAll('.lw-node[data-org]').forEach(function (b) {
+      b.onclick = function () {
+        state.org = b.dataset.org || '';
+        state.page = 1;
+        render();
+      };
+    });
+
+    var doSearch = function () {
+      readFilters();
+      state.page = 1;
+      render();
+      CJ.toast('查询完成，共 ' + filtered().length + ' 条');
+    };
+    document.querySelector('#btnSearch').onclick = doSearch;
+    document.querySelector('#btnReset').onclick = function () {
+      state.q = { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '' };
+      state.page = 1;
+      render();
+    };
+    document.querySelector('#btnNew').onclick = function () { location.href = '劳务人员.html?mode=new'; };
+    var emptyNew = document.querySelector('#emptyNew');
+    if (emptyNew) emptyNew.onclick = function () { location.href = '劳务人员.html?mode=new'; };
+    ['fName', 'fIdCard', 'fPhone'].forEach(function (id) {
+      var el = document.querySelector('#' + id);
+      if (el) el.onkeydown = function (e) { if (e.key === 'Enter') doSearch(); };
+    });
+
+    document.querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () {
+        var r = find(b.dataset.id);
+        if (!r) return;
+        var act = b.dataset.act;
+        if (act === 'view') { location.href = '劳务人员.html?mode=view&id=' + encodeURIComponent(r.id); return; }
+        if (act === 'edit') { location.href = '劳务人员.html?mode=edit&id=' + encodeURIComponent(r.id); return; }
+        if (act === 'wage') { openWage(r); return; }
+        if (act === 'del') {
+          CJ.confirm('删除后「' + r.name + '」（' + r.id + '）的劳务档案与工价记录不可恢复，确认删除？', function () {
+            var i = LIST.indexOf(r);
+            if (i > -1) LIST.splice(i, 1);
+            LW.save(LIST);
+            render();
+            CJ.toast('劳务人员已删除');
+          }, '删除');
+          return;
+        }
+        if (act === 'seal') {
+          CJ.confirm('封存后「' + r.name + '」将不能在周计划、日计划中被选用，档案仍保留。确认封存？', function () {
+            r.status = 'sealed';
+            r.sealedAt = LW.todayStamp();
+            LW.save(LIST);
+            render();
+            CJ.toast('已封存，解封后可恢复选用');
+          }, '封存');
+          return;
+        }
+        if (act === 'unseal') {
+          var ins = LW.insuranceInfo(r);
+          var msg = '确认解封「' + r.name + '」？';
+          if (ins.code === 'bad') msg += '该人员保险已过期，解封后仍不能在周计划 / 日计划中被选用，请先补办保险。';
+          CJ.confirm(msg, function () {
+            r.status = 'effective';
+            r.sealedAt = '';
+            LW.save(LIST);
+            render();
+            CJ.toast(ins.code === 'bad' ? '已解封，保险仍为过期状态' : '已解封');
+          }, '解封');
+        }
+      };
+    });
+
+    document.querySelectorAll('[data-pg]').forEach(function (b) {
+      b.onclick = function () {
+        var v = b.dataset.pg;
+        var pages = Math.max(1, Math.ceil(filtered().length / state.size));
+        if (v === 'prev') state.page = Math.max(1, state.page - 1);
+        else if (v === 'next') state.page = Math.min(pages, state.page + 1);
+        else state.page = Math.max(1, Math.min(pages, +v));
+        render();
+      };
+    });
+  }
+
+  render();
+  try {
+    var flash = sessionStorage.getItem('lw_flash');
+    if (flash) { sessionStorage.removeItem('lw_flash'); setTimeout(function () { CJ.toast(flash); }, 200); }
+  } catch (e) {}
+});
+</script>
+</body>
+</html>
+
