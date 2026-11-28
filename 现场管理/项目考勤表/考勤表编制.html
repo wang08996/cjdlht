@@ -165,6 +165,14 @@
   .kq-basic .kq-ro,.kq-basic .kq-count-box{height:28px;font-size:12px;}
   .kq-basic .kq-file-line{padding:0;}
   .kq-basic .kq-file-name{padding:4px 8px;}
+  .kq-combo{position:relative;}
+  .kq-combo>input{width:100%;height:28px;border:1px solid #dbe4ef;border-radius:4px;padding:0 8px;font-size:12.5px;color:#1d2733;background:#fff;outline:none;box-sizing:border-box;}
+  .kq-combo>input:focus{border-color:var(--primary);}
+  .kq-combo>input:disabled{background:#f5f7fa;color:#465568;opacity:1;}
+  .kq-combo-list{position:absolute;top:30px;left:0;right:0;max-height:180px;overflow:auto;background:#fff;border:1px solid #dbe4ef;border-radius:4px;box-shadow:0 4px 12px rgba(20,40,70,.12);z-index:30;}
+  .kq-combo-list .opt{padding:7px 10px;font-size:12.5px;color:#1d2733;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .kq-combo-list .opt:hover,.kq-combo-list .opt.cur{background:#eef4ff;color:var(--primary);}
+  .kq-combo-list .empty{padding:10px;color:#a7b2c1;font-size:12px;text-align:center;}
   @media (max-width:1100px){
     .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
     .form-grid .span3{grid-column:1/-1;}
@@ -176,6 +184,7 @@
 <script src="../../框架/菜单.js"></script>
 <script src="../../框架/框架.js"></script>
 <script src="../../框架/现场数据.js"></script>
+<script src="../劳务库/劳务库数据.js"></script>
 <script src="考勤数据.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -194,10 +203,13 @@ document.addEventListener('DOMContentLoaded', function () {
   else if (mode === 'edit') modeLabel = '修改考勤';
 
   if (mode === 'new') {
-    var now = new Date();
-    var month = now.getFullYear() + '-' + (now.getMonth() + 1 < 10 ? '0' : '') + (now.getMonth() + 1);
+    /* 考勤月份默认当前月份的上一个月 */
+    var dPrev = new Date(); dPrev.setDate(1); dPrev.setMonth(dPrev.getMonth() - 1);
+    var month = dPrev.getFullYear() + '-' + (dPrev.getMonth() + 1 < 10 ? '0' : '') + (dPrev.getMonth() + 1);
+    /* 部门默认当前用户所属部门 */
+    var defaultDept = (CJ.user && CJ.user.dept) || KQ.DEPTS[0] || '';
     rec = {
-      id: '', name: '', type: '自营队', month: month, dept: '', status: 'pending',
+      id: '', name: '', type: '自有', month: month, dept: defaultDept, team: '', status: 'pending',
       node: '项目负责人', creator: '王春海', createdAt: '', submittedAt: '',
       remark: '', file: '', fileSize: '', fileData: '', people: [], cells: {}, dailyPull: {}, projectRows: {}
     };
@@ -223,6 +235,83 @@ document.addEventListener('DOMContentLoaded', function () {
     var crumb = document.querySelector('.crumb');
     if (!crumb) return;
     crumb.innerHTML = crumb.innerHTML + '<span>/</span><span class="crumb-cur">' + label + '</span>';
+  }
+
+  /* 外包 / 临时工考勤必须指定施工队，自有人员不需要 */
+  function needTeam() { return rec.type === '外包' || rec.type === '临时工' || rec.type === '临时'; }
+
+  function outsourceTeams() {
+    var list = (window.LW && LW.TEAMS) || [];
+    var names = list.filter(function (t) {
+      return t && t.name && (t.company || '').indexOf('自有') === -1;
+    }).map(function (t) { return t.name; });
+    if (!names.length) names = ['顺达劳务·一班', '宏达建筑·二班', '众力劳务·三班'];
+    return names;
+  }
+
+  function teamFieldInner() {
+    if (readonly) {
+      return '<div class="kq-ro">' + (rec.team ? KQ.esc(rec.team) : '—') + '</div>';
+    }
+    var cur = rec.team || '';
+    return '<div class="kq-combo" id="fTeamCombo">' +
+      '<input id="fTeamInput" autocomplete="off" placeholder="输入关键字搜索施工队" value="' + KQ.esc(cur) + '">' +
+      '<input type="hidden" id="fTeam" value="' + KQ.esc(cur) + '">' +
+      '<div class="kq-combo-list" id="fTeamList" style="display:none"></div>' +
+      '</div>';
+  }
+
+  function bindTeamCombo() {
+    var combo = document.querySelector('#fTeamCombo');
+    if (!combo) return;
+    var input = combo.querySelector('#fTeamInput');
+    var hidden = combo.querySelector('#fTeam');
+    var list = combo.querySelector('#fTeamList');
+    var teams = outsourceTeams();
+
+    function paint(kw) {
+      kw = (kw || '').trim().toLowerCase();
+      var matched = teams.filter(function (t) { return !kw || t.toLowerCase().indexOf(kw) > -1; });
+      if (!matched.length) { list.innerHTML = '<div class="empty">无匹配施工队</div>'; return; }
+      list.innerHTML = matched.map(function (t) {
+        return '<div class="opt' + (rec.team === t ? ' cur' : '') + '" data-team="' + KQ.esc(t) + '">' + KQ.esc(t) + '</div>';
+      }).join('');
+    }
+    function open() { paint(input.value); list.style.display = ''; }
+    function close() { list.style.display = 'none'; }
+
+    input.addEventListener('focus', open);
+    input.addEventListener('click', open);
+    input.addEventListener('input', function () {
+      hidden.value = ''; rec.team = '';
+      paint(input.value); list.style.display = '';
+    });
+    list.addEventListener('mousedown', function (e) {
+      var opt = e.target.closest ? e.target.closest('.opt') : null;
+      if (!opt) return;
+      e.preventDefault();
+      var v = opt.getAttribute('data-team');
+      rec.team = v; hidden.value = v; input.value = v;
+      close();
+    });
+    document.addEventListener('mousedown', function (e) {
+      if (!document.body.contains(combo)) return;
+      if (!combo.contains(e.target)) close();
+    });
+    input.addEventListener('blur', function () {
+      if (!teams.some(function (t) { return t === input.value; })) input.value = rec.team || '';
+    });
+  }
+
+  function syncTeamField() {
+    var box = document.querySelector('#fTeamField');
+    if (!box) return;
+    var show = needTeam();
+    box.style.display = show ? '' : 'none';
+    var lbl = box.querySelector('label');
+    if (lbl) lbl.innerHTML = '施工队 ' + (show ? '<span class="req">*</span>' : '');
+    var sel = box.querySelector('#fTeamInput');
+    if (sel) sel.disabled = readonly || !show;
   }
 
   function autoFillName() {
@@ -268,9 +357,11 @@ document.addEventListener('DOMContentLoaded', function () {
     h += field('考勤月份 <span class="req">*</span>', '<input type="month" id="fMonth" value="' + KQ.esc(rec.month) + '"' + (readonly ? ' disabled' : '') + '>');
 
     h += field('类型 <span class="req">*</span>', '<select id="fType"' + (readonly ? ' disabled' : '') + '>' +
-      ['自营队', '外包'].map(function (t) { return '<option' + (rec.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>');
+      ['自有', '外包', '临时工'].map(function (t) { return '<option' + (rec.type === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>');
     h += field('部门 <span class="req">*</span>', '<select id="fDept"' + (readonly ? ' disabled' : '') + '><option value="">请选择部门</option>' +
       KQ.DEPTS.map(function (d) { return '<option' + (rec.dept === d ? ' selected' : '') + '>' + KQ.esc(d) + '</option>'; }).join('') + '</select>');
+    h += '<div class="field" id="fTeamField" style="' + (needTeam() ? '' : 'display:none') + '">' +
+      '<label>施工队 ' + (needTeam() ? '<span class="req">*</span>' : '') + '</label>' + teamFieldInner() + '</div>';
     h += field('人数', '<div class="kq-count-box"><b id="headCount">' + rec.people.length + '</b> 人<span class="hint-text">（按人员选择自动计算）</span></div>');
 
     h += field('名称 <span class="req">*</span>', '<input id="fName" value="' + KQ.esc(rec.name) + '" placeholder="选择月份、部门、类型后自动生成，可修改" maxlength="80"' + (readonly ? ' disabled' : '') + '>', readonly ? 'span3' : 'span2');
@@ -899,7 +990,17 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     var fType = document.querySelector('#fType');
-    if (fType) fType.onchange = function () { rec.type = this.value; autoFillName(); };
+    if (fType) fType.onchange = function () {
+      rec.type = this.value;
+      if (!needTeam()) {
+        rec.team = '';
+        var ti = document.querySelector('#fTeamInput'); if (ti) ti.value = '';
+        var th = document.querySelector('#fTeam'); if (th) th.value = '';
+      }
+      autoFillName();
+      syncTeamField();
+    };
+    bindTeamCombo();
     var fDept = document.querySelector('#fDept');
     if (fDept) fDept.onchange = function () { rec.dept = this.value; autoFillName(); };
     var fName = document.querySelector('#fName');
@@ -909,6 +1010,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var fRemark = document.querySelector('#fRemark');
     if (fRemark) fRemark.oninput = function () { rec.remark = this.value; };
+    syncTeamField();
+    autoFillName();
 
     var pick = document.querySelector('#btnPick');
     if (pick) pick.onclick = openPersonPicker;
@@ -1031,6 +1134,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!rec.month) { CJ.toast('请选择考勤月份'); return false; }
     if (!rec.dept) { CJ.toast('请选择部门'); var e = document.querySelector('#fDept'); if (e) e.focus(); return false; }
     if (!rec.type) { CJ.toast('请选择类型'); return false; }
+    if (needTeam() && !String(rec.team || '').trim()) {
+      CJ.toast('外包/临时工考勤请选择施工队');
+      var te = document.querySelector('#fTeam'); if (te) te.focus();
+      return false;
+    }
     if (!String(rec.name || '').trim()) { CJ.toast('请填写考勤表名称'); var n = document.querySelector('#fName'); if (n) n.focus(); return false; }
     if (!rec.people.length) { CJ.toast('请至少选择一名考勤人员'); return false; }
     var bad = false;
@@ -1143,11 +1251,25 @@ document.addEventListener('DOMContentLoaded', function () {
     var temp = rec.people.slice();
     var pkPage = 1;
     var pkSize = 5;
-    var pq = { name: '', phone: '', idcard: '', company: '', trade: '' };
-    var companies = [], trades = [];
-    KQ.PEOPLE.forEach(function (p) {
+    var pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '' };
+    var lwByName = {};
+    try {
+      ((window.LW && LW.load()) || []).forEach(function (p) {
+        if (p && p.name) lwByName[p.name] = p;
+      });
+    } catch (e) {}
+    var people = KQ.PEOPLE.map(function (p) {
+      var lw = lwByName[p.name] || {};
+      var q = {};
+      Object.keys(p).forEach(function (k) { q[k] = p[k]; });
+      q.team = lw.team || '';
+      return q;
+    });
+    var companies = [], trades = [], teams = [];
+    people.forEach(function (p) {
       if (companies.indexOf(p.company) === -1) companies.push(p.company);
       if (trades.indexOf(p.trade) === -1) trades.push(p.trade);
+      if (p.team && teams.indexOf(p.team) === -1) teams.push(p.team);
     });
 
     var html = '<div class="kq-pk-filter">' +
@@ -1158,11 +1280,13 @@ document.addEventListener('DOMContentLoaded', function () {
         companies.map(function (c) { return '<option>' + KQ.esc(c) + '</option>'; }).join('') + '</select></div>' +
       '<div class="it"><label>工种</label><select id="pkTrade"><option value="">全部</option>' +
         trades.map(function (t) { return '<option>' + KQ.esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="it"><label>施工队</label><select id="pkTeam"><option value="">全部</option>' +
+        teams.map(function (t) { return '<option>' + KQ.esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="it"><button class="btn btn-primary btn-sm" id="pkSearch">查询</button><button class="btn btn-sm" id="pkReset">重置</button></div>' +
       '</div>' +
       '<div class="table-wrap" style="max-height:355px;overflow:auto"><table class="table kq-pk-table" style="table-layout:fixed">' +
-      '<colgroup><col style="width:40px"><col style="width:44px"><col style="width:160px"><col style="width:124px"><col style="width:170px"><col style="width:72px"><col style="width:170px"></colgroup>' +
-      '<thead><tr><th class="center"><input type="checkbox" class="kq-pk-cbx" id="pkAll"></th><th class="center">序</th><th>姓名</th><th class="center">手机号</th><th class="center">身份证</th><th class="center">工种</th><th class="center" id="pkAttHead">' + KQ.esc(rec.month) + ' 日完工考勤</th></tr></thead>' +
+      '<colgroup><col style="width:40px"><col style="width:44px"><col style="width:160px"><col style="width:124px"><col style="width:170px"><col style="width:150px"><col style="width:72px"><col style="width:170px"></colgroup>' +
+      '<thead><tr><th class="center"><input type="checkbox" class="kq-pk-cbx" id="pkAll"></th><th class="center">序</th><th>姓名</th><th class="center">手机号</th><th class="center">身份证</th><th class="center">所属施工队</th><th class="center">工种</th><th class="center" id="pkAttHead">' + KQ.esc(rec.month) + ' 日完工考勤</th></tr></thead>' +
       '<tbody id="pkBody"></tbody></table></div>' +
       '<div class="kq-pk-pager" id="pkPager"></div>' +
       '<div class="hint-text" style="padding-top:8px">可多选；取消勾选已选人员并确认，会移除该人员及其已录入的考勤数据。</div>';
@@ -1177,12 +1301,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var $ = function (sel) { return root.querySelector(sel); };
 
         function filtered() {
-          return KQ.PEOPLE.filter(function (p) {
+          return people.filter(function (p) {
             if (pq.name && p.name.indexOf(pq.name) === -1) return false;
             if (pq.phone && p.phone.indexOf(pq.phone) === -1) return false;
             if (pq.idcard && p.idcard.indexOf(pq.idcard) === -1) return false;
             if (pq.company && p.company !== pq.company) return false;
             if (pq.trade && p.trade !== pq.trade) return false;
+            if (pq.team && p.team !== pq.team) return false;
             return true;
           });
         }
@@ -1194,11 +1319,12 @@ document.addEventListener('DOMContentLoaded', function () {
           var shown = list.slice((pkPage - 1) * pkSize, pkPage * pkSize);
           var h = '';
           if (!shown.length) {
-            h = '<tr><td colspan="7" style="text-align:center;color:#a9b5c4;padding:34px">没有符合条件的人员</td></tr>';
+            h = '<tr><td colspan="8" style="text-align:center;color:#a9b5c4;padding:34px">没有符合条件的人员</td></tr>';
           } else {
             shown.forEach(function (p, i) {
               var sel = temp.indexOf(p.id) > -1;
               var daily = KQ.dailyAttendance(p.name, rec.month);
+              var outsourceTeam = (p.employ === '外包' || p.employ === '临时') ? (p.team || '—') : '—';
               var att = daily.records
                 ? '出勤' + fmt(daily.days) + '天<em>加班 ' + fmt(daily.ot) + 'h</em>'
                 : '<span class="hint-text">暂无日完工记录</span>';
@@ -1210,6 +1336,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   '<div class="hint-text" style="font-size:11px">' + KQ.esc(p.company + ' / ' + p.dept) + '</div></td>' +
                 '<td class="center num">' + KQ.esc(p.phone) + '</td>' +
                 '<td class="center num">' + KQ.esc(p.idcard) + '</td>' +
+                '<td class="center">' + KQ.esc(outsourceTeam) + '</td>' +
                 '<td class="center">' + KQ.esc(p.trade) + '</td>' +
                 '<td class="center att">' + att + '</td></tr>';
             });
@@ -1275,12 +1402,13 @@ document.addEventListener('DOMContentLoaded', function () {
           pq.idcard = $('#pkId').value.trim();
           pq.company = $('#pkCompany').value;
           pq.trade = $('#pkTrade').value;
+          pq.team = $('#pkTeam').value;
           pkPage = 1; paint();
         };
         $('#pkReset').onclick = function () {
-          pq = { name: '', phone: '', idcard: '', company: '', trade: '' };
+          pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '' };
           $('#pkName').value = ''; $('#pkPhone').value = ''; $('#pkId').value = '';
-          $('#pkCompany').value = ''; $('#pkTrade').value = '';
+          $('#pkCompany').value = ''; $('#pkTrade').value = ''; $('#pkTeam').value = '';
           pkPage = 1; paint();
         };
         $('#pkName').onkeydown = function (e) { if (e.key === 'Enter') $('#pkSearch').click(); };
@@ -1347,7 +1475,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function buildSheetHtml(forPrint) {
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + KQ.esc(rec.name || '考勤表') + '</title><style>' +
       'body{font-family:"Microsoft YaHei",Arial,sans-serif;color:#1d2733;padding:16px;}h1{font-size:18px;text-align:center;margin:0 0 4px;}p{font-size:12px;color:#607086;text-align:center;margin:0 0 12px;}table{width:100%;border-collapse:collapse;font-size:10px;}th,td{border:1px solid #999;padding:3px 4px;text-align:center;}th{background:#f2f5f9;}@page{size:A4 landscape;margin:8mm;}</style></head><body>' +
-      '<h1>' + KQ.esc(rec.name || '考勤表') + '</h1><p>' + KQ.esc(rec.month) + ' · ' + KQ.esc(rec.dept) + ' · ' + KQ.esc(rec.type) + ' · ' + rec.people.length + ' 人</p>' +
+      '<h1>' + KQ.esc(rec.name || '考勤表') + '</h1><p>' + KQ.esc(rec.month) + ' · ' + KQ.esc(rec.dept) + ' · ' + KQ.esc(rec.type) + (rec.team ? ' · ' + KQ.esc(rec.team) : '') + ' · ' + rec.people.length + ' 人</p>' +
       sheetRowsHtml() + '<p style="text-align:left;margin-top:8px">说明：每个日期格为“出勤天数 / 加班小时”。</p></body></html>';
   }
 

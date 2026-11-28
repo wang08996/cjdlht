@@ -561,9 +561,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function advanceTable() {
     var prevLabel = prevMonthLabel(rec.month);
     var h = '<div class="table-wrap"><table class="table gp-table" style="table-layout:fixed">' +
-      '<colgroup><col style="width:44px"><col style="width:160px"><col style="width:150px"><col style="width:82px"><col style="width:100px"><col style="width:95px"><col style="width:85px"><col style="width:100px"><col style="width:95px"><col style="width:50px"></colgroup>' +
-      '<thead><tr><th class="center">序</th><th>姓名 / 工种</th><th>施工队 / 劳务公司</th><th class="right">工价</th><th class="center">' + PAY.esc(prevLabel) + '出勤</th><th class="right">' + PAY.esc(prevLabel) + '应发</th><th class="right">已预支</th><th class="right"><span class="gp-th-set">本次预支' + (isView ? '' : '<a href="javascript:;" class="link" id="bulkSet">设置</a>') + '</span></th><th>备注</th><th class="center">操作</th></tr></thead><tbody>';
-    if (!rec.items.length) h += emptyRow(10);
+      '<colgroup><col style="width:44px"><col style="width:160px"><col style="width:150px"><col style="width:82px"><col style="width:100px"><col style="width:95px"><col style="width:100px"><col style="width:95px"><col style="width:50px"></colgroup>' +
+      '<thead><tr><th class="center">序</th><th>姓名 / 工种</th><th>施工队 / 劳务公司</th><th class="right">工价</th><th class="center">' + PAY.esc(prevLabel) + '出勤</th><th class="right">' + PAY.esc(prevLabel) + '应发</th><th class="right"><span class="gp-th-set">本次预支' + (isView ? '' : '<a href="javascript:;" class="link" id="bulkSet">设置</a>') + '</span></th><th>备注</th><th class="center">操作</th></tr></thead><tbody>';
+    if (!rec.items.length) h += emptyRow(9);
     rec.items.forEach(function (it, i) {
       h += '<tr data-idx="' + i + '"><td class="center num">' + (i + 1) + '</td>' +
         '<td><div class="gp-pname gp-person-link" data-att-person="' + i + '" title="查看该人上月月度考勤明细">' + PAY.esc(it.name) + '<span class="gp-person-hint">月度考勤</span></div><div class="gp-subline">' + PAY.esc(it.idCard || '') + '</div><div class="gp-tagline"><span class="tag tag-plain">' + PAY.esc(it.trade || '') + '</span><span class="tag tag-blue">' + PAY.esc(it.employType || '—') + '</span></div></td>' +
@@ -571,7 +571,6 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="right"><span class="gp-money">¥' + PAY.moneyText(it.wage) + '</span><div class="gp-subline">元/工日</div></td>' +
         '<td class="center num">' + PAY.esc(it.days) + '</td>' +
         '<td class="right"><span class="gp-money red">¥' + PAY.moneyText(it.normalWage) + '</span></td>' +
-        '<td class="right"><span class="gp-money red">¥' + PAY.moneyText(it.paidAdvance) + '</span></td>' +
         '<td class="right">' + (isView ? '<span class="gp-money red">¥' + PAY.moneyText(it.amount) + '</span>' :
           '<input class="gp-money-input" data-amount="' + i + '" type="number" min="0" step="0.01" value="' + Number(it.amount || 0).toFixed(2) + '">') + '</td>' +
         '<td>' + (isView ? '<span class="gp-subline">' + PAY.esc(it.remark || '—') + '</span>' : '<input class="gp-remark-input" data-remark="' + i + '" value="' + PAY.esc(it.remark || '') + '" placeholder="选填">') + '</td>' +
@@ -756,7 +755,7 @@ document.addEventListener('DOMContentLoaded', function () {
     list.forEach(function (att) {
       if (!att || att.month !== month) return;
       if (String(att.dept || '') !== String(rec.dept || '')) return;
-      if (att.type !== '自营队') return;
+      if (att.type !== '自有' && att.type !== '自营队') return;
       if (att.status !== 'approved' && att.status !== 'completed') return;
       var pid = '';
       (att.people || []).forEach(function (id) {

@@ -83,6 +83,7 @@
   /* ---------------- 工资底账：由审核通过的考勤生成 ---------------- */
   function ledgerFromAttendance(rec) {
     if (!rec || rec.status !== "approved" || !window.KQ) return [];
+    if (rec.type && rec.type !== "自有" && rec.type !== "自营队") return [];
     var map = lwByName();
     return KQ.peopleOf(rec).map(function (p) {
       var lw = map[p.name] || {};

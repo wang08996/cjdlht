@@ -56,7 +56,9 @@
     money: money,
     pager: pagerHtml,
     svg: svg,
-    el: el
+    el: el,
+    /* 原型默认当前登录用户；接入真实登录后由登录态写入 */
+    user: { name: '王春海', dept: '郴州公司/新能源管理中心' }
   };
   window.CJ = CJ;
 
@@ -294,7 +296,7 @@
       '<button class="tb-btn" title="语言">' + svg("lang") + "</button>" +
       '<button class="tb-btn" title="通知">' + svg("bell") + "</button>" +
       '<button class="tb-btn" title="打印" id="cj-print">' + svg("print") + "</button>" +
-      '<span class="avatar" title="王春海">' + svg("user") + "</span>" +
+      '<span class="avatar" title="' + CJ.user.name + '">' + svg("user") + "</span>" +
       "</div>";
     main.appendChild(topbar);
 
@@ -335,7 +337,7 @@
       if (href) t.addEventListener("click", function () { location.href = href; });
     });
     document.querySelector(".avatar").addEventListener("click", function () {
-      toast("当前登录：综合管理中心 / 员工 / 王春海");
+      toast("当前登录：" + (CJ.user.dept || "—") + " / 员工 / " + (CJ.user.name || "—"));
     });
 
     /* 菜单搜索：过滤二级菜单 */

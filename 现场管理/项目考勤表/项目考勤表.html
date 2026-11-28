@@ -16,7 +16,9 @@
   .kq-f input:focus,.kq-f select:focus{border-color:var(--primary);outline:none;}
   .kq-actions{display:flex;align-items:center;gap:8px;padding:14px 0 15px;flex-wrap:wrap;}
   .kq-actions .grow{flex:1;}
-  .kq-table{min-width:1390px;}
+  .kq-table{min-width:1550px;}
+  .kq-table th:nth-child(5),.kq-table td:nth-child(5){padding-left:6px;padding-right:6px;}
+  .kq-table .kq-team{display:block;line-height:1.5;word-break:break-all;white-space:normal;overflow:visible;text-overflow:clip;}
   .kq-table th:last-child,.kq-table td:last-child{position:sticky;right:0;z-index:3;background:#fff;box-shadow:-5px 0 7px -4px rgba(23,54,92,.18);}
   .kq-table th:last-child{background:#f7f9fc;z-index:7;}
   .kq-table tbody tr:hover td{background:#f8fbff;}
@@ -61,10 +63,38 @@
 document.addEventListener('DOMContentLoaded', function () {
   var content = CJ.init({ module: '现场管理', page: '项目考勤表' });
   var LIST = KQ.load();
+  var LW_TEAM = {};
+  try {
+    (LW.load() || []).forEach(function (p) {
+      if (p && p.name) LW_TEAM[p.name] = { team: p.team || '', type: p.type || '' };
+    });
+  } catch (e) {}
+
+  function teamOfPerson(p) {
+    if (!p) return '';
+    var lw = LW_TEAM[p.name];
+    return (lw && lw.team) || p.team || '';
+  }
+
+  /* 自有显示“—”；外包 / 临时工只带出外包、临时人员的所属施工队 */
+  function teamOfRecord(r) {
+    if (!r || r.type === '自有') return '';
+    var out = [];
+    KQ.peopleOf(r).forEach(function (p) {
+      var lw = LW_TEAM[p.name];
+      var emp = lw ? lw.type : (p.employ || '');
+      if (emp === '自有') return;
+      var t = teamOfPerson(p);
+      if (t && out.indexOf(t) < 0) out.push(t);
+    });
+    if (!out.length && r.team) out.push(r.team);
+    return out.join('、');
+  }
+
   var q = { id: '', name: '', type: '', status: '', month: '', dept: '', person: '' };
   var page = 1, size = 10;
 
-  var TYPES = ['自营队', '外包'];
+  var TYPES = ['自有', '外包', '临时工'];
   var STATUSES = ['pending', 'submitted', 'reviewing', 'approved', 'rejected', 'completed'];
 
   function filtered() {
@@ -148,18 +178,20 @@ document.addEventListener('DOMContentLoaded', function () {
         ' · 已驳回 ' + LIST.filter(function (r) { return r.status === 'rejected'; }).length + '</span></div>' +
       '<div class="kq-tip">提交审核前可新增、修改、删除；提交后进入审核，审核通过即锁定考勤并生成自营队工资底账，不能再修改。退回后可调整重提。</div>' +
       '<div class="table-wrap"><table class="table kq-table" style="table-layout:fixed">' +
-      '<colgroup><col style="width:50px"><col style="width:122px"><col style="width:236px"><col style="width:78px"><col style="width:92px"><col style="width:196px"><col style="width:150px"><col style="width:103px"><col style="width:92px"><col style="width:105px"><col style="width:186px"></colgroup>' +
-      '<thead><tr><th class="center">序号</th><th>单号</th><th>名称</th><th class="center">类型</th><th class="center">考勤月份</th><th>考勤人</th><th>部门</th><th class="center">状态</th><th class="center">审核节点</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
+      '<colgroup><col style="width:50px"><col style="width:120px"><col style="width:215px"><col style="width:76px"><col style="width:190px"><col style="width:88px"><col style="width:175px"><col style="width:135px"><col style="width:98px"><col style="width:88px"><col style="width:98px"><col style="width:176px"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th>单号</th><th>名称</th><th class="center">类型</th><th class="center">施工队</th><th class="center">考勤月份</th><th>考勤人</th><th>部门</th><th class="center">状态</th><th class="center">审核节点</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
 
     if (!shown.length) {
-      h += '<tr><td colspan="11" style="text-align:center;color:#a9b5c4;padding:52px">没有符合条件的考勤表</td></tr>';
+      h += '<tr><td colspan="12" style="text-align:center;color:#a9b5c4;padding:52px">没有符合条件的考勤表</td></tr>';
     } else {
       shown.forEach(function (r, i) {
+        var team = teamOfRecord(r);
         h += '<tr>' +
           '<td class="center num">' + ((page - 1) * size + i + 1) + '</td>' +
           '<td class="num"><span class="link" data-view="' + r.id + '">' + KQ.esc(r.id) + '</span></td>' +
           '<td><span class="plink" data-view="' + r.id + '">' + KQ.esc(r.name) + '</span></td>' +
           '<td class="center">' + KQ.esc(r.type) + '</td>' +
+          '<td class="center">' + (team ? '<span class="kq-team" title="' + KQ.esc(team) + '">' + KQ.esc(team) + '</span>' : '—') + '</td>' +
           '<td class="center num">' + KQ.esc(r.month) + '</td>' +
           '<td><span class="kq-people" title="' + KQ.esc(KQ.peopleOf(r).map(function (p) { return p.name; }).join('、')) + '">' + KQ.esc(KQ.peopleSummary(r)) + '</span></td>' +
           '<td>' + deptCell(r.dept) + '</td>' +
@@ -282,11 +314,11 @@ document.addEventListener('DOMContentLoaded', function () {
       return '<tr><td>' + (i + 1) + '</td><td class="name">' + KQ.esc(p.name) + '<div class="hint-text">' + KQ.esc(p.idCard || '') + '</div></td>' +
         '<td>' + KQ.esc(p.trade || '') + '</td><td>' + KQ.esc(p.type || '') + '</td>' +
         '<td class="num">' + KQ.esc(s.days) + '</td><td class="num">' + KQ.esc(s.ot) + '</td>' +
-        '<td>' + KQ.esc(p.team || '—') + '</td></tr>';
+        '<td>' + KQ.esc(teamOfPerson(p) || '—') + '</td></tr>';
     }).join('');
 
     var html = '<div class="kq-rv-head"><div class="kq-rv-hero"><div class="n">' + KQ.esc(r.name) + '</div>' +
-      '<div class="s">' + KQ.esc(r.id) + ' · ' + KQ.esc(r.type) + ' · ' + KQ.esc(r.dept) + '</div>' +
+      '<div class="s">' + KQ.esc(r.id) + ' · ' + KQ.esc(r.type) + (r.team ? ' · ' + KQ.esc(r.team) : '') + ' · ' + KQ.esc(r.dept) + '</div>' +
       '<div class="s">考勤月份 ' + KQ.esc(r.month) + ' · 提交人 ' + KQ.esc(r.creator) + ' · ' + KQ.esc(r.submittedAt || '—') + '</div>' +
       (r.remark ? '<div class="s">备注：' + KQ.esc(r.remark) + '</div>' : '') + '</div>' +
       '<div class="kq-rv-nums"><div class="kq-rv-num"><b>' + people.length + '</b><span>考勤人数</span></div>' +
@@ -352,11 +384,11 @@ document.addEventListener('DOMContentLoaded', function () {
     var rows = filtered();
     if (!rows.length) return CJ.toast('当前没有可导出的数据');
     var h = '<html><head><meta charset="utf-8"></head><body><table border="1">' +
-      '<tr><td colspan="11" style="font-size:18px;font-weight:700;text-align:center">项目考勤表</td></tr>' +
-      '<tr><td colspan="11">筛选条件：' + KQ.esc(filterText()) + '　导出时间：' + KQ.esc(KQ.todayStamp()) + '</td></tr>' +
-      '<tr><th>序号</th><th>单号</th><th>名称</th><th>类型</th><th>考勤月份</th><th>考勤人数</th><th>考勤人</th><th>部门</th><th>状态</th><th>审核节点</th><th>创建人</th></tr>';
+      '<tr><td colspan="12" style="font-size:18px;font-weight:700;text-align:center">项目考勤表</td></tr>' +
+      '<tr><td colspan="12">筛选条件：' + KQ.esc(filterText()) + '　导出时间：' + KQ.esc(KQ.todayStamp()) + '</td></tr>' +
+      '<tr><th>序号</th><th>单号</th><th>名称</th><th>类型</th><th>施工队</th><th>考勤月份</th><th>考勤人数</th><th>考勤人</th><th>部门</th><th>状态</th><th>审核节点</th><th>创建人</th></tr>';
     rows.forEach(function (r, i) {
-      h += '<tr><td>' + (i + 1) + '</td><td>' + KQ.esc(r.id) + '</td><td>' + KQ.esc(r.name) + '</td><td>' + KQ.esc(r.type) + '</td><td>' + KQ.esc(r.month) + '</td><td>' + r.people.length + '</td><td>' + KQ.esc(KQ.peopleOf(r).map(function (p) { return p.name; }).join('、')) + '</td><td>' + KQ.esc(r.dept) + '</td><td>' + KQ.statusText(r.status) + '</td><td>' + KQ.esc(r.node) + '</td><td>' + KQ.esc(r.creator + ' ' + r.createdAt) + '</td></tr>';
+      h += '<tr><td>' + (i + 1) + '</td><td>' + KQ.esc(r.id) + '</td><td>' + KQ.esc(r.name) + '</td><td>' + KQ.esc(r.type) + '</td><td>' + KQ.esc(teamOfRecord(r) || '—') + '</td><td>' + KQ.esc(r.month) + '</td><td>' + r.people.length + '</td><td>' + KQ.esc(KQ.peopleOf(r).map(function (p) { return p.name; }).join('、')) + '</td><td>' + KQ.esc(r.dept) + '</td><td>' + KQ.statusText(r.status) + '</td><td>' + KQ.esc(r.node) + '</td><td>' + KQ.esc(r.creator + ' ' + r.createdAt) + '</td></tr>';
     });
     h += '</table></body></html>';
     var blob = new Blob(['\ufeff' + h], { type: 'application/vnd.ms-excel;charset=utf-8' });
@@ -397,8 +429,11 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td>' + numText(st.ot) + '</td><td></td></tr>';
     }).join('');
 
+    var own = rec.type === '自有';
     var teamParts = String(rec.dept || '').split('/');
-    var team = (teamParts[1] || teamParts[0] || '').trim();
+    var deptTeam = (teamParts[1] || teamParts[0] || '').trim();
+    /* 自有人员考勤表显示“自营队”；外包/临时工显示分包队伍（施工队） */
+    var teamText = own ? '自营队' : ('分包队伍：' + (rec.team || deptTeam || '—'));
     var style = 'body{margin:0;padding:0;color:#000;font-family:"SimSun","Microsoft YaHei",Arial,sans-serif;}' +
       '.sheet{width:100%;}' +
       'h1{font-family:"SimHei","Microsoft YaHei",Arial,sans-serif;font-size:18pt;font-weight:700;letter-spacing:3pt;text-align:center;margin:0 0 2.5mm;}' +
@@ -417,7 +452,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>民技工考勤表-' + KQ.esc(rec.id) + '</title><style>' + style + '</style></head><body>' +
       '<div class="sheet"><h1>民技工考勤表</h1>' +
-      '<div class="meta"><span>考勤月份：' + KQ.esc(monthCn(rec.month)) + '</span><span>分包队伍：' + KQ.esc(team || '—') + '</span></div>' +
+      '<div class="meta"><span>考勤月份：' + KQ.esc(monthCn(rec.month)) + '</span><span>' + KQ.esc(teamText) + '</span></div>' +
       '<table><colgroup><col style="width:3.4%"><col style="width:8.4%">' + dayCol +
       '<col style="width:5.6%"><col style="width:5.4%"><col style="width:13.2%"></colgroup>' +
       '<thead><tr><th>序号</th><th>姓名</th>' + dayHead + '<th>出勤<br>天数</th><th>加班<br>小时</th><th>签字确认</th></tr></thead>' +
