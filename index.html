@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 首页</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="框架/框架.css">
+<style>
+  .welcome{
+    display:flex;align-items:center;gap:18px;padding:20px 22px;
+  }
+  .welcome .wavatar{
+    width:62px;height:62px;border-radius:50%;background:#eef2f8;flex:0 0 62px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .welcome .wavatar svg{width:32px;height:32px;stroke:#9aa7b8;fill:none;stroke-width:1.5;}
+  .welcome .wtxt{flex:1;min-width:0;}
+  .welcome .wtxt h2{
+    margin:0 0 6px;font-size:15.5px;font-weight:400;color:#1d2733;line-height:1.7;
+  }
+  .welcome .wtxt h2 b{font-weight:700;color:#12233d;}
+  .welcome .wtxt h2 .blue{color:var(--primary);font-weight:700;}
+  .welcome .wmeta{display:flex;align-items:center;gap:22px;color:var(--muted);font-size:12.5px;}
+  .welcome .wmeta span{display:inline-flex;align-items:center;gap:5px;}
+  .welcome .wmeta svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;}
+  .empty-ico{font-size:0;}
+</style>
+</head>
+<body>
+<script src="框架/菜单.js"></script>
+<script src="框架/框架.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '首页', page: '首页' });
+  var now = new Date();
+  var week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][now.getDay()];
+  var dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + week;
+  var timeStr = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  var notices = [
+    { tag:'通知', title:'关于源代码知识产权权属的工作函', date:'2026-10-20' },
+    { tag:'通知', title:'关于集团公司1.0线上管理系统正式上线暨开展系统操作培训的通知', date:'2026-09-29' },
+    { tag:'通知', title:'中秋放假通知', date:'2026-09-28' }
+  ];
+
+  var h = '';
+
+  /* 欢迎卡 */
+  h += '<div class="card"><div class="welcome">' +
+       '<div class="wavatar">' + CJ.svg('user') + '</div>' +
+       '<div class="wtxt"><h2><span class="blue">综合管理中心 / 员工 / 王春海</span> 欢迎您使用 <b>郴江电力内部管理系统</b></h2>' +
+       '<div class="wmeta"><span>' + CJ.svg('fullscreen') + dateStr + '</span><span>' + CJ.svg('refresh') + timeStr + '</span></div></div>' +
+       '</div></div>';
+
+  /* 通知公告 */
+  h += '<div class="card flush"><div class="sec-title"><h3>通知公告</h3><span class="more" id="noticeMore">更多</span></div>';
+  notices.forEach(function (n, i) {
+    h += '<div class="notice-row" data-i="' + i + '"><span class="tag tag-blue">' + n.tag + '</span>' +
+         '<span class="nt">' + n.title + '</span><span class="nd">' + n.date + '</span></div>';
+  });
+  h += '</div>';
+
+  /* 快捷入口 */
+  h += '<div class="card flush"><div class="sec-title"><h3>快捷入口</h3></div><div class="quick">' +
+       '<div class="quick-card" data-q="todo"><span class="qi">' + CJ.svg('todo') + '</span>' +
+       '<div><div class="qk">待办事项</div><div class="qv">0<small style="font-size:12px;font-weight:400">项</small></div></div></div>' +
+       '<div class="quick-card" data-q="task"><span class="qi">' + CJ.svg('doc') + '</span>' +
+       '<div><div class="qk">协同任务</div><div class="qv">0<small style="font-size:12px;font-weight:400">项</small></div></div></div>' +
+       '</div></div>';
+
+  /* 待办事项（空态） */
+  h += '<div class="card flush"><div class="sec-title"><h3>待办事项</h3><span class="more" id="todoMore">更多</span></div>' +
+       '<div class="empty"><svg class="ico" viewBox="0 0 120 96" fill="none" stroke="#dfe5ee" stroke-width="1.4">' +
+       '<path d="M22 40h76l-8 36H30z"/><path d="M22 40l10-14h56l10 14"/><path d="M52 40l4 8h8l4-8"/>' +
+       '</svg><p>暂无待办任务</p></div></div>';
+
+  /* 协同任务（空态） */
+  h += '<div class="card flush"><div class="sec-title"><h3>协同任务</h3><span class="more" id="taskMore">更多</span></div>' +
+       '<div class="empty"><svg class="ico" viewBox="0 0 120 96" fill="none" stroke="#dfe5ee" stroke-width="1.4">' +
+       '<path d="M22 40h76l-8 36H30z"/><path d="M22 40l10-14h56l10 14"/><path d="M52 40l4 8h8l4-8"/>' +
+       '</svg><p>暂无协同任务</p></div></div>';
+
+  content.innerHTML = h;
+
+  /* ---- 交互 ---- */
+  document.querySelectorAll('.notice-row').forEach(function (row) {
+    row.addEventListener('click', function () {
+      var n = notices[+row.dataset.i];
+      CJ.openModal({
+        title: n.title,
+        width: '680px',
+        html: '<div style="padding:4px 2px 10px;color:#7b8798;font-size:12.5px">' +
+              '<span class="tag tag-blue">' + n.tag + '</span> 发布时间：' + n.date + ' · 发布部门：综合管理部</div>' +
+              '<div style="line-height:1.9;color:#1d2733;font-size:13.5px">' +
+              '<p>' + n.title + '</p><p>各位同事：</p>' +
+              '<p>为规范系统使用与流程管理，现将相关事项通知如下，请各部门负责人组织本部门人员学习并按要求执行。执行过程中如遇流程或权限问题，可在系统「协同办公」中提交协同任务，由综合管理中心统一受理。</p>' +
+              '<p>特此通知。</p><p style="text-align:right;color:#6a7686">综合管理中心<br>2026 年</p></div>',
+        footer: '<button class="btn btn-primary" data-close="1">我知道了</button>'
+      });
+    });
+  });
+
+  document.querySelectorAll('.quick-card').forEach(function (c) {
+    c.addEventListener('click', function () {
+      var label = c.dataset.q === 'todo' ? '待办事项' : '协同任务';
+      CJ.toast('「' + label + '」详情页在后续批次实现，当前批次为框架 + 首页 + 项目管理');
+    });
+  });
+
+  ['noticeMore','todoMore','taskMore'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () {
+      CJ.toast('更多列表页在后续批次实现');
+    });
+  });
+});
+</script>
+</body>
+</html>
