@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function select(label, name, value, opts, span, req, emptyText) {
     var h = '<div class="field' + (span ? ' ' + span : '') + '"><label>' + label + (req ? '<i>*</i>' : '') + '</label><select id="f_' + name + '" name="' + name + '">';
-    h += '<option value="">' + esc(emptyText || '请选择') + '</option>';
+    if (emptyText !== false) h += '<option value="">' + esc(emptyText || '请选择') + '</option>';
     opts.forEach(function (o) {
       var v = typeof o === 'string' ? o : o.value;
       var t = typeof o === 'string' ? o : o.text;
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (isView) {
       body += ro('姓　名', d.name) + ro('手机号码', d.phone) + ro('身份证号', d.idCard);
       body += ro('归属部门', d.dept) + ro('工　种', d.trade) + ro('类　型', d.type, '', '用工周期：' + (d.staffType === 'temp' ? '临时工' : '长期工'));
-      body += ro('所属施工队', d.team) + ro('国网准入', d.accessStatus) + ro('状　态', LW.STATUS_TEXT[d.status] || d.status);
+      body += ro('所属施工队', d.team) + ro('国网准入', d.accessStatus) + ro('是否综合岗', d.comprehensive || '否') + ro('状　态', LW.STATUS_TEXT[d.status] || d.status);
       body += ro('备　注', d.remark || '无', 'span3');
     } else {
       body += input('姓　名', 'name', d.name, '请输入姓名，2–20 字', '', true);
@@ -210,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
         LW.TEAMS.map(function (t) { return '<option value="' + esc(t.name) + '"' + (d.team === t.name ? ' selected' : '') + '>' + esc(t.name) + ' · ' + esc(t.company) + '</option>'; }).join('') +
         '</select><div class="hint" id="teamHint">自有人员选填；外包 / 临时工必须选择施工队。</div></div>';
       body += select('国网准入', 'accessStatus', d.accessStatus || '已准入', [{ value: '已准入', text: '已准入' }, { value: '未准入', text: '未准入' }], '', true);
+      body += select('是否综合岗', 'comprehensive', d.comprehensive || '否', [{ value: '是', text: '是' }, { value: '否', text: '否' }], '', false, false);
       body += select('状　态', 'status', d.status || 'effective', statusOptions(), '', true);
       body += '<div class="field span3"><label>备　注</label><textarea name="remark" id="f_remark" placeholder="说明人员来源、技能、特殊约定；户名与姓名不一致时必须在此说明" style="min-height:60px">' + esc(d.remark || '') + '</textarea><div class="hint">户名与姓名不一致时，必须填写代领原因与持卡人关系。</div></div>';
     }
@@ -808,6 +809,7 @@ document.addEventListener('DOMContentLoaded', function () {
       type: val('type'),
       team: val('team'),
       accessStatus: val('accessStatus'),
+      comprehensive: val('comprehensive') || '否',
       status: val('status'),
       remark: val('remark'),
       accountName: val('accountName'),
@@ -869,6 +871,7 @@ document.addEventListener('DOMContentLoaded', function () {
         laborCompany: ti.company || '',
         teamLeader: ti.leader || '',
         accessStatus: d.accessStatus || '已准入',
+        comprehensive: d.comprehensive === '是' ? '是' : '否',
         status: d.status,
         source: '手动录入',
         creator: '王春海',
@@ -907,6 +910,7 @@ document.addEventListener('DOMContentLoaded', function () {
     old.laborCompany = ti.company || '';
     old.teamLeader = ti.leader || '';
     old.accessStatus = d.accessStatus || old.accessStatus || '已准入';
+    old.comprehensive = d.comprehensive === '是' ? '是' : '否';
     var wasSealed = old.status === 'sealed';
     old.status = d.status;
     if (d.status === 'sealed' && !wasSealed) old.sealedAt = LW.todayStamp();

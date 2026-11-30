@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var state = {
     tab: 'long',
     org: '',
-    q: { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '' },
+    q: { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '', comp: '' },
     page: 1,
     size: 10
   };
@@ -137,6 +137,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (q.team && r.team !== q.team) return false;
       if (q.status && r.status !== q.status) return false;
       if (q.access && r.accessStatus !== q.access) return false;
+      if (q.comp && (r.comprehensive || '否') !== q.comp) return false;
       return true;
     });
   }
@@ -164,6 +165,12 @@ document.addEventListener('DOMContentLoaded', function () {
       : '<span class="tag tag-gray">未准入</span>';
   }
 
+  function compTag(r) {
+    return r.comprehensive === '是'
+      ? '<span class="tag tag-blue">是</span>'
+      : '<span class="tag tag-gray">否</span>';
+  }
+
   function opt(v, text, cur) {
     return '<option value="' + LW.esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + LW.esc(text) + '</option>';
   }
@@ -184,6 +191,8 @@ document.addEventListener('DOMContentLoaded', function () {
       opt('draft', '草稿', q.status) + opt('effective', '有效', q.status) + opt('sealed', '封存', q.status) + '</select></div>';
     h += '<div class="lw-f"><label>国网准入</label><select id="fAccess">' + opt('', '全部', q.access) +
       opt('已准入', '已准入', q.access) + opt('未准入', '未准入', q.access) + '</select></div>';
+    h += '<div class="lw-f"><label>是否综合岗</label><select id="fComp">' + opt('', '全部', q.comp) +
+      opt('是', '是', q.comp) + opt('否', '否', q.comp) + '</select></div>';
     h += '</div>';
     h += '<div class="lw-actions">' +
       '<button class="btn btn-primary" id="btnSearch">查询</button>' +
@@ -253,13 +262,13 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="table-wrap"><table class="table lw-table" style="table-layout:fixed">' +
       '<colgroup>' +
       '<col style="width:45px"><col style="width:112px"><col style="width:126px"><col style="width:150px">' +
-      '<col style="width:50px"><col style="width:50px"><col style="width:82px"><col style="width:100px">' +
-      '<col style="width:158px"><col style="width:70px"><col style="width:88px"><col style="width:96px"><col style="width:150px">' +
+      '<col style="width:50px"><col style="width:50px"><col style="width:82px"><col style="width:86px"><col style="width:100px">' +
+      '<col style="width:140px"><col style="width:70px"><col style="width:78px"><col style="width:96px"><col style="width:150px">' +
       '</colgroup>' +
-      '<thead><tr><th class="center">序</th><th>姓名</th><th>手机号</th><th>身份证</th><th class="center">性别</th><th class="center">年龄</th><th class="center">国网准入</th><th class="center">工价</th><th>施工队</th><th class="center">状态</th><th class="center">来源</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
+      '<thead><tr><th class="center">序</th><th>姓名</th><th>手机号</th><th>身份证</th><th class="center">性别</th><th class="center">年龄</th><th class="center">国网准入</th><th class="center">是否综合岗</th><th class="center">工价</th><th>施工队</th><th class="center">状态</th><th class="center">来源</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
 
     if (!shown.length) {
-      h += '<tr><td colspan="13" class="lw-empty">没有符合条件的人员<br>换个筛选条件，或点击右上角 <b id="emptyNew">+ 新增劳务人员</b> 直接录入</td></tr>';
+      h += '<tr><td colspan="14" class="lw-empty">没有符合条件的人员<br>换个筛选条件，或点击右上角 <b id="emptyNew">+ 新增劳务人员</b> 直接录入</td></tr>';
     } else {
       shown.forEach(function (r, i) {
         var ti = LW.teamInfo(r.team);
@@ -271,6 +280,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '<td class="center">' + LW.esc(r.gender) + '</td>' +
           '<td class="center num">' + LW.esc(r.age) + '</td>' +
           '<td class="center">' + accessTag(r) + '</td>' +
+          '<td class="center">' + compTag(r) + '</td>' +
           '<td class="center"><span class="lw-wage">' + Number(r.wage).toFixed(2) + ' <small>元/天</small></span></td>' +
           '<td><div class="lw-sub" style="max-width:150px" title="' + LW.esc(r.team) + '">' + LW.esc(r.team) + '</div><div class="lw-sub">' + LW.esc(ti.company) + '</div></td>' +
           '<td class="center">' + statusTag(r) + '</td>' +
@@ -312,6 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
     state.q.team = document.querySelector('#fTeam').value;
     state.q.status = document.querySelector('#fStatus').value;
     state.q.access = document.querySelector('#fAccess').value;
+    state.q.comp = document.querySelector('#fComp').value;
   }
 
   function find(id) {
@@ -402,7 +413,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     document.querySelector('#btnSearch').onclick = doSearch;
     document.querySelector('#btnReset').onclick = function () {
-      state.q = { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '' };
+      state.q = { name: '', idCard: '', phone: '', trade: '', insurance: '', team: '', status: '', access: '', comp: '' };
       state.page = 1;
       render();
     };

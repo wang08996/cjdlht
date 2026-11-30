@@ -175,7 +175,7 @@
     var creators = ["邝嘉敏", "王春海", "李婷"];
     var areas = { "郴州公司": "431002", "娄底公司": "431302", "常德公司": "430702", "长沙公司": "430102", "衡阳公司": "430405" };
 
-    return names.map(function (w, i) {
+    var people = names.map(function (w, i) {
       var org = orgOfDept(DEPTS[i % DEPTS.length]);
       var deptIndex = i % DEPTS.length;
       var dept = DEPTS[deptIndex];
@@ -211,6 +211,7 @@
         laborCompany: ti.company,
         teamLeader: ti.leader,
         accessStatus: access,
+        comprehensive: '否',
         status: status,
         source: (i === 0 || i % 4 === 0) ? "准入申请" : "手动录入",
         creator: creators[i % creators.length],
@@ -237,6 +238,10 @@
         }]
       };
     });
+    people.forEach(function (p) {
+      if (p.name === "王大伟") p.comprehensive = "是";
+    });
+    return people;
   }
 
   function seedTeams() {
@@ -315,6 +320,9 @@
       list = seedPeople();
       write(PERSON_KEY, list);
     }
+    list.forEach(function (r) {
+      if (r.comprehensive !== '是') r.comprehensive = '否';
+    });
     return list;
   };
 

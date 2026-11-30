@@ -181,6 +181,8 @@
 </style>
 </head>
 <body>
+<script src="../../框架/lib/cpexcel.js"></script>
+<script src="../../框架/lib/xlsx-js-style.min.js"></script>
 <script src="../../框架/菜单.js"></script>
 <script src="../../框架/框架.js"></script>
 <script src="../../框架/现场数据.js"></script>
@@ -198,6 +200,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var readonly = false;
   var modeLabel = '新增考勤';
   var expandedPids = {};
+  var LW_INDEX = buildLwIndex();
 
   if (mode === 'view') modeLabel = '查看考勤';
   else if (mode === 'edit') modeLabel = '修改考勤';
@@ -239,6 +242,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
   /* 外包 / 临时工考勤必须指定施工队，自有人员不需要 */
   function needTeam() { return rec.type === '外包' || rec.type === '临时工' || rec.type === '临时'; }
+
+  function buildLwIndex() {
+    var idx = { byName: {}, byCard: {}, byNamePhone: {}, nameCount: {} };
+    try {
+      (LW.load() || []).forEach(function (p) {
+        if (!p || !p.name) return;
+        idx.byName[p.name] = p;
+        idx.nameCount[p.name] = (idx.nameCount[p.name] || 0) + 1;
+        if (p.idCard) idx.byCard[String(p.idCard).toUpperCase()] = p;
+        if (p.phone) idx.byNamePhone[p.name + '|' + String(p.phone)] = p;
+      });
+    } catch (e) {}
+    return idx;
+  }
+
+  function lwByPerson(pid) {
+    var p = KQ.personById(pid);
+    return p ? (LW_INDEX.byName[p.name] || null) : null;
+  }
+
+  function isComprehensive(pid) {
+    var lw = lwByPerson(pid);
+    return !!(lw && lw.comprehensive === '是');
+  }
 
   function outsourceTeams() {
     var list = (window.LW && LW.TEAMS) || [];
@@ -375,6 +402,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<div class="dt-bar">' +
         '<div class="dt-main"><div class="dt-title">考勤明细</div>' +
           '<div class="dt-sub">考勤人数 <b style="color:var(--primary);font-family:var(--mono)">' + rec.people.length + '</b> 人　·　' + KQ.esc(rec.month) + ' 共 ' + dates.length + ' 天　·　<span class="kq-pull-hint">选择人员后自动带出「日完工」点工</span></div></div>' +
+        (mode === 'new' && !readonly ? '<button class="btn" id="btnImport">Excel导入</button>' : '') +
         (!readonly ? '<button class="btn" id="btnPick">人员选择</button>' : '') +
       '</div>' +
       pendingAlertHtml() +
@@ -416,6 +444,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function ensureProjectRows(pid) {
     rec.projectRows = rec.projectRows || {};
+    if (isComprehensive(pid)) {
+      rec.projectRows[pid] = [];
+      return [];
+    }
     if (!Object.prototype.hasOwnProperty.call(rec.projectRows, pid) || !Array.isArray(rec.projectRows[pid])) {
       rec.projectRows[pid] = autoProjectRows(pid);
     }
@@ -431,6 +463,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function autoProjectRows(pid) {
+    if (isComprehensive(pid)) return [];
     var p = KQ.personById(pid);
     if (!p) return [];
     var s = KQ.stats(rec, pid);
@@ -491,6 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function pendingProjectPeople() {
     return (rec.people || []).filter(function (pid) {
+      if (isComprehensive(pid)) return false;
       var rows = ensureProjectRows(pid);
       return rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
     }).map(function (pid) {
@@ -519,6 +553,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function projectMismatch(pid) {
+    if (isComprehensive(pid)) return false;
     var d = projectDiff(pid);
     return Math.abs(d.days) > 0.05 || Math.abs(d.ot) > 0.05;
   }
@@ -534,19 +569,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function projectPanelHtml(pid, dateCount) {
     var p = KQ.personById(pid);
+    var comp = isComprehensive(pid);
     var rows = ensureProjectRows(pid);
     var s = KQ.stats(rec, pid);
     var ps = projectStats(pid);
     var diff = projectDiff(pid);
-    var bad = Math.abs(diff.days) > 0.05 || Math.abs(diff.ot) > 0.05;
-    var hasPending = rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
+    var bad = !comp && (Math.abs(diff.days) > 0.05 || Math.abs(diff.ot) > 0.05);
+    var hasPending = !comp && rows.some(function (r) { return !String((r && r.proj) || '').trim(); });
     var h = '<tr class="kq-proj-row" data-proj-of="' + pid + '"><td colspan="' + (dateCount + 5) + '">' +
       '<div class="kq-proj-box">' +
       '<div class="kq-proj-head"><b>项目分摊</b><span class="hint-text">' + KQ.esc(p ? p.name : '') + ' · ' + KQ.esc(rec.month) + '</span>' +
-      (readonly ? '' : '<span class="link proj-add-link" data-add-proj="' + pid + '" title="增加项目">增加项目</span>') +
+      (comp ? '' : (readonly ? '' : '<span class="link proj-add-link" data-add-proj="' + pid + '" title="增加项目">增加项目</span>')) +
       '<span class="grow"></span>' +
-      (readonly ? '<span class="hint-text">只读</span>' : '<span class="hint-text">项目出勤、加班合计须与考勤合计一致</span>') + '</div>' +
+      (comp ? '<span class="hint-text">综合岗免项目关联，考勤照常计入工资底账</span>' : (readonly ? '<span class="hint-text">只读</span>' : '<span class="hint-text">项目出勤、加班合计须与考勤合计一致</span>')) + '</div>' +
       '<div class="kq-proj-lines">';
+
+    if (comp) {
+      h += '<div class="kq-proj-empty">综合岗人员无需关联项目；本月出勤、加班仍计入工资底账。</div>';
+      h += '</div><div class="kq-proj-foot">' +
+        '<span>考勤合计 <b>' + fmt(s.days) + '</b> 天 / <b>' + fmt(s.ot) + '</b> H</span>' +
+        '<span class="ok">免项目分摊</span>' +
+        '</div></div></td></tr>';
+      return h;
+    }
 
     if (!rows.length) {
       h += '<div class="kq-proj-empty">暂无项目分摊' + (readonly ? '。' : '，请点击上方「增加项目」') + '</div>';
@@ -786,7 +831,8 @@ document.addEventListener('DOMContentLoaded', function () {
         h += '<tr data-pid="' + pid + '">' +
           '<td class="kq-sticky1 num">' + (idx + 1) + '</td>' +
           '<td class="kq-sticky2 kq-name-cell"><div><span class="n kq-name-link" data-point-pid="' + pid + '" title="点击查看点工记录">' + KQ.esc(p.name) + '</span>' +
-            '<span class="kq-tag">' + KQ.esc(p.employ) + '</span><span class="kq-tag blue">' + KQ.esc(p.kind) + '</span></div></td>' +
+            '<span class="kq-tag">' + KQ.esc(p.employ) + '</span><span class="kq-tag blue">' + KQ.esc(p.kind) + '</span>' +
+            (isComprehensive(pid) ? '<span class="kq-tag blue">综合岗</span>' : '') + '</div></td>' +
           '<td class="kq-expandcell"><button class="kq-expand' + (expandedPids[pid] ? ' open' : '') + (bad ? ' bad' : '') + '" type="button" data-expand="' + pid + '" title="' + (hasPending ? '存在待选择项目' : (bad ? '项目分摊与考勤合计不一致' : '展开人员项目明细')) + '">' + (expandedPids[pid] ? '−' : '+') + '</button></td>' +
           '<td class="kq-sticky3"><div class="kq-sub">' +
             '<div class="kq-sub-top"><span>出勤/天 <b data-subdays="' + pid + '">' + fmt(s.days) + '</b> 天</span></div>' +
@@ -1013,6 +1059,8 @@ document.addEventListener('DOMContentLoaded', function () {
     syncTeamField();
     autoFillName();
 
+    var importBtn = document.querySelector('#btnImport');
+    if (importBtn) importBtn.onclick = openImportModal;
     var pick = document.querySelector('#btnPick');
     if (pick) pick.onclick = openPersonPicker;
     var emptyPick = document.querySelector('#emptyPick');
@@ -1154,6 +1202,7 @@ document.addEventListener('DOMContentLoaded', function () {
     ((window.CJS && CJS.PROJECTS) || []).forEach(function (x) { if (x && x.name) known[x.name] = 1; });
     var pendingPerson = null, invalidPerson = null, invalidReason = '';
     rec.people.forEach(function (pid) {
+      if (isComprehensive(pid)) return;
       var rows = ensureProjectRows(pid);
       var seen = {};
       rows.forEach(function (r) {
@@ -1184,6 +1233,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var badPerson = null;
     rec.people.forEach(function (pid) {
+      if (isComprehensive(pid)) return;
       ensureProjectRows(pid);
       if (!badPerson && projectMismatch(pid)) badPerson = pid;
     });
@@ -1246,12 +1296,322 @@ document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () { location.href = '项目考勤表.html'; }, 550);
   }
 
+  /* ---------------- Excel 导入 ---------------- */
+  function csvCell(v) {
+    v = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+
+  function downloadAttendanceTemplate(month) {
+    if (!/^\d{4}-\d{2}$/.test(month || '')) { CJ.toast('请先选择模板月份'); return; }
+    var dates = KQ.monthDates(month);
+    var head = ['姓名', '手机号', '身份证号', '备注'];
+    dates.forEach(function (d) {
+      head.push(d.day + '日出勤(天)');
+    });
+    dates.forEach(function (d) {
+      head.push(d.day + '日加班(H)');
+    });
+    var sample = LW_INDEX.byName['王大伟'] || KQ.PEOPLE[0] || {};
+    var sampleRow = [sample.name || '张三', sample.phone || '', sample.idCard || sample.idcard || '', '示例行，正式导入前请删除'];
+    dates.forEach(function (d, i) {
+      sampleRow.push(i === 0 ? '1' : '');
+    });
+    dates.forEach(function (d, i) {
+      sampleRow.push(i === 0 ? '0' : '');
+    });
+    var aoa = [['模板月份', month], head, sampleRow];
+
+    if (window.XLSX) {
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      var baseWidths = [12, 16, 20, 16];
+      ws['!cols'] = head.map(function (h, i) { return i < 4 ? { wch: baseWidths[i] } : { width: 7 }; });
+      ws['!rows'] = [{ hpt: 22 }, { hpt: 34 }, { hpt: 22 }];
+      var normalStyle = { font: { sz: 10 }, alignment: { vertical: 'center' } };
+      var headerStyle = { font: { sz: 10, bold: true }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+      function styleCell(r, c, style) {
+        var addr = XLSX.utils.encode_cell({ r: r, c: c });
+        var cell = ws[addr];
+        if (cell) cell.s = style;
+      }
+      aoa.forEach(function (row, r) {
+        row.forEach(function (_, c) { styleCell(r, c, r === 1 ? headerStyle : normalStyle); });
+      });
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '考勤导入模板');
+      XLSX.writeFile(wb, '考勤导入模板_' + month + '.xlsx');
+      CJ.toast('模板已下载，请按所选月份填写');
+      return;
+    }
+
+    var lines = aoa.map(function (line) { return line.map(csvCell).join(','); });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '考勤导入模板_' + month + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    CJ.toast('模板已下载，请按所选月份填写');
+  }
+
+  function parseCsvText(text) {
+    text = String(text || '').replace(/^\ufeff/, '');
+    var rows = [], row = [], cur = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { cur += '"'; i++; } else q = false;
+        } else cur += ch;
+      } else {
+        if (ch === '"') q = true;
+        else if (ch === ',') { row.push(cur); cur = ''; }
+        else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+        else if (ch !== '\r') cur += ch;
+      }
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c || '').trim() !== ''; }); });
+  }
+
+  function matchImportPerson(name, phone, card) {
+    name = String(name || '').trim();
+    phone = String(phone || '').trim();
+    card = String(card || '').trim().toUpperCase();
+    if (!name) return { error: '姓名为空' };
+    var lw = null;
+    if (card) lw = LW_INDEX.byCard[card];
+    if (!lw && phone) lw = LW_INDEX.byNamePhone[name + '|' + phone];
+    if (!lw) {
+      if ((LW_INDEX.nameCount[name] || 0) > 1) return { error: '「' + name + '」存在重名，请补充手机号或身份证号' };
+      lw = LW_INDEX.byName[name];
+    }
+    if (!lw) return { error: '未在劳务库找到「' + name + '」' };
+    var kp = null;
+    KQ.PEOPLE.forEach(function (p) { if (p.name === lw.name) kp = p; });
+    if (!kp) return { error: '「' + name + '」不在当前考勤人员池' };
+    return { pid: kp.id, lw: lw };
+  }
+
+  function cleanImportNum(v, max) {
+    v = String(v == null ? '' : v).trim();
+    if (v === '') return { empty: true };
+    var n = Number(v);
+    if (isNaN(n)) return { error: '不是有效数字' };
+    if (n < 0 || n > max) return { error: '超出范围 0～' + max };
+    return { value: Math.round(n * 10) / 10 };
+  }
+
+  function parseImportText(text) {
+    return parseImportRows(parseCsvText(text));
+  }
+
+  function parseImportRows(rows) {
+    rows = (rows || []).map(function (r) { return (r || []).map(function (c) { return c == null ? '' : String(c); }); });
+    var fileMonth = '';
+    var start = 0;
+    if (rows.length && /模板月份/.test(String(rows[0][0] || ''))) {
+      fileMonth = String(rows[0][1] || '').trim();
+      start = 1;
+    }
+    if (fileMonth && fileMonth !== rec.month) {
+      return { ok: [], errors: ['模板月份为 ' + fileMonth + '，当前考勤月份为 ' + rec.month + '，请下载当前月份模板'] };
+    }
+    if (rows.length <= start) return { ok: [], errors: ['文件内容为空'] };
+
+    var head = rows[start] || [];
+    var base = {}, dayCols = {};
+    head.forEach(function (h, i) {
+      var t = String(h || '').trim();
+      if (/姓名/.test(t)) base.name = i;
+      else if (/手机/.test(t)) base.phone = i;
+      else if (/身份证/.test(t)) base.idcard = i;
+      else if (/备注/.test(t)) base.remark = i;
+      else {
+        var ma = /^(\d+)日.*出勤/.exec(t);
+        var mo = /^(\d+)日.*加班/.exec(t);
+        if (ma) { dayCols[+ma[1]] = dayCols[+ma[1]] || {}; dayCols[+ma[1]].a = i; }
+        if (mo) { dayCols[+mo[1]] = dayCols[+mo[1]] || {}; dayCols[+mo[1]].o = i; }
+      }
+    });
+    if (base.name == null) return { ok: [], errors: ['模板缺少「姓名」列，请下载最新模板'] };
+
+    var ok = [], errors = [], seen = {};
+    for (var r = start + 1; r < rows.length; r++) {
+      var row = rows[r] || [];
+      var name = String(row[base.name] || '').trim();
+      if (!name) continue;
+      if (/示例/.test(name) || /示例/.test(String(row[base.remark] || ''))) continue;
+      var phone = base.phone != null ? String(row[base.phone] || '').trim() : '';
+      var card = base.idcard != null ? String(row[base.idcard] || '').trim() : '';
+      var match = matchImportPerson(name, phone, card);
+      if (match.error) { errors.push('第 ' + (r + 1) + ' 行：' + match.error); continue; }
+
+      var cells = {}, rowBad = [];
+      Object.keys(dayCols).forEach(function (day) {
+        var col = dayCols[day];
+        var aRaw = col.a != null ? row[col.a] : '';
+        var oRaw = col.o != null ? row[col.o] : '';
+        var a = cleanImportNum(aRaw, 1), o = cleanImportNum(oRaw, 24);
+        if (a.error) rowBad.push(day + '日出勤' + a.error);
+        if (o.error) rowBad.push(day + '日加班' + o.error);
+        if (!a.empty || !o.empty) {
+          cells[day] = { a: a.empty ? '' : a.value, o: o.empty ? '' : o.value };
+        }
+      });
+      if (rowBad.length) { errors.push('第 ' + (r + 1) + ' 行「' + name + '」：' + rowBad.join('；')); continue; }
+      seen[match.pid] = { pid: match.pid, name: name, cells: cells };
+    }
+    Object.keys(seen).forEach(function (pid) { ok.push(seen[pid]); });
+    return { ok: ok, errors: errors };
+  }
+
+  function applyImportResult(parsed) {
+    (parsed.ok || []).forEach(function (item) {
+      if (rec.people.indexOf(item.pid) < 0) rec.people.push(item.pid);
+      var cells = rec.cells[item.pid] || KQ.blankCells(rec.month);
+      Object.keys(item.cells).forEach(function (day) {
+        var c = cells[+day - 1];
+        if (!c) return;
+        var v = item.cells[day];
+        if (v.a !== '') c.a = v.a;
+        if (v.o !== '') c.o = v.o;
+      });
+      rec.cells[item.pid] = cells;
+      ensureProjectRows(item.pid);
+    });
+    rec.dailyPull = {};
+  }
+
+  function openImportModal() {
+    var pickedFile = null;
+    var parsed = null;
+    var html =
+      '<div style="font-size:13px;line-height:1.8;color:#33455c">' +
+      '<div id="tplMonthRow" style="display:none;margin-bottom:12px;padding:10px 12px;background:#f7faff;border:1px solid #e8eef7;border-radius:5px">' +
+        '<label style="margin-right:8px">模板月份</label><input type="month" id="tplMonth" value="' + KQ.esc(rec.month) + '" style="height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px">' +
+        '<button class="btn btn-sm btn-primary" id="tplMonthOk" style="margin-left:10px">下载模板</button>' +
+      '</div>' +
+      '<div style="border:1px dashed #c8d6e8;border-radius:6px;padding:26px;text-align:center;background:#fbfdff;color:#8795a8;cursor:pointer" id="importDrop">' +
+        '<div style="font-size:28px">↑</div><div>将文件拖到此处，或<span class="link" id="importPick">点击上传</span></div>' +
+        '<div style="font-size:11.5px;margin-top:6px">仅允许导入 xls / xlsx / CSV 文件；模板不包含项目信息</div>' +
+        '<input type="file" id="importFile" accept=".xls,.xlsx,.csv" style="display:none">' +
+      '</div>' +
+      '<div style="margin:10px 0;font-size:12.5px">当前文件：<span id="importFileName" class="hint-text">未选择文件</span></div>' +
+      '<div style="margin:10px 0"><span class="link" id="importTplLink">下载模板</span></div>' +
+      '<div style="color:#b26a00;font-size:12.5px;line-height:1.7;margin-top:8px">' +
+        '<b>填写规范提示：</b><br>' +
+        '1. 姓名必填，手机号、身份证号选填；系统按身份证 → 姓名+手机号 → 姓名匹配劳务库。<br>' +
+        '2. 每日出勤范围 0～1，支持 0.5；每日加班范围 0～24；留空表示 0。<br>' +
+        '3. 已导入人员按文件填写日期覆盖原值，文件未填写的日期保留原值。<br>' +
+        '4. 模板不填写项目；仅综合岗人员允许免项目关联，非综合岗保存前仍需分配项目。' +
+      '</div>' +
+      '<div id="importResult" style="margin-top:12px"></div>' +
+      '</div>';
+
+    var modal = CJ.openModal({
+      title: '考勤数据导入',
+      width: '680px',
+      html: html,
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="importOk" disabled>确定导入</button>',
+      onMount: function (root, close) {
+        var fileInput = root.querySelector('#importFile');
+        var fileName = root.querySelector('#importFileName');
+        var drop = root.querySelector('#importDrop');
+        var okBtn = root.querySelector('#importOk');
+        var resultBox = root.querySelector('#importResult');
+
+        function showResult() {
+          if (!parsed) { resultBox.innerHTML = ''; okBtn.disabled = !pickedFile; return; }
+          var h = '<div style="padding:10px 12px;border:1px solid #e6edf6;border-radius:5px;background:#f8fafd">' +
+            '<div>可导入 <b style="color:var(--primary)">' + parsed.ok.length + '</b> 人，失败 <b style="color:' + (parsed.errors.length ? '#c9302c' : '#0f6b4a') + '">' + parsed.errors.length + '</b> 行</div>';
+          if (parsed.errors.length) h += '<div style="margin-top:6px;color:#c9302c;font-size:12px;line-height:1.7">' + parsed.errors.map(KQ.esc).join('<br>') + '</div>';
+          h += '</div>';
+          resultBox.innerHTML = h;
+          okBtn.disabled = !parsed.ok.length;
+        }
+
+        root.querySelector('#importTplLink').onclick = function () {
+          root.querySelector('#tplMonthRow').style.display = '';
+          var m = root.querySelector('#tplMonth');
+          if (m) m.focus();
+        };
+        root.querySelector('#tplMonthOk').onclick = function () {
+          downloadAttendanceTemplate(root.querySelector('#tplMonth').value);
+        };
+
+        drop.onclick = function () { fileInput.click(); };
+        root.querySelector('#importPick').onclick = function (e) { e.stopPropagation(); fileInput.click(); };
+        fileInput.onchange = function () {
+          pickedFile = fileInput.files && fileInput.files[0] || null;
+          parsed = null;
+          okBtn.textContent = '确定导入';
+          fileName.textContent = pickedFile ? pickedFile.name + '（' + Math.round(pickedFile.size / 1024) + ' KB）' : '未选择文件';
+          showResult();
+        };
+        ['dragover', 'dragenter'].forEach(function (ev) {
+          drop.addEventListener(ev, function (e) { e.preventDefault(); drop.style.borderColor = 'var(--primary)'; });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+          drop.addEventListener(ev, function (e) { e.preventDefault(); drop.style.borderColor = ''; });
+        });
+        drop.addEventListener('drop', function (e) {
+          var f = e.dataTransfer.files && e.dataTransfer.files[0];
+          if (!f) return;
+          pickedFile = f;
+          fileInput.files = e.dataTransfer.files;
+          parsed = null;
+          okBtn.textContent = '确定导入';
+          fileName.textContent = f.name + '（' + Math.round(f.size / 1024) + ' KB）';
+          showResult();
+        });
+
+        okBtn.onclick = function () {
+          if (!parsed) {
+            if (!pickedFile) { CJ.toast('请先选择要导入的文件'); return; }
+            var ext = pickedFile.name.split('.').pop().toLowerCase();
+            var reader = new FileReader();
+            reader.onload = function () {
+              try {
+                if (ext === 'csv') {
+                  parsed = parseImportText(String(reader.result || ''));
+                } else {
+                  var wb = XLSX.read(reader.result, { type: 'array' });
+                  var ws = wb.Sheets[wb.SheetNames[0]];
+                  var rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+                  parsed = parseImportRows(rows);
+                }
+                showResult();
+                if (parsed.ok.length) { okBtn.textContent = '确认导入'; CJ.toast('解析完成：可导入 ' + parsed.ok.length + ' 人'); }
+                else CJ.toast('没有可导入的人员，请检查文件');
+              } catch (err) {
+                parsed = { ok: [], errors: ['文件解析失败：' + (err && err.message ? err.message : err)] };
+                showResult();
+              }
+            };
+            reader.onerror = function () { CJ.toast('文件读取失败，请重试'); };
+            if (ext === 'csv') reader.readAsText(pickedFile, 'utf-8');
+            else if (window.XLSX) reader.readAsArrayBuffer(pickedFile);
+            else { CJ.toast('当前环境未加载 Excel 解析组件，请使用 CSV 文件'); return; }
+            return;
+          }
+          applyImportResult(parsed);
+          close();
+          renderPage();
+          CJ.toast('已导入 ' + parsed.ok.length + ' 人的考勤数据');
+        };
+      }
+    });
+  }
+
   /* ---------------- 人员选择 ---------------- */
   function openPersonPicker() {
     var temp = rec.people.slice();
     var pkPage = 1;
     var pkSize = 5;
-    var pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '' };
+    var pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '', comp: '' };
     var lwByName = {};
     try {
       ((window.LW && LW.load()) || []).forEach(function (p) {
@@ -1263,6 +1623,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var q = {};
       Object.keys(p).forEach(function (k) { q[k] = p[k]; });
       q.team = lw.team || '';
+      q.comp = lw.comprehensive === '是' ? '是' : '否';
       return q;
     });
     var companies = [], trades = [], teams = [];
@@ -1282,6 +1643,7 @@ document.addEventListener('DOMContentLoaded', function () {
         trades.map(function (t) { return '<option>' + KQ.esc(t) + '</option>'; }).join('') + '</select></div>' +
       '<div class="it"><label>施工队</label><select id="pkTeam"><option value="">全部</option>' +
         teams.map(function (t) { return '<option>' + KQ.esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="it"><label>是否综合岗</label><select id="pkComp"><option value="">全部</option><option>是</option><option>否</option></select></div>' +
       '<div class="it"><button class="btn btn-primary btn-sm" id="pkSearch">查询</button><button class="btn btn-sm" id="pkReset">重置</button></div>' +
       '</div>' +
       '<div class="table-wrap" style="max-height:355px;overflow:auto"><table class="table kq-pk-table" style="table-layout:fixed">' +
@@ -1308,6 +1670,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (pq.company && p.company !== pq.company) return false;
             if (pq.trade && p.trade !== pq.trade) return false;
             if (pq.team && p.team !== pq.team) return false;
+            if (pq.comp && p.comp !== pq.comp) return false;
             return true;
           });
         }
@@ -1333,6 +1696,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<td class="center num">' + ((pkPage - 1) * pkSize + i + 1) + '</td>' +
                 '<td class="name"><span style="font-weight:600">' + KQ.esc(p.name) + '</span> ' +
                   '<span class="kq-tag">' + KQ.esc(p.employ) + '</span><span class="kq-tag blue">' + KQ.esc(p.kind) + '</span>' +
+                  (p.comp === '是' ? '<span class="kq-tag blue">综合岗</span>' : '') +
                   '<div class="hint-text" style="font-size:11px">' + KQ.esc(p.company + ' / ' + p.dept) + '</div></td>' +
                 '<td class="center num">' + KQ.esc(p.phone) + '</td>' +
                 '<td class="center num">' + KQ.esc(p.idcard) + '</td>' +
@@ -1403,12 +1767,13 @@ document.addEventListener('DOMContentLoaded', function () {
           pq.company = $('#pkCompany').value;
           pq.trade = $('#pkTrade').value;
           pq.team = $('#pkTeam').value;
+          pq.comp = $('#pkComp').value;
           pkPage = 1; paint();
         };
         $('#pkReset').onclick = function () {
-          pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '' };
+          pq = { name: '', phone: '', idcard: '', company: '', trade: '', team: '', comp: '' };
           $('#pkName').value = ''; $('#pkPhone').value = ''; $('#pkId').value = '';
-          $('#pkCompany').value = ''; $('#pkTrade').value = ''; $('#pkTeam').value = '';
+          $('#pkCompany').value = ''; $('#pkTrade').value = ''; $('#pkTeam').value = ''; $('#pkComp').value = '';
           pkPage = 1; paint();
         };
         $('#pkName').onkeydown = function (e) { if (e.key === 'Enter') $('#pkSearch').click(); };
