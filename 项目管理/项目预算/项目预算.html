@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>郴江电力内部管理系统 - 项目预算</title>
+<title>郴江电力内部管理系统 - 实施成本编制</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../框架/框架.css">
 <style>
@@ -70,7 +70,7 @@
 <script src="预算数据.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  var content = CJ.init({ module: '项目管理', page: '项目预算' });
+  var content = CJ.init({ module: '项目管理', sub: '项目实施准备', page: '实施成本编制' });
 
   var state = { kw: '', adv: false, fProject: '', fStatus: '', fStart: '', fEnd: '', page: 1, pageSize: 20, selected: [] };
 
@@ -103,8 +103,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function head() {
     return '<div class="pg-head"><div class="t">' +
-      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">项目管理 / <b style="color:var(--text)">项目预算</b></div>' +
-      '<h1>项目预算</h1>' +
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">项目管理 / 项目实施准备 / <b style="color:var(--text)">实施成本编制</b></div>' +
+      '<h1>实施成本编制</h1>' +
       '<div class="desc">按项目编制人工、材料、机械、费用四类预算，提交后经成本中心、总经理审批，作为项目成本控制与付款依据。</div>' +
       '</div><div class="acts">' +
       '<button class="btn btn-primary" id="btnAdd">+ 新增</button>' +
@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '<span class="sub">' + String(b.createdAt || '').slice(0, 10) + '</span></div></td>' +
         '<td class="center"><div class="row-ops">' + ops + '</div></td>' +
         '</tr>';
-    }).join('') : '<tr><td colspan="10" class="table-empty">没有符合条件的项目预算</td></tr>';
+    }).join('') : '<tr><td colspan="10" class="table-empty">没有符合条件的实施成本编制记录</td></tr>';
 
     return '<div class="table-wrap"><table class="table budget-table">' +
       '<colgroup><col style="width:36px"><col style="width:82px"><col style="width:240px"><col style="width:116px">' +
@@ -407,7 +407,7 @@ document.addEventListener('DOMContentLoaded', function () {
       title: '邀请组织内成员填写',
       width: '520px',
       html: '<div style="background:#fff8e8;border:1px solid #f6dcc0;color:#8a5a00;padding:8px 10px;font-size:12.5px;border-radius:4px;margin-bottom:12px">有权限的成员扫码或点击消息，可在微信内跳转至对应单据</div>' +
-        '<div class="qr-wrap"><div class="p-name">项目预算</div><div class="p-sub">郴江电力 · 项目管理</div>' +
+        '<div class="qr-wrap"><div class="p-name">实施成本编制</div><div class="p-sub">郴江电力 · 项目管理</div>' +
         '<div class="qr-grid">' + qrSvg() + '</div>' +
         '<div class="qr-note">用微信扫一扫打开</div></div>',
       footer: '<button class="btn" id="btnSaveQr">保存二维码</button><button class="btn" id="btnCopyLink">复制链接</button>',

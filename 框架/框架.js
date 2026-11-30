@@ -238,7 +238,8 @@
               ki.addEventListener("click", function (ev) {
                 ev.stopPropagation();
                 if (m.built && c.built && k.built && k.file) {
-                  location.href = linkTo(m.folder + "/" + c.folder, k.file);
+                  var grandFolder = [m.folder, c.folder, k.folder].filter(Boolean).join("/");
+                  location.href = linkTo(grandFolder, k.file);
                 } else {
                   toast("「" + k.name + "」属于后续批次，本原型当前批次未包含");
                 }
@@ -286,6 +287,7 @@
       '<button class="tb-btn" id="cj-burger" title="收起/展开菜单">' + svg("menu") + "</button>" +
       '<div class="crumb"><a href="' + HOME + '">首页</a>' +
       (moduleName && moduleName !== "首页" ? '<span>/</span><span>' + moduleName + "</span>" : "") +
+      (subName ? '<span>/</span><span>' + subName + "</span>" : "") +
       (pageName && pageName !== "首页" && pageName !== moduleName ? '<span>/</span><span class="crumb-cur">' + pageName + "</span>" : "") + "</div>" +
       '<select class="region-select" id="cj-region"><option>全部区域公司</option><option>集团总部</option><option>郴州公司</option><option>常德公司</option><option>长沙公司</option></select>' +
       '<div class="menu-search"><input id="cj-menu-search" placeholder="请输入菜单内容" autocomplete="off">' +
@@ -340,7 +342,7 @@
       toast("当前登录：" + (CJ.user.dept || "—") + " / 员工 / " + (CJ.user.name || "—"));
     });
 
-    /* 菜单搜索：过滤二级菜单 */
+    /* 菜单搜索：支持二级、三级菜单过滤 */
     var search = document.getElementById("cj-menu-search");
     search.addEventListener("input", function () {
       var kw = search.value.trim();
@@ -348,8 +350,23 @@
         kids.classList.toggle("show", kw ? true : kids.classList.contains("force-hide") ? false : kids.classList.contains("show"));
       });
       menuBox.querySelectorAll(".m-child").forEach(function (kid) {
-        var hit = !kw || kid.dataset.name.indexOf(kw) > -1;
-        kid.style.display = hit ? "" : "none";
+        var sub = kid.nextElementSibling && kid.nextElementSibling.classList.contains("m-sub") ? kid.nextElementSibling : null;
+        var items = sub ? Array.prototype.slice.call(sub.children) : [];
+        var childHit = !kw || kid.dataset.name.indexOf(kw) > -1;
+        var matched = items.filter(function (x) { return x.dataset.name.indexOf(kw) > -1; });
+        if (!kw) {
+          kid.style.display = "";
+          items.forEach(function (x) { x.style.display = ""; });
+          return;
+        }
+        var showKid = childHit || matched.length > 0;
+        kid.style.display = showKid ? "" : "none";
+        if (sub) {
+          sub.classList.add("show");
+          items.forEach(function (x) {
+            x.style.display = (childHit || matched.indexOf(x) > -1) ? "" : "none";
+          });
+        }
       });
       if (kw) {
         menuBox.querySelectorAll(".m-item").forEach(function (i) { i.classList.add("open"); });

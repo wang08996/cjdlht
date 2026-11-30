@@ -18,26 +18,29 @@ window.CJ_MENU = [
     children: [
       { name: "项目开发", file: "项目开发.html", built: true, children: [] },
       { name: "项目立项", file: "项目立项.html", built: true, children: [] },
-      { name: "项目预算", file: "项目预算.html", folder: "项目预算", built: true, children: [] },
       {
         name: "项目实施准备", file: "项目实施准备.html", built: true,
-        children: [{ name: "工期计划及人员安排" }, { name: "保险购买申请" }]
+        children: [
+          { name: "实施成本编制", folder: "项目预算", file: "项目预算.html", built: true },
+          { name: "工期计划及人员安排" },
+          { name: "保险购买申请" }
+        ]
       },
       {
         name: "项目实施过程", file: "项目实施过程.html", built: true,
-        children: [{ name: "材料计划审批" }, { name: "项目实施" }]
+        children: [{ name: "材料计划申请审批" }, { name: "项目实施" }]
       },
       {
         name: "项目结算与决算", file: "项目结算与决算.html", built: true,
         children: [
-          { name: "开票申请" }, { name: "项目非发票收入" }, { name: "项目结算申请" },
-          { name: "项目结算定案" }, { name: "项目收款核销" }
+          { name: "项目非发票收入" }, { name: "项目结算申请" }, { name: "项目结算定案" },
+          { name: "项目清算" }, { name: "项目收款核销" }, { name: "开票申请" }
         ]
       },
       {
         name: "项目查询", file: "项目查询.html", built: true,
         children: [
-          { name: "项目状态查询" }, { name: "项目资料查询" }, { name: "项目主合同" },
+          { name: "项目主合同" }, { name: "项目状态查询" }, { name: "项目资料查询" },
           { name: "支出合同" }, { name: "管理体系/服务认证合同管理" }
         ]
       }

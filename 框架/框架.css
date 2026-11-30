@@ -109,6 +109,20 @@ ul,ol{margin:0;padding:0;list-style:none;}
 .m-child.active{color:#fff;background:rgba(26,112,214,.28);box-shadow:inset 2px 0 0 var(--primary);}
 .m-child.disabled{color:#5c6b80;cursor:default;}
 .m-child.disabled:hover{background:transparent;color:#5c6b80;}
+.m-child .k-arrow{width:12px;height:12px;flex:0 0 12px;margin-left:auto;transition:transform .2s;opacity:.65;}
+.m-child.open .k-arrow{transform:rotate(180deg);}
+.m-child .k-arrow svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;}
+.m-sub{display:none;background:rgba(0,0,0,.12);}
+.m-sub.show{display:block;}
+.m-sub-item{
+  display:flex;align-items:center;height:36px;padding:0 12px 0 64px;
+  color:var(--nav-text-dim);font-size:12.5px;cursor:pointer;
+  position:relative;transition:background .15s,color .15s;
+}
+.m-sub-item:hover{background:var(--nav-hover);color:#e6edf7;}
+.m-sub-item.active{color:#fff;background:rgba(26,112,214,.28);box-shadow:inset 2px 0 0 var(--primary);}
+.m-sub-item.disabled{color:#5c6b80;cursor:default;}
+.m-sub-item.disabled:hover{background:transparent;color:#5c6b80;}
 
 /* ---------- 主区 ---------- */
 .main{flex:1;min-width:0;display:flex;flex-direction:column;}

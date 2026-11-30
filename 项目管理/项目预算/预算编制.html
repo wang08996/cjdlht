@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>郴江电力内部管理系统 - 项目预算编制</title>
+<title>郴江电力内部管理系统 - 实施成本编制</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../框架/框架.css">
 <style>
@@ -17,12 +17,26 @@
   .sec-title .sub{font-size:12px;color:var(--muted);}
   .sec-title .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
   .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;}
+  .form-grid .field{display:grid;grid-template-columns:100px minmax(0,1fr);gap:6px 12px;align-items:center;}
+  .form-grid .field label{text-align:right;line-height:1.4;}
+  .form-grid .field .hint{grid-column:2;margin-top:-2px;}
   .field{display:flex;flex-direction:column;gap:5px;}
   .field label{font-size:12.5px;color:var(--text-2);}
   .field label i{color:var(--danger);font-style:normal;margin-left:2px;}
   .field input,.field select,.field textarea{height:32px;border:1px solid var(--line-strong);border-radius:3px;padding:0 9px;font-size:13px;background:#fff;color:var(--text);}
   .field textarea{height:74px;padding:7px 9px;resize:vertical;line-height:1.6;}
   .field .hint{font-size:11.5px;color:var(--muted);}
+  .proj-combo{position:relative;min-width:0;}
+  .proj-combo>input{width:100%;height:32px;border:1px solid var(--line-strong);border-radius:3px;padding:0 9px;font-size:13px;background:#fff;color:var(--text);}
+  .proj-combo>input[readonly]{cursor:pointer;}
+  .proj-panel{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid #dbe4ef;border-radius:4px;box-shadow:0 8px 22px rgba(20,40,70,.14);overflow:hidden;}
+  .proj-panel .proj-search{height:32px;width:100%;border:0;border-bottom:1px solid #eef2f7;padding:0 10px;font-size:12.5px;background:#fff;}
+  .proj-list{max-height:220px;overflow:auto;}
+  .proj-item{padding:8px 10px;cursor:pointer;}
+  .proj-item:hover,.proj-item.active{background:#f2f7ff;}
+  .proj-item .name{font-size:13px;color:var(--text);line-height:1.4;}
+  .proj-item .code{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .proj-empty{padding:14px;text-align:center;font-size:12px;color:var(--muted);}
   .readonly{background:#f7f9fc!important;color:#68788c!important;}
   .type-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px;}
   .type-tile{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:#fbfdff;}
@@ -39,6 +53,10 @@
   .detail-table .amt{text-align:right;font-family:var(--mono);}
   .detail-table .ops{white-space:nowrap;text-align:center;font-size:12px;}
   .detail-table .ops .link{margin:0 3px;}
+  .detail-table .ops .caret{font-size:10px;margin-left:2px;color:var(--muted);}
+  .row-more-menu{position:fixed;z-index:60;background:#fff;border:1px solid #dbe4ef;border-radius:4px;box-shadow:0 8px 22px rgba(20,40,70,.14);min-width:132px;padding:6px 0;}
+  .row-more-menu .item{padding:8px 16px;font-size:12.5px;color:#33455c;cursor:pointer;text-align:center;white-space:nowrap;}
+  .row-more-menu .item:hover{background:#f2f7ff;color:#1a70d6;}
   .add-bar{padding:9px 0;text-align:center;border-top:1px dashed var(--line-strong);}
   .add-bar .link{font-size:12.5px;}
   .row-foot{display:flex;align-items:center;gap:6px;padding:9px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);}
@@ -60,7 +78,7 @@
 <script src="预算数据.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  var content = CJ.init({ module: '项目管理', page: '项目预算' });
+  var content = CJ.init({ module: '项目管理', sub: '项目实施准备', page: '实施成本编制' });
   var P = new URLSearchParams(location.search);
   var MODE = P.get('mode') || 'new';
   var ID = P.get('id');
@@ -73,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
   };
   var page = 1, pageSize = 10;
 
-  function titleText() { return SRC ? '编辑项目预算' : '新增项目预算'; }
+  function titleText() { return SRC ? '编辑实施成本编制' : '新增实施成本编制'; }
 
   function typeAmt(key) {
     var t = 0;
@@ -84,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function head() {
     return '<div class="pg-head"><div class="t">' +
-      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">项目管理 / 项目预算 / <b style="color:var(--text)">' + titleText() + '</b></div>' +
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">项目管理 / 项目实施准备 / 实施成本编制 / <b style="color:var(--text)">' + titleText() + '</b></div>' +
       '<h1>' + titleText() + '</h1>' +
       '<div class="desc">按科目编制项目预算，可暂存草稿或提交审核；提交审核后不可修改，审核通过后作为成本控制与付款依据。</div></div>' +
       '<div><button class="btn" id="btnBack">返回台账</button></div></div>';
@@ -94,12 +112,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var projOpts = '<option value="">请选择项目</option>' + YS.PROJECTS.map(function (p) {
       return '<option value="' + p.name + '"' + (B.project === p.name ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>';
     }).join('');
+    var selProj = YS.PROJECTS.filter(function (p) { return p.name === B.project; })[0];
+    var projText = selProj ? selProj.name + '（' + selProj.code + '）' : '';
+    var projDisabled = !!SRC;
     var h = '<div class="card"><div class="sec-title" style="padding:14px 16px 0;margin-bottom:10px"><h3>基础信息</h3>' +
       '<span class="sub">提交审核前可编辑明细，提交后只能查看</span>' +
       '<span class="right"><button class="btn btn-sm" id="btnImport">导入</button></span></div>' +
       '<div class="sec"><div class="form-grid">' +
-      '<div class="field"><label>项目<i>*</i></label><select id="fProject"' + (SRC ? ' disabled class="readonly"' : '') + '>' + projOpts + '</select>' +
-      '<span class="hint">' + (SRC ? '编辑时不可更换项目，如需调整请删除后重新新增' : '从项目立项/项目实施中选择在建项目') + '</span></div>' +
+      '<div class="field"><label>项目<i>*</i></label>' +
+      '<div class="proj-combo" id="projCombo"><select id="fProject" hidden>' + projOpts + '</select>' +
+      '<input id="fProjectText" type="text" readonly placeholder="请选择项目" value="' + projText + '"' + (projDisabled ? ' class="readonly"' : '') + '>' +
+      '<div class="proj-panel" id="projPanel" style="display:none"><input id="projSearch" class="proj-search" type="text" placeholder="输入项目名称或编号搜索"><div class="proj-list" id="projList"></div></div></div>' +
+      '<span class="hint">' + (SRC ? '编辑时不可更换项目，如需调整请删除后重新新增' : '可输入项目名称或编号搜索选择') + '</span></div>' +
       '<div class="field"><label>预算总额（¥）</label><input id="fTotal" class="readonly" readonly value="' + YS.money(total()) + '"><span class="hint">由预算明细自动汇总，不可手工填写</span></div>' +
       '<div class="field"><label>编制人</label><input class="readonly" readonly value="' + B.creator + '"></div><div class="field"><label>编制日期</label><input class="readonly" readonly value="' + (B.createdAt ? B.createdAt.slice(0, 10) : YS.TODAY_STR) + '"></div>' +
       '</div>' +
@@ -116,7 +140,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var subName = it.subName || '';
     return '<tr data-idx="' + absIdx + '">' +
       '<td class="center" style="color:var(--muted)">' + no + '</td>' +
-      '<td><input data-f="name" data-i="' + absIdx + '" value="' + (it.name || '') + '" placeholder="如：人工费"></td>' +
+      '<td><input data-f="name" data-i="' + absIdx + '" value="' + (it.name || '') + '" placeholder="默认带入二级预算类型名称，可修改"></td>' +
       '<td><select data-f="type" data-i="' + absIdx + '"><option value="">请选择</option>' + YS.TYPES.map(function (t) {
         return '<option value="' + t.key + '"' + (it.type === t.key ? ' selected' : '') + '>' + t.name + '</option>';
       }).join('') + '</select></td>' +
@@ -124,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<td><input class="code" readonly value="' + (it.subCode || '') + '"></td>' +
       '<td><input class="amt" data-f="amount" data-i="' + absIdx + '" value="' + (Number(it.amount) ? YS.money(it.amount) : '') + '" placeholder="0.00"></td>' +
       '<td><input data-f="memo" data-i="' + absIdx + '" value="' + (it.memo || '') + '" placeholder="选填"></td>' +
-      '<td class="ops"><span class="link" data-copy="' + absIdx + '">复制</span><span class="link" data-del="' + absIdx + '">删除</span><span class="link" data-more="' + absIdx + '">更多</span></td>' +
+      '<td class="ops"><span class="link" data-copy="' + absIdx + '">复制</span><span class="link" data-del="' + absIdx + '">删除</span><span class="link" data-more="' + absIdx + '">更多<span class="caret">▾</span></span></td>' +
       '</tr>';
   }
 
@@ -152,10 +176,6 @@ document.addEventListener('DOMContentLoaded', function () {
   function tail() {
     return '<div class="card"><div class="sec" style="padding-top:14px">' +
       '<div class="field"><label>备注</label><textarea id="fRemark" maxlength="500" placeholder="预算编制说明、编制依据等">' + (B.remark || '') + '</textarea><div class="cnt" id="remarkCnt">' + (B.remark || '').length + '/500</div></div>' +
-      '<div style="margin-top:14px"><div style="font-size:12.5px;color:var(--text-2);margin-bottom:6px">图片</div>' +
-      '<div class="attach"><div class="tile" id="btnImg"><span class="ic">▤</span><span>' + (B.images || 0) + ' 张已上传</span></div>' +
-      '<div class="tile add" id="btnImgAdd"><span class="ic">＋</span><span>选择 / 粘贴图片</span></div></div>' +
-      '<span class="hint" style="font-size:11.5px;color:var(--muted)">最多 50 张，单张最大 5M</span></div>' +
       '<div style="margin-top:14px"><div style="font-size:12.5px;color:var(--text-2);margin-bottom:6px">附件</div>' +
       '<div class="attach"><div class="tile" id="btnFile"><span class="ic">▤</span><span>' + (B.files || 0) + ' 个附件</span></div>' +
       '<div class="tile add" id="btnFileAdd"><span class="ic">＋</span><span>选择附件</span></div></div></div>' +
@@ -183,11 +203,68 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnSubSummary').onclick = subSummary;
 
     var proj = document.getElementById('fProject');
-    if (proj) proj.onchange = function () {
-      B.project = this.value;
-      var p = YS.PROJECTS.filter(function (x) { return x.name === this.value; }.bind(this))[0];
+    var projText = document.getElementById('fProjectText');
+    var projPanel = document.getElementById('projPanel');
+    var projCombo = document.getElementById('projCombo');
+    var projSearch = document.getElementById('projSearch');
+    var projList = document.getElementById('projList');
+
+    function chooseProject(name) {
+      var p = YS.PROJECTS.filter(function (x) { return x.name === name; })[0];
+      if (proj) proj.value = name || '';
+      if (projText) projText.value = p ? p.name + '（' + p.code + '）' : '';
+      B.project = name || '';
       if (p) { B.projectCode = p.code; B.company = p.company; B.owner = p.owner; }
-    };
+    }
+
+    if (proj && projText && projPanel && projCombo && !SRC) {
+      projList.innerHTML = YS.PROJECTS.map(function (p) {
+        var search = (p.name + ' ' + p.code).toLowerCase();
+        return '<div class="proj-item' + (p.name === B.project ? ' active' : '') + '" data-name="' + p.name + '" data-search="' + search + '">' +
+          '<div class="name">' + p.name + '</div><div class="code">' + p.code + '</div></div>';
+      }).join('') + '<div class="proj-empty" id="projEmpty" style="display:none">未找到匹配项目</div>';
+
+      var items = Array.prototype.slice.call(projList.querySelectorAll('.proj-item'));
+      var empty = document.getElementById('projEmpty');
+
+      function closeProjectPanel() { projPanel.style.display = 'none'; }
+      function filterProjectList() {
+        var q = String(projSearch.value || '').trim().toLowerCase();
+        var any = false;
+        items.forEach(function (it) {
+          var show = !q || (it.getAttribute('data-search') || '').indexOf(q) > -1;
+          it.style.display = show ? '' : 'none';
+          if (show) any = true;
+        });
+        if (empty) empty.style.display = any ? 'none' : '';
+      }
+
+      projText.onclick = function () {
+        projPanel.style.display = projPanel.style.display === 'none' ? 'block' : 'none';
+        filterProjectList();
+        if (projPanel.style.display === 'block') setTimeout(function () { projSearch.focus(); }, 0);
+      };
+      projSearch.oninput = filterProjectList;
+      projSearch.onkeydown = function (e) { if (e.key === 'Escape') closeProjectPanel(); };
+      items.forEach(function (it) {
+        it.onclick = function () { chooseProject(it.getAttribute('data-name')); closeProjectPanel(); };
+      });
+
+      if (!window.__ysProjComboBound) {
+        document.addEventListener('click', function (e) {
+          var combo = document.getElementById('projCombo');
+          var panel = document.getElementById('projPanel');
+          if (combo && panel && !combo.contains(e.target)) panel.style.display = 'none';
+        });
+        window.__ysProjComboBound = true;
+      }
+    } else if (proj) {
+      proj.onchange = function () {
+        B.project = this.value;
+        var p = YS.PROJECTS.filter(function (x) { return x.name === this.value; }.bind(this))[0];
+        if (p) { B.projectCode = p.code; B.company = p.company; B.owner = p.owner; }
+      };
+    }
 
     var rk = document.getElementById('fRemark');
     rk.oninput = function () { B.remark = this.value; document.getElementById('remarkCnt').textContent = this.value.length + '/500'; };
@@ -250,14 +327,12 @@ document.addEventListener('DOMContentLoaded', function () {
       };
     });
     document.querySelectorAll('[data-more]').forEach(function (n) {
-      n.onclick = function () { rowMore(+this.dataset.more); };
+      n.onclick = function (e) {
+        e.stopPropagation();
+        rowMore(+this.dataset.more, this);
+      };
     });
 
-    document.getElementById('btnImgAdd').onclick = function () {
-      if (B.images >= 50) return CJ.toast('最多上传 50 张图片');
-      B.images++; render(); CJ.toast('已添加图片（演示环境不保存真实文件）');
-    };
-    document.getElementById('btnImg').onclick = function () { if (B.images) CJ.toast('查看图片：演示环境仅记录数量'); };
     document.getElementById('btnFileAdd').onclick = function () {
       B.files++; render(); CJ.toast('已添加附件（演示环境不保存真实文件）');
     };
@@ -276,30 +351,47 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ft) ft.value = YS.money(total());
   }
 
-  function rowMore(i) {
-    CJ.openModal({
-      title: '明细行操作',
-      width: '360px',
-      html: '<div style="font-size:13px;line-height:1.8">当前行：<b>' + (B.items[i].name || '未命名') + '</b></div>' +
-        '<div style="display:grid;gap:8px;margin-top:12px">' +
-        '<button class="btn" data-op="above">在上方插入一行</button>' +
-        '<button class="btn" data-op="below">在下方插入一行</button>' +
-        '<button class="btn" data-op="up">上移一行</button>' +
-        '<button class="btn" data-op="down">下移一行</button></div>',
-      footer: '<button class="btn" data-close="1">关闭</button>',
-      onMount: function (root, close) {
-        root.querySelectorAll('[data-op]').forEach(function (b) {
-          b.onclick = function () {
-            var op = this.dataset.op, blank = { id: '', name: '', type: '', subCode: '', subName: '', amount: 0, memo: '' };
-            if (op === 'above') B.items.splice(i, 0, blank);
-            if (op === 'below') B.items.splice(i + 1, 0, blank);
-            if (op === 'up' && i > 0) { var t = B.items[i]; B.items.splice(i, 1); B.items.splice(i - 1, 0, t); }
-            if (op === 'down' && i < B.items.length - 1) { var d = B.items[i]; B.items.splice(i, 1); B.items.splice(i + 1, 0, d); }
-            close(); render();
-          };
-        });
-      }
+  function closeRowMoreMenu() {
+    var m = document.querySelector('.row-more-menu');
+    if (m) m.remove();
+  }
+
+  function rowMore(i, btn) {
+    var existing = document.querySelector('.row-more-menu');
+    if (existing && existing.dataset.for === String(i)) { closeRowMoreMenu(); return; }
+    closeRowMoreMenu();
+
+    var rect = btn.getBoundingClientRect();
+    var menu = document.createElement('div');
+    menu.className = 'row-more-menu';
+    menu.dataset.for = String(i);
+    menu.style.top = (rect.bottom + 4) + 'px';
+    menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+    menu.innerHTML = '<div class="item" data-op="above">向上插入一行</div><div class="item" data-op="below">向下插入一行</div>';
+    document.body.appendChild(menu);
+
+    menu.querySelectorAll('.item').forEach(function (item) {
+      item.onclick = function (e) {
+        e.stopPropagation();
+        var op = this.dataset.op;
+        var blank = { id: '', name: '', type: '', subCode: '', subName: '', amount: 0, memo: '' };
+        if (op === 'above') B.items.splice(i, 0, blank);
+        if (op === 'below') B.items.splice(i + 1, 0, blank);
+        closeRowMoreMenu();
+        render();
+        CJ.toast(op === 'above' ? '已在上方插入一行' : '已在下方插入一行');
+      };
     });
+
+    setTimeout(function () {
+      function outside(ev) {
+        if (!menu.contains(ev.target) && ev.target !== btn) {
+          closeRowMoreMenu();
+          document.removeEventListener('click', outside);
+        }
+      }
+      document.addEventListener('click', outside);
+    }, 0);
   }
 
   function importModal() {
@@ -339,7 +431,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function openTypePicker(idx) {
     var it = B.items[idx];
-    var st = { cat: it.type || 'all', kw: '', sel: it.subCode || '', add: false, page: 1, size: 20 };
+    var existingCodes = {};
+    B.items.forEach(function (x, i) { if (i !== idx && x.subCode) existingCodes[x.subCode] = 1; });
+    var st = { cat: it.type || 'all', kw: '', sel: {}, add: false, page: 1, size: 20 };
+    if (it.subCode) st.sel[it.subCode] = { type: it.type, code: it.subCode, name: it.subName };
 
     function catName(k) {
       if (k === 'all') return '全部预算';
@@ -355,6 +450,8 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       return arr;
     }
+    var entryMap = {};
+    allEntries().forEach(function (x) { entryMap[x.code] = x; });
     function catCount(k) {
       return k === 'all' ? allEntries().length : (YS.SUBTYPES[k] || []).length;
     }
@@ -378,9 +475,11 @@ document.addEventListener('DOMContentLoaded', function () {
           (st.cat === k ? 'background:#eef6ff;color:#1a70d6;font-weight:600' : 'color:#33455c') + '"><span>' + catName(k) + '</span><span>(' + catCount(k) + ')</span></div>';
       }).join('');
       var tbody = rows.length ? rows.map(function (x) {
-        return '<tr data-pick="' + x.code + '" style="cursor:pointer">' +
-          '<td class="center" style="width:42px"><input type="radio" name="tpPick" value="' + x.code + '"' + (st.sel === x.code ? ' checked' : '') + '></td>' +
-          '<td>' + x.name + '</td><td>' + x.code + '</td><td>' + catName(x.type) + '</td>' +
+        var used = !!existingCodes[x.code];
+        var checked = !!st.sel[x.code];
+        return '<tr data-pick="' + x.code + '" style="cursor:' + (used ? 'default' : 'pointer') + '">' +
+          '<td class="center" style="width:42px"><input type="checkbox" name="tpPick" value="' + x.code + '"' + (checked ? ' checked' : '') + (used ? ' disabled' : '') + '></td>' +
+          '<td>' + x.name + (used ? ' <span class="tag tag-gray">已添加</span>' : '') + '</td><td>' + x.code + '</td><td>' + catName(x.type) + '</td>' +
           '<td class="center"><span class="tag tag-gray">' + x.status + '</span></td></tr>';
       }).join('') : '<tr><td colspan="5" class="table-empty">没有匹配的二级预算类型</td></tr>';
       var addPanel = st.add ? '<div style="background:#f7fafd;border:1px solid var(--line);border-radius:4px;padding:10px;margin-bottom:10px">' +
@@ -397,7 +496,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<input id="tpKw" placeholder="请输入关键字进行搜索" value="' + st.kw + '" style="flex:1;height:30px;border:1px solid var(--line-strong);border-radius:3px;padding:0 8px">' +
         '<button class="btn btn-sm" id="tpSearch">搜索</button><span style="flex:1"></span>' +
         '<button class="btn btn-sm btn-primary" id="tpAddBtn">+ 新增</button></div>' + addPanel +
-        '<div class="table-wrap"><table class="table" style="min-width:640px"><thead><tr><th class="center" style="width:42px"></th>' +
+        '<div class="table-wrap"><table class="table" style="min-width:640px"><thead><tr><th class="center" style="width:42px"><input type="checkbox" id="tpAll"></th>' +
         '<th>二级预算类型</th><th style="width:110px">二级预算类型编码</th><th style="width:110px">预算类型</th><th class="center" style="width:86px">状态</th></tr></thead><tbody>' + tbody + '</tbody></table></div>' +
         '<div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)">' +
         '<span>共 ' + list.length + ' 条</span><span style="flex:1"></span><span>20条/页</span>' +
@@ -418,15 +517,40 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'Enter') { st.kw = this.value.trim(); st.page = 1; paint(root); }
       });
       root.querySelector('#tpAddBtn').onclick = function () { st.add = true; paint(root); };
+
+      function setSel(code, on) {
+        var entry = entryMap[code];
+        if (!entry) return;
+        if (on) st.sel[code] = entry; else delete st.sel[code];
+        updateCount();
+      }
+      function updateCount() {
+        var n = Object.keys(st.sel).length;
+        var c = root.querySelector('#tpCount');
+        if (c) c.textContent = '已选 ' + n + ' 项';
+        var ok = root.querySelector('#tpOk');
+        if (ok) ok.textContent = n ? '确定（已选 ' + n + ' 项）' : '确定';
+      }
+
+      var allBox = root.querySelector('#tpAll');
+      var boxes = Array.prototype.slice.call(root.querySelectorAll('input[name=tpPick]'));
+      if (allBox) allBox.onchange = function () {
+        boxes.forEach(function (cb) {
+          if (!cb.disabled) { cb.checked = allBox.checked; setSel(cb.value, allBox.checked); }
+        });
+      };
+      boxes.forEach(function (cb) {
+        cb.onclick = function (e) { e.stopPropagation(); if (!cb.disabled) setSel(cb.value, cb.checked); };
+      });
       root.querySelectorAll('[data-pick]').forEach(function (tr) {
         tr.onclick = function () {
-          st.sel = this.dataset.pick;
-          root.querySelectorAll('input[name=tpPick]').forEach(function (r) { r.checked = (r.value === st.sel); });
+          var cb = tr.querySelector('input[name=tpPick]');
+          if (!cb || cb.disabled) return;
+          cb.checked = !cb.checked;
+          setSel(cb.value, cb.checked);
         };
       });
-      root.querySelectorAll('input[name=tpPick]').forEach(function (r) {
-        r.onclick = function (e) { e.stopPropagation(); st.sel = this.value; };
-      });
+      updateCount();
       root.querySelector('#tpPrev').onclick = function () { if (st.page > 1) { st.page--; paint(root); } };
       root.querySelector('#tpNext').onclick = function () { st.page++; paint(root); };
       if (st.add) {
@@ -439,7 +563,9 @@ document.addEventListener('DOMContentLoaded', function () {
           if (!name) return CJ.toast('请输入二级预算类型名称');
           var added = YS.addSubtype(type, name);
           if (!added) return CJ.toast('新增失败');
-          st.sel = added.code; st.cat = type; st.add = false; st.page = 1;
+          entryMap[added.code] = { type: type, code: added.code, name: added.name, status: '未封存' };
+          st.sel[added.code] = entryMap[added.code];
+          st.cat = type; st.add = false; st.page = 1;
           paint(root);
           CJ.toast('已新增「' + added.name + '」，编码 ' + added.code);
         };
@@ -452,26 +578,30 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     CJ.openModal({
-      title: '预算类型',
+      title: '选择二级预算类型（可多选）',
       width: '960px',
       html: '<div id="tpBody"></div>',
-      footer: '<button class="btn" id="tpCancel">取消</button><button class="btn btn-primary" id="tpOk">确定</button>',
+      footer: '<span id="tpCount" style="font-size:12.5px;color:var(--muted);margin-right:auto"></span><button class="btn" id="tpCancel">取消</button><button class="btn btn-primary" id="tpOk">确定</button>',
       onMount: function (root, close) {
         paint(root);
         root.querySelector('#tpCancel').onclick = close;
         root.querySelector('#tpOk').onclick = function () {
-          if (!st.sel) return CJ.toast('请选择一条二级预算类型');
-          var found = null;
-          Object.keys(YS.SUBTYPES).forEach(function (k) {
-            var s = YS.SUBTYPES[k].filter(function (x) { return x.code === st.sel; })[0];
-            if (s) found = { type: k, code: s.code, name: s.name };
+          var selected = Object.keys(st.sel).map(function (code) { return entryMap[code]; }).filter(Boolean);
+          if (!selected.length) return CJ.toast('请至少选择一条二级预算类型');
+          var src = B.items[idx];
+          var first = selected[0];
+          src.type = first.type;
+          src.subCode = first.code;
+          src.subName = first.name;
+          src.name = first.name;
+          selected.slice(1).forEach(function (f, k) {
+            B.items.splice(idx + 1 + k, 0, {
+              id: '', name: f.name, type: f.type, subCode: f.code, subName: f.name,
+              amount: 0, memo: src.memo || ''
+            });
           });
-          if (!found) return CJ.toast('未找到该类型');
-          B.items[idx].type = found.type;
-          B.items[idx].subCode = found.code;
-          B.items[idx].subName = found.name;
           close(); render();
-          CJ.toast('已选择：' + found.name);
+          CJ.toast('已选择 ' + selected.length + ' 个二级预算类型');
         };
       }
     });
