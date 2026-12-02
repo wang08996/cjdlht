@@ -26,6 +26,11 @@
   .pick-row .pname{font-weight:600;color:#1d2733;}
   .pick-row .pmeta{color:#8795a8;font-family:var(--mono);}
   .pick-row .pmoney{margin-left:auto;color:#5b6a7d;}
+  .group-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;margin-top:12px;border-top:1px solid #f0f3f8;}
+  .group-pick label{font-size:12.5px;color:#4d5c70;}
+  .group-pick .gp{padding:6px 14px;border:1px solid #dbe4ef;background:#fff;border-radius:4px;font-size:12.5px;color:#4d5c70;cursor:pointer;}
+  .group-pick .gp.on{border-color:var(--primary);color:var(--primary);background:#eef4ff;font-weight:600;}
+  .group-pick .gp.disabled{opacity:.45;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -37,8 +42,9 @@ document.addEventListener('DOMContentLoaded', function () {
   var content = CJ.init({ module: '现场管理', page: '周计划' });
   var D = CJS;
   var PLANS = D.WEEK_PLANS.slice();
+  var GROUPS = ['配网组', '营销组'];
 
-  var q = { name: '', week: '', dept: '', status: '' };
+  var q = { name: '', week: '', dept: '', team: '', status: '' };
 
   function stText(s) {
     return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : s === 'published' ? '已发布' : '已归档';
@@ -55,8 +61,9 @@ document.addEventListener('DOMContentLoaded', function () {
       var okName = !q.name || w.name.indexOf(q.name) > -1 || w.creator.indexOf(q.name) > -1;
       var okWeek = !q.week || String(w.week) === q.week;
       var okDept = !q.dept || w.dept === q.dept;
+      var okTeam = !q.team || w.team === q.team;
       var okStatus = !q.status || w.status === q.status;
-      return okName && okWeek && okDept && okStatus;
+      return okName && okWeek && okDept && okTeam && okStatus;
     });
   }
 
@@ -75,6 +82,8 @@ document.addEventListener('DOMContentLoaded', function () {
           [48, 47, 46, 45, 44, 43, 42, 41].map(function (n) { return '<option value="' + n + '"' + (q.week === String(n) ? ' selected' : '') + '>第' + n + '周</option>'; }).join("") + '</select></div>' +
         '<div class="f-item"><label>部门</label><select id="fDept"><option value="">全部</option>' +
           depts.map(function (d) { return '<option' + (q.dept === d ? ' selected' : '') + '>' + d + '</option>'; }).join("") + '</select></div>' +
+        '<div class="f-item"><label>作业组</label><select id="fTeam"><option value="">全部</option>' +
+          GROUPS.map(function (g) { return '<option value="' + g + '"' + (q.team === g ? ' selected' : '') + '>' + g + '</option>'; }).join("") + '</select></div>' +
         '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
           [['draft', '草稿'], ['review', '待审核'], ['published', '已发布'], ['archived', '已归档']].map(function (s) {
             return '<option value="' + s[0] + '"' + (q.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
@@ -90,11 +99,11 @@ document.addEventListener('DOMContentLoaded', function () {
     /* 列表 */
     h += '<div class="card flush">' +
       '<div class="table-wrap"><table class="table" style="table-layout:fixed">' +
-      '<colgroup><col style="width:4%"><col style="width:13%"><col style="width:7%"><col style="width:12%"><col style="width:12%"><col style="width:7%"><col style="width:9%"><col style="width:7%"><col style="width:12%"><col style="width:17%"></colgroup>' +
-      '<thead><tr><th class="center">序号</th><th>计划名称</th><th class="center">周次</th><th class="center">周期</th><th>部门</th><th class="center">创建人</th><th class="center">任务数</th><th class="center">状态</th><th class="center">创建时间</th><th class="center">操作</th></tr></thead><tbody>';
+      '<colgroup><col style="width:4%"><col style="width:12%"><col style="width:7%"><col style="width:11%"><col style="width:12%"><col style="width:9%"><col style="width:7%"><col style="width:9%"><col style="width:7%"><col style="width:11%"><col style="width:12%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th>计划名称</th><th class="center">周次</th><th class="center">周期</th><th>部门</th><th class="center">作业组</th><th class="center">创建人</th><th class="center">任务数</th><th class="center">状态</th><th class="center">创建时间</th><th class="center">操作</th></tr></thead><tbody>';
 
     if (!list.length) {
-      h += '<tr><td colspan="10" style="text-align:center;color:#a9b5c4;padding:46px">没有符合条件的周计划</td></tr>';
+      h += '<tr><td colspan="11" style="text-align:center;color:#a9b5c4;padding:46px">没有符合条件的周计划</td></tr>';
     } else {
       list.forEach(function (w, i) {
         var ops = '<span class="ops">' +
@@ -108,6 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '<td class="center" style="white-space:nowrap">第' + w.week + '周</td>' +
           '<td class="center num" style="white-space:nowrap">' + md(w.start) + '-' + md(w.end) + '</td>' +
           '<td><div class="hint-text" style="margin:0">' + w.dept.split('/')[0] + '</div>' + w.dept.split('/')[1] + '</td>' +
+          '<td class="center">' + (w.team ? '<span class="tag tag-plain">' + w.team + '</span>' : '—') + '</td>' +
           '<td class="center">' + w.creator + '</td>' +
           '<td class="center" style="white-space:nowrap">' + taskCount(w) + ' 项 / ' + heads(w) + ' 人</td>' +
           '<td class="center"><span class="tag ' + stCls(w.status) + '">' + stText(w.status) + '</span></td>' +
@@ -138,11 +148,12 @@ document.addEventListener('DOMContentLoaded', function () {
       q.name = nameEl.value.trim();
       q.week = document.querySelector('#fWeek').value;
       q.dept = document.querySelector('#fDept').value;
+      q.team = document.querySelector('#fTeam').value;
       q.status = document.querySelector('#fStatus').value;
       render(); CJ.toast('查询完成，共 ' + rows().length + ' 条');
     };
     document.querySelector('#btnReset').onclick = function () {
-      q = { name: '', week: '', dept: '', status: '' }; render();
+      q = { name: '', week: '', dept: '', team: '', status: '' }; render();
     };
     document.querySelector('#btnNew').onclick = openNew;
 
@@ -184,16 +195,28 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  /* 新增周计划：选择本周 / 下周 / 下下周 */
+  /* 新增周计划：先选周次，再选作业组；同一周同一组只能创建一份 */
   function openNew() {
     var thisMon = D.mondayOf(new Date());
     var thisWk = D.weekNoOf(thisMon);
     var picked = -1;
-    for (var k = 0; k < 3; k++) { if (!PLANS.some(function (w) { return w.week === thisWk + k; })) { picked = k; break; } }
+    var pickedGroup = '';
+
+    function existingGroups(wk) {
+      return PLANS.filter(function (w) { return w.week === wk; }).map(function (w) { return w.team; });
+    }
+    function availableGroups(wk) {
+      var exists = existingGroups(wk);
+      return GROUPS.filter(function (g) { return exists.indexOf(g) < 0; });
+    }
+    for (var k = 0; k < 3; k++) { if (availableGroups(thisWk + k).length) { picked = k; break; } }
+    if (picked > -1) pickedGroup = availableGroups(thisWk + picked)[0] || '';
+
     CJ.openModal({
       title: '新增周计划', width: '580px',
-      html: '<div class="pick-list" id="nwl" style="max-height:300px"></div>' +
-        '<div class="hint-text" style="padding-top:10px">周一为周期起始日，当前可选择本周、下周、下下周；已创建的周次不可重复创建。</div>',
+      html: '<div class="pick-list" id="nwl" style="max-height:260px"></div>' +
+        '<div class="group-pick" id="groupPick"></div>' +
+        '<div class="hint-text" style="padding-top:10px">先选周次，再选作业组；同一周同一组只能创建一份周计划。</div>',
       footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="okNew">创建并进入详情</button>',
       onMount: function (root, close) {
         function list() {
@@ -202,29 +225,50 @@ document.addEventListener('DOMContentLoaded', function () {
             var mon = new Date(thisMon); mon.setDate(mon.getDate() + i * 7);
             var sun = new Date(mon); sun.setDate(sun.getDate() + 6);
             var wk = thisWk + i;
-            var exists = PLANS.some(function (w) { return w.week === wk; });
+            var avail = availableGroups(wk);
+            var full = !avail.length;
+            var exists = existingGroups(wk);
             var label = i === 0 ? '本周' : i === 1 ? '下周' : '下下周';
-            out += '<div class="pick-row' + (picked === i ? ' checked' : '') + '" data-i="' + i + '"' + (exists ? ' style="opacity:.45;cursor:not-allowed"' : '') + '>' +
+            var groupTag = exists.length ? '<span class="pmeta">已建：' + exists.join('、') + '</span>' : '';
+            out += '<div class="pick-row' + (picked === i ? ' checked' : '') + '" data-i="' + i + '"' + (full ? ' style="opacity:.45;cursor:not-allowed"' : '') + '>' +
               '<span class="pname">第' + wk + '周（' + label + '）</span>' +
-              '<span class="pmeta num">' + D.fmtMD(mon) + ' ~ ' + D.fmtMD(sun) + '</span>' +
-              '<span class="pmoney">' + (exists ? '已创建' : (picked === i ? '✓ 已选' : '')) + '</span></div>';
+              '<span class="pmeta num">' + D.fmtMD(mon) + ' ~ ' + D.fmtMD(sun) + '</span>' + groupTag +
+              '<span class="pmoney">' + (full ? '已满' : (picked === i ? '✓ 已选' : '')) + '</span></div>';
           }
           root.querySelector('#nwl').innerHTML = out;
           root.querySelectorAll('#nwl .pick-row').forEach(function (r) {
             if (r.style.opacity) return;
-            r.onclick = function () { picked = +r.dataset.i; list(); };
+            r.onclick = function () {
+              picked = +r.dataset.i;
+              pickedGroup = availableGroups(thisWk + picked)[0] || '';
+              list(); renderGroups();
+            };
           });
         }
-        list();
+        function renderGroups() {
+          var avail = picked > -1 ? availableGroups(thisWk + picked) : [];
+          root.querySelector('#groupPick').innerHTML = '<label>作业组</label>' + GROUPS.map(function (g) {
+            var exists = avail.indexOf(g) < 0;
+            var on = pickedGroup === g;
+            return '<span class="gp' + (on ? ' on' : '') + (exists ? ' disabled' : '') + '" data-g="' + g + '">' + g + '</span>';
+          }).join('');
+          root.querySelectorAll('#groupPick .gp').forEach(function (s) {
+            if (s.classList.contains('disabled')) return;
+            s.onclick = function () { pickedGroup = s.dataset.g; renderGroups(); };
+          });
+        }
+        list(); renderGroups();
         root.querySelector('#okNew').onclick = function () {
+          if (picked < 0) return CJ.toast('当前可创建的周次已满');
+          if (!pickedGroup) return CJ.toast('请选择作业组');
           var mon = new Date(thisMon); mon.setDate(mon.getDate() + picked * 7);
           var sun = new Date(mon); sun.setDate(sun.getDate() + 6);
           var wk = thisWk + picked;
-          if (PLANS.some(function (w) { return w.week === wk; })) return CJ.toast('第' + wk + '周计划已存在，不能重复创建');
+          if (PLANS.some(function (w) { return w.week === wk && w.team === pickedGroup; })) return CJ.toast('第' + wk + '周「' + pickedGroup + '」计划已存在');
           var plan = {
-            id: 'W' + wk, name: '第' + wk + '周施工计划', week: wk,
+            id: 'W' + wk + '-G' + (GROUPS.indexOf(pickedGroup) + 1), name: '第' + wk + '周' + pickedGroup + '施工计划', week: wk,
             start: D.fmtDate(mon), end: D.fmtDate(sun),
-            dept: D.DEPT, creator: D.ME, createdAt: D.fmtStamp(new Date()),
+            dept: D.DEPT, team: pickedGroup, creator: D.ME, createdAt: D.fmtStamp(new Date()),
             status: 'draft', remark: '', tasks: []
           };
           PLANS.unshift(plan); D.WEEK_PLANS.unshift(plan);

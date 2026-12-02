@@ -136,9 +136,13 @@
 
   /* ---------- 弹窗 ---------- */
   function openModal(opt) {
-    closeAll();
+    var parentModal = document.querySelectorAll(".modal.show").length > 0;
+    if (!parentModal) closeAll();
     var mask = el("div", "modal-mask");
     var box = el("div", "modal");
+    var depth = document.querySelectorAll(".modal").length;
+    mask.style.zIndex = 80 + depth * 10;
+    box.style.zIndex = 81 + depth * 10;
     if (opt.width) box.style.width = opt.width;
     box.innerHTML =
       '<div class="modal-head"><h2>' + (opt.title || "") + '</h2><button class="x tb-btn" data-close="1">' +

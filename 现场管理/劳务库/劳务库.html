@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../框架/框架.css">
 <style>
-  .app{min-width:900px;}
+  .app{min-width:1380px;}
   .lw-top{padding:0;}
   .lw-tabs{display:flex;align-items:center;gap:0;padding:0 16px;border-bottom:1px solid var(--line);}
   .lw-tab{height:44px;padding:0 26px;display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:13.5px;cursor:pointer;position:relative;}
@@ -45,7 +45,7 @@
   .lw-stat b.green{color:var(--success);}
   .lw-stat b.red{color:var(--danger);}
   .lw-stat b.gray{color:#7b8798;}
-  .lw-table{min-width:1310px;}
+  .lw-table{min-width:1460px;}
   .lw-table th,.lw-table td{padding:8px 9px;}
   .lw-table th:nth-child(1),.lw-table td:nth-child(1){position:sticky;left:0;z-index:2;background:#fff;}
   .lw-table th:nth-child(1){background:#f7f9fc;z-index:6;}
@@ -261,14 +261,14 @@ document.addEventListener('DOMContentLoaded', function () {
       '</div>' +
       '<div class="table-wrap"><table class="table lw-table" style="table-layout:fixed">' +
       '<colgroup>' +
-      '<col style="width:45px"><col style="width:112px"><col style="width:126px"><col style="width:150px">' +
-      '<col style="width:50px"><col style="width:50px"><col style="width:82px"><col style="width:86px"><col style="width:100px">' +
-      '<col style="width:140px"><col style="width:70px"><col style="width:78px"><col style="width:96px"><col style="width:150px">' +
+      '<col style="width:45px"><col style="width:108px"><col style="width:118px"><col style="width:136px">' +
+      '<col style="width:48px"><col style="width:48px"><col style="width:158px"><col style="width:92px"><col style="width:82px"><col style="width:96px">' +
+      '<col style="width:150px"><col style="width:68px"><col style="width:74px"><col style="width:96px"><col style="width:142px">' +
       '</colgroup>' +
-      '<thead><tr><th class="center">序</th><th>姓名</th><th>手机号</th><th>身份证</th><th class="center">性别</th><th class="center">年龄</th><th class="center">国网准入</th><th class="center">是否综合岗</th><th class="center">工价</th><th>施工队</th><th class="center">状态</th><th class="center">来源</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
+      '<thead><tr><th class="center">序</th><th>姓名</th><th>手机号</th><th>身份证</th><th class="center">性别</th><th class="center">年龄</th><th>所属部门</th><th class="center">国网是否准入</th><th class="center">是否综合岗</th><th class="center">工价</th><th>所属施工队</th><th class="center">状态</th><th class="center">来源</th><th class="center">创建人</th><th class="center">操作</th></tr></thead><tbody>';
 
     if (!shown.length) {
-      h += '<tr><td colspan="14" class="lw-empty">没有符合条件的人员<br>换个筛选条件，或点击右上角 <b id="emptyNew">+ 新增劳务人员</b> 直接录入</td></tr>';
+      h += '<tr><td colspan="15" class="lw-empty">没有符合条件的人员<br>换个筛选条件，或点击右上角 <b id="emptyNew">+ 新增劳务人员</b> 直接录入</td></tr>';
     } else {
       shown.forEach(function (r, i) {
         var ti = LW.teamInfo(r.team);
@@ -279,6 +279,7 @@ document.addEventListener('DOMContentLoaded', function () {
           '<td class="num">' + LW.esc(LW.maskId(r.idCard)) + '</td>' +
           '<td class="center">' + LW.esc(r.gender) + '</td>' +
           '<td class="center num">' + LW.esc(r.age) + '</td>' +
+          '<td><div class="lw-sub" style="max-width:158px" title="' + LW.esc(r.dept || '') + '">' + LW.esc(r.dept || '—') + '</div></td>' +
           '<td class="center">' + accessTag(r) + '</td>' +
           '<td class="center">' + compTag(r) + '</td>' +
           '<td class="center"><span class="lw-wage">' + Number(r.wage).toFixed(2) + ' <small>元/天</small></span></td>' +

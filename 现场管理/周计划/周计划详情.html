@@ -70,6 +70,23 @@
   .chip{padding:4px 10px;border:1px solid #dbe4ef;background:#f7f9fc;border-radius:3px;font-size:12px;color:#4c5c72;cursor:pointer;}
   .chip:hover{border-color:#b9d2f0;color:var(--primary);}
   .qty{width:64px;padding:3px 6px;border:1px solid #dbe4ef;border-radius:3px;font-size:12px;text-align:center;}
+  .proj-combo{position:relative;}
+  .proj-combo input{width:100%;height:32px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;}
+  .proj-list{position:absolute;z-index:20;top:34px;left:0;right:0;border:1px solid #dbe4ef;border-radius:4px;background:#fff;max-height:184px;overflow:auto;box-shadow:0 6px 16px rgba(20,50,90,.14);}
+  .proj-list .opt{padding:8px 10px;font-size:12.5px;color:#1d2733;cursor:pointer;}
+  .proj-list .opt:hover{background:#f2f7ff;}
+  .proj-list .opt .code{color:#8795a8;font-size:11px;margin-left:6px;}
+  .mach-list{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;}
+  .mach-row{display:flex;align-items:center;gap:12px;border:1px solid #edf1f6;border-radius:6px;padding:12px 14px;background:#fff;}
+  .mach-info{flex:1;min-width:0;}
+  .mach-name{font-weight:600;font-size:13.5px;color:#1d2733;}
+  .mach-use{font-size:12px;color:#8795a8;margin-top:3px;}
+  .mach-qty{display:flex;align-items:center;gap:12px;flex:0 0 auto;}
+  .mach-qty button{width:28px;height:28px;border-radius:50%;border:1px solid #dbe4ef;background:#fff;color:#4c5c72;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  .mach-qty button.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .mach-qty button:disabled{opacity:.4;cursor:not-allowed;}
+  .mach-qty .num{min-width:24px;text-align:center;font-weight:600;color:#1d2733;}
+  .mach-status{margin-top:10px;text-align:center;font-size:12.5px;color:#8795a8;}
 
   @media (max-width:1380px){
     .wk-strip{gap:6px;}
@@ -85,7 +102,18 @@
 document.addEventListener('DOMContentLoaded', function () {
   var content = CJ.init({ module: '现场管理', page: '周计划' });
   var D = CJS;
-  var PLAN = D.weekPlanById((location.search.match(/id=([^&]+)/) || [])[1]);
+  var planId = decodeURIComponent((location.search.match(/id=([^&]+)/) || [])[1] || '');
+  var PLAN = D.weekPlanById(planId);
+  if (planId && PLAN.id !== planId) {
+    var blankMon = D.mondayOf(new Date());
+    var blankSun = new Date(blankMon); blankSun.setDate(blankSun.getDate() + 6);
+    PLAN = {
+      id: planId, name: '新建周计划', week: D.weekNoOf(blankMon),
+      start: D.fmtDate(blankMon), end: D.fmtDate(blankSun),
+      dept: D.DEPT, team: '', creator: D.ME, createdAt: '',
+      status: 'draft', remark: '', tasks: []
+    };
+  }
   var mode = (location.search.match(/mode=(\w+)/) || [])[1] || 'view';
 
   var PCOL = ['#1a70d6', '#0f9d8f', '#d98a1f', '#c0392b', '#5b8c3a', '#7a63d6', '#2c7be5', '#e07b39'];
@@ -126,8 +154,9 @@ document.addEventListener('DOMContentLoaded', function () {
         '<button class="btn" id="backList">‹ 返回列表</button>' +
         '<div class="wk-main">' +
           '<div class="wk-title">' + w.name + '（' + w.start.replace(/-/g, '/').slice(5) + ' ~ ' + w.end.replace(/-/g, '/').slice(5) + '）' +
-            '<span class="tag ' + stCls(w.status) + '">' + stText(w.status) + '</span></div>' +
-          '<div class="wk-sub">' + w.dept + ' · 创建 ' + w.creator + ' · ' + w.createdAt +
+            '<span class="tag ' + stCls(w.status) + '">' + stText(w.status) + '</span>' +
+            (w.team ? '<span class="tag tag-plain">' + w.team + '</span>' : '') + '</div>' +
+          '<div class="wk-sub">作业组：' + (w.team || '—') + ' · ' + w.dept + ' · 创建 ' + w.creator + ' · ' + w.createdAt +
             ' · 本周 ' + (function () {
               var pn = {}; w.tasks.forEach(function (t) { pn[t.proj] = 1; });
               return Object.keys(pn).length + ' 个项目 · ' +
@@ -173,13 +202,14 @@ document.addEventListener('DOMContentLoaded', function () {
           '<div class="tmain">' +
             '<div class="tproj"><i></i>' + t.proj + '</div>' +
             '<div class="tline"><span class="ttask">' + (t.task || '—') + '</span>' +
-              (editable() ? '<span class="tops"><span class="link" data-edit-task="' + idx + '">编辑</span><span class="link danger" data-del-task="' + idx + '">删除</span></span>' : '') +
+              (editable() ? '<span class="tops"><button class="btn btn-sm btn-primary" data-edit-task="' + idx + '">编辑</button><button class="btn btn-sm btn-danger" data-del-task="' + idx + '">删除</button></span>' : '') +
             '</div>' +
             '<div class="tmeta">' +
               D.riskTag(t.risk) +
-              '<span>负责人 <b>' + (t.leader || '待定') + '</b></span>' +
-              '<span>技工 <b>' + (t.tech || 0) + '</b> / 副工 <b>' + (t.labor || 0) + '</b></span>' +
+              '<span>任务负责人 <b>' + (t.leader || '待定') + '</b></span>' +
+              '<span>技工数 <b>' + (t.tech || 0) + '</b> / 副工数 <b>' + (t.labor || 0) + '</b></span>' +
               '<span>' + (t.car && t.car !== '未派车' ? '车辆 <b>' + t.car + '</b>' : '<span style="color:#b3bfcd">未派车</span>') + '</span>' +
+              (t.tools ? '<span>工具 <b>' + t.tools + '</b></span>' : '') +
               '<span>' + (t.machine && t.machine !== '无' ? '机械 <b>' + t.machine + '</b>' : '<span style="color:#b3bfcd">无机械</span>') + '</span>' +
               (t.note ? '<span class="sep">|</span><span style="color:#8b99ab">' + t.note + '</span>' : '') +
             '</div>' +
@@ -240,35 +270,50 @@ document.addEventListener('DOMContentLoaded', function () {
   function openTask(di, ti) {
     var isNew = ti === null;
     var t = isNew
-      ? { day: di, proj: '', task: '', risk: 'I', note: '', leader: '', labor: 0, tech: 0, car: '未派车', machine: '无' }
+      ? { day: di, proj: '', task: '', risk: 'I', note: '', leader: '', labor: 0, tech: 0, car: '未派车', tools: '', machine: '无' }
       : PLAN.tasks[ti];
-    var cars = (t.car && t.car !== '未派车') ? t.car.split('、') : [];
-    var machs = (t.machine && t.machine !== '无') ? t.machine.split('、') : [];
+    var carText = (t.car && t.car !== '未派车') ? t.car : '';
+    function parseMachineCount(str) {
+      var map = {};
+      if (!str || str === '无') return map;
+      str.split('、').forEach(function (seg) {
+        seg = seg.trim(); if (!seg) return;
+        var m = seg.match(/^(.+?)(\d+)\s*台$/);
+        var label = m ? m[1].trim() : seg;
+        var qty = m ? parseInt(m[2], 10) : 1;
+        var opt = D.MACHINE_OPTIONS.filter(function (o) { return o.aliases.indexOf(label) > -1; })[0] || { name: label, aliases: [label] };
+        map[opt.name] = (map[opt.name] || 0) + qty;
+      });
+      return map;
+    }
+    function machineText(map) {
+      return Object.keys(map).filter(function (k) { return map[k] > 0; }).map(function (k) { return k + map[k] + '台'; }).join('、');
+    }
+    var machCount = parseMachineCount(t.machine);
     var riskV = t.risk || 'I';
     var leader = t.leader || '';
     var d = days()[di];
-
-    var projOpts = D.PROJECTS.map(function (p) {
-      return '<option value="' + p.name + '"' + (p.name === t.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>';
-    }).join('');
 
     CJ.openModal({
       title: (isNew ? '添加任务' : '编辑任务') + ' · ' + d.name + ' ' + d.date,
       width: 'min(920px,94vw)',
       html:
         '<div class="form-grid">' +
-          '<div class="field span2"><label>所属项目 <i>*</i></label><select id="fProj"><option value="">请选择项目</option>' + projOpts + '</select></div>' +
-          '<div class="field"><label>负责人</label><div class="pickone" id="fLeader">' + (leader ? '<span class="tag tag-blue">' + leader + '</span>' : '<span class="muted">点击选择</span>') + '</div></div>' +
+          '<div class="field span2"><label>所属项目 <i>*</i></label><div class="proj-combo">' +
+            '<input id="fProjInput" autocomplete="off" placeholder="输入项目名称 / 编号搜索" value="' + D.esc(t.proj || '') + '">' +
+            '<input type="hidden" id="fProj" value="' + D.esc(t.proj || '') + '">' +
+            '<div class="proj-list" id="fProjList" style="display:none"></div></div></div>' +
+          '<div class="field"><label>任务负责人（选具体人）</label><div class="pickone" id="fLeader">' + (leader ? '<span class="tag tag-blue">' + leader + '</span>' : '<span class="muted">点击选择人员</span>') + '</div></div>' +
           '<div class="field span3"><label>作业内容 <i>*</i></label><input id="fTask" value="' + D.esc(t.task) + '" placeholder="如：放线 / 基础开挖"><div class="chips" style="margin-top:7px" id="taskHis"></div></div>' +
-          '<div class="field"><label>技工 / 副工（人）</label><div style="display:flex;gap:8px;align-items:center">' +
-            '<input class="qty" id="fTech" type="number" min="0" value="' + (t.tech || 0) + '">' +
-            '<input class="qty" id="fLabor" type="number" min="0" value="' + (t.labor || 0) + '"></div></div>' +
           '<div class="field span2"><label>风险等级</label><div class="risk-pick" id="fRisk">' +
             ['I', 'II', 'III', 'IV', 'V'].map(function (r) { return '<span data-r="' + r + '"' + (r === riskV ? ' class="on"' : '') + '>风险 ' + r + '</span>'; }).join('') +
           '</div></div>' +
-          '<div class="field span3"><label>注意事项</label><input id="fNote" value="' + D.esc(t.note) + '" placeholder="如：验电接地、放坡、邻近带电体"></div>' +
-          '<div class="field span2"><label>车辆</label><div class="pickone" id="fCar">' + (cars.length ? cars.join('、') : '<span class="muted">未派车</span>') + '</div></div>' +
-          '<div class="field"><label>机械</label><div class="pickone" id="fMachine">' + (machs.length ? machs.join('、') : '<span class="muted">无</span>') + '</div></div>' +
+          '<div class="field span3"><label>注意事项</label><input id="fNote" value="' + D.esc(t.note) + '" placeholder="安全注意事项，如：验电接地、放坡、邻近带电体"></div>' +
+          '<div class="field"><label>技工数</label><input class="qty" id="fTech" type="number" min="0" value="' + (t.tech || 0) + '"></div>' +
+          '<div class="field"><label>副工数</label><input class="qty" id="fLabor" type="number" min="0" value="' + (t.labor || 0) + '"></div>' +
+          '<div class="field span2"><label>车辆</label><input id="fCar" value="' + D.esc(carText) + '" placeholder="点击填写，多辆用、分隔"></div>' +
+          '<div class="field"><label>工具</label><input id="fTools" value="' + D.esc(t.tools || '') + '" placeholder="点击填写，多种用、分隔"></div>' +
+          '<div class="field"><label>机械（可多选）</label><div class="pickone" id="fMachine">' + (machineText(machCount) || '<span class="muted">点击选机械</span>') + '</div></div>' +
         '</div>',
       footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="saveTask">保存</button>',
       onMount: function (root, close) {
@@ -277,6 +322,34 @@ document.addEventListener('DOMContentLoaded', function () {
         his.querySelectorAll('.chip').forEach(function (c) {
           c.onclick = function () { root.querySelector('#fTask').value = c.textContent; };
         });
+        var projInput = root.querySelector('#fProjInput');
+        var projHidden = root.querySelector('#fProj');
+        var projList = root.querySelector('#fProjList');
+        function renderProjOptions(kw) {
+          kw = (kw || '').trim().toLowerCase();
+          var items = D.PROJECTS.filter(function (p) {
+            return !kw || p.name.toLowerCase().indexOf(kw) > -1 || p.code.toLowerCase().indexOf(kw) > -1 || (p.manager || '').indexOf(kw) > -1;
+          });
+          projList.innerHTML = items.length ? items.map(function (p) {
+            return '<div class="opt" data-proj="' + D.esc(p.name) + '">' + D.esc(p.name) + '<span class="code">' + D.esc(p.code) + '</span></div>';
+          }).join('') : '<div class="opt muted">无匹配项目</div>';
+          projList.querySelectorAll('.opt[data-proj]').forEach(function (o) {
+            o.onclick = function () {
+              projHidden.value = o.dataset.proj;
+              projInput.value = o.dataset.proj;
+              projList.style.display = 'none';
+            };
+          });
+        }
+        projInput.onfocus = function () { renderProjOptions(projInput.value); projList.style.display = 'block'; };
+        projInput.oninput = function () { projHidden.value = ''; renderProjOptions(projInput.value); projList.style.display = 'block'; };
+        projInput.onblur = function () {
+          setTimeout(function () {
+            projList.style.display = 'none';
+            var exact = D.PROJECTS.filter(function (p) { return p.name === projInput.value.trim(); })[0];
+            if (exact) projHidden.value = exact.name;
+          }, 150);
+        };
         root.querySelectorAll('#fRisk span').forEach(function (s) {
           s.onclick = function () {
             root.querySelectorAll('#fRisk span').forEach(function (x) { x.classList.remove('on'); });
@@ -289,17 +362,40 @@ document.addEventListener('DOMContentLoaded', function () {
             root.querySelector('#fLeader').innerHTML = '<span class="tag tag-blue">' + name + '</span>';
           }, '选择负责人');
         };
-        root.querySelector('#fCar').onclick = function () {
-          D.pickMulti(D.CARS.map(function (c) { return { t: c.plate + '（' + c.type + '）', v: c.plate }; }), cars, function (sel) {
-            cars = sel;
-            root.querySelector('#fCar').innerHTML = sel.length ? sel.join('、') : '<span class="muted">未派车</span>';
-          }, '选择车辆');
-        };
+        function renderMachineField() {
+          root.querySelector('#fMachine').innerHTML = machineText(machCount) || '<span class="muted">点击选机械</span>';
+        }
         root.querySelector('#fMachine').onclick = function () {
-          D.pickMulti(D.MACHINES.map(function (mc) { return { t: mc.name + '（' + mc.unit + '）', v: mc.name + '1' + mc.unit }; }), machs, function (sel) {
-            machs = sel;
-            root.querySelector('#fMachine').innerHTML = sel.length ? sel.join('、') : '<span class="muted">无</span>';
-          }, '选择机械');
+          var sel = Object.assign({}, machCount);
+          CJ.openModal({
+            title: '选择机械（可多选）', width: '520px',
+            html: '<div style="margin-bottom:10px;font-size:12.5px;color:#8795a8">点 + / - 确定每类机械的台数</div><div class="mach-list" id="machList"></div><div class="mach-status" id="machStatus"></div>',
+            footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="machOk">确定</button>',
+            onMount: function (mroot, mclose) {
+              function render() {
+                mroot.querySelector('#machList').innerHTML = D.MACHINE_OPTIONS.map(function (o) {
+                  var q = sel[o.name] || 0;
+                  return '<div class="mach-row"><div class="mach-info"><div class="mach-name">' + D.esc(o.name) + '</div><div class="mach-use">' + D.esc(o.usage) + '</div></div>' +
+                    '<div class="mach-qty"><button type="button" data-minus="' + D.esc(o.name) + '"' + (q <= 0 ? ' disabled' : '') + '>−</button><span class="num">' + q + '</span>' +
+                    '<button type="button" class="primary" data-plus="' + D.esc(o.name) + '">+</button></div></div>';
+                }).join('');
+                var total = Object.keys(sel).filter(function (k) { return sel[k] > 0; }).length;
+                mroot.querySelector('#machStatus').textContent = total ? ('已选 ' + total + ' 类机械') : '还没有选择机械';
+                mroot.querySelectorAll('[data-plus]').forEach(function (b) {
+                  b.onclick = function () { var n = b.dataset.plus; sel[n] = (sel[n] || 0) + 1; render(); };
+                });
+                mroot.querySelectorAll('[data-minus]').forEach(function (b) {
+                  b.onclick = function () {
+                    var n = b.dataset.minus;
+                    if (sel[n] > 0) { sel[n]--; if (sel[n] === 0) delete sel[n]; }
+                    render();
+                  };
+                });
+              }
+              render();
+              mroot.querySelector('#machOk').onclick = function () { machCount = sel; renderMachineField(); mclose(); };
+            }
+          });
         };
         root.querySelector('#saveTask').onclick = function () {
           var proj = root.querySelector('#fProj').value;
@@ -312,8 +408,9 @@ document.addEventListener('DOMContentLoaded', function () {
             leader: leader,
             tech: parseInt(root.querySelector('#fTech').value, 10) || 0,
             labor: parseInt(root.querySelector('#fLabor').value, 10) || 0,
-            car: cars.length ? cars.join('、') : '未派车',
-            machine: machs.length ? machs.join('、') : '无'
+            car: root.querySelector('#fCar').value.trim() || '未派车',
+            tools: root.querySelector('#fTools').value.trim(),
+            machine: machineText(machCount) || '无'
           };
           if (isNew) PLAN.tasks.push(obj); else PLAN.tasks[ti] = obj;
           close(); render(); CJ.toast('已保存');

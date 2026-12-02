@@ -558,6 +558,40 @@ ul,ol{margin:0;padding:0;list-style:none;}
 .content::-webkit-scrollbar,.drawer-body::-webkit-scrollbar,.modal-body::-webkit-scrollbar{width:8px;height:8px;}
 .content::-webkit-scrollbar-thumb,.drawer-body::-webkit-scrollbar-thumb,.modal-body::-webkit-scrollbar-thumb{background:#dbe2ee;border-radius:4px;}
 
+/* 人员选择器（所有选择劳务共用） */
+.pp-bar{display:grid;grid-template-columns:1.5fr repeat(6,minmax(0,1fr));gap:8px;padding-bottom:10px;}
+.pp-kw{height:32px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;background:#fff;}
+.pp-kw:focus{outline:none;border-color:var(--primary);}
+.pp-sel{height:32px;border:1px solid #dbe4ef;border-radius:4px;background:#fff;padding:0 6px;font-size:12px;color:#45566c;}
+.pp-toolbar{display:flex;align-items:center;gap:8px;padding-bottom:6px;}
+.pp-toolbar .spacer{flex:1;}
+.pp-count{font-size:12px;color:#8795a8;}
+.pp-hd,.pp-row{display:grid;grid-template-columns:20px 92px 52px 78px minmax(0,1fr) minmax(0,1fr) 92px 130px;gap:8px;align-items:center;}
+.pp-hd{padding:7px 10px;background:#f7f9fc;border:1px solid #eef2f7;border-bottom:0;border-radius:4px 4px 0 0;font-size:11.5px;color:#7b8a9d;}
+.pp-hd span:nth-last-child(-n+2){text-align:center;}
+.pp-list{max-height:400px;overflow:auto;border:1px solid #eef2f7;border-radius:0 0 4px 4px;}
+.pp-row{padding:7px 10px;border-bottom:1px solid #f2f5fa;background:#fff;cursor:pointer;font-size:12.5px;min-height:38px;box-sizing:border-box;}
+.pp-row:hover{background:#f7fbff;}
+.pp-row.on{background:#f2f7ff;}
+.pp-row:last-child{border-bottom:0;}
+.pp-row .pp-check{width:15px;height:15px;margin:0;}
+.pp-row .pp-nm{font-weight:600;color:#1d2733;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pp-row .pp-tag{display:inline-block;justify-self:start;padding:1px 7px;border-radius:9px;font-size:11px;line-height:16px;}
+.pp-row .pp-tag.own{background:#e8f3ff;color:#1769c2;}
+.pp-row .pp-tag.out{background:#fff3e2;color:#b06a12;}
+.pp-row .pp-role{color:#4d5c70;}
+.pp-row .pp-dept,.pp-row .pp-team{color:#8795a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pp-row .pp-grid{text-align:center;font-size:11.5px;}
+.pp-row .pp-grid.ok{color:#12a05c;}
+.pp-row .pp-grid.no{color:#d9534f;}
+.pp-row .pp-ins{text-align:center;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pp-empty{padding:22px 12px;text-align:center;color:#a9b5c4;font-size:12.5px;}
+@media (max-width:1120px){
+  .pp-bar{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .pp-hd,.pp-row{grid-template-columns:20px 84px 48px 70px minmax(0,1fr) 80px 120px;}
+  .pp-hd span:nth-child(6),.pp-row .pp-team{display:none;}
+}
+
 /* 打印 */
 @media print{
   .side,.topbar,.tabstrip,.toolbar,.filter-bar,.pager{display:none !important;}

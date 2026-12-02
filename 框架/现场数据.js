@@ -16,29 +16,33 @@ window.CJS = (function () {
     { code: "XM2026-058", name: "碧桂园配电房新建工程", manager: "刘洋", dept: "郴州公司/项目二部", area: "苏仙区" }
   ];
 
+  var ME = "王春海";
+  var DEPT = "郴州公司/项目一部";
+  var GROUPS = [{ id: "pw", name: "配网组" }, { id: "yx", name: "营销组" }];
+
+  var TEAMS = ["配网施工一队", "配网施工二队", "营销施工队", "带电作业队"];
   var WORKERS = [
-    { name: "黄志远", type: "自有", role: "现场负责人", ins: "ok", insText: "保险有效" },
-    { name: "刘建国", type: "自有", role: "队长", ins: "ok", insText: "保险有效" },
-    { name: "陈立军", type: "自有", role: "队长", ins: "ok", insText: "保险有效" },
-    { name: "张强", type: "外包", role: "队长", ins: "ok", insText: "保险有效" },
-    { name: "唐良辉", type: "外包", role: "队长", ins: "warn", insText: "保险11/18到期" },
-    { name: "王大伟", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "李军", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "刘文兵", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "张喜明", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "周正权", type: "外包", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "朱伟林", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "黄勇", type: "外包", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "唐良辉", type: "外包", role: "技工", ins: "warn", insText: "保险11/18到期" },
-    { name: "何文波", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "廖贵东", type: "自有", role: "技工", ins: "ok", insText: "保险有效" },
-    { name: "李铁牛", type: "外包", role: "副工", ins: "ok", insText: "保险有效" },
-    { name: "刘海", type: "自有", role: "副工", ins: "ok", insText: "保险有效" },
-    { name: "陈小兵", type: "外包", role: "副工", ins: "ok", insText: "保险有效" },
-    { name: "张二狗", type: "外包", role: "副工", ins: "bad", insText: "保险过期" },
-    { name: "胡教成", type: "外包", role: "副工", ins: "ok", insText: "保险有效" },
-    { name: "李维见", type: "外包", role: "副工", ins: "ok", insText: "保险有效" },
-    { name: "杨再建", type: "外包", role: "副工", ins: "ok", insText: "保险有效" }
+    { name: "黄志远", type: "自有", role: "现场负责人", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "刘建国", type: "自有", role: "队长", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "陈立军", type: "自有", role: "队长", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "张强", type: "外包", role: "队长", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "配网施工二队" },
+    { name: "唐良辉", type: "外包", role: "队长", ins: "warn", insText: "保险11/18到期", dept: "郴州公司/项目二部", grid: "否", team: "配网施工二队" },
+    { name: "王大伟", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "李军", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "刘文兵", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工二队" },
+    { name: "张喜明", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "营销施工队" },
+    { name: "周正权", type: "外包", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "配网施工二队" },
+    { name: "朱伟林", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "带电作业队" },
+    { name: "黄勇", type: "外包", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目三部", grid: "否", team: "营销施工队" },
+    { name: "何文波", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "廖贵东", type: "自有", role: "技工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "营销施工队" },
+    { name: "李铁牛", type: "外包", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "配网施工二队" },
+    { name: "刘海", type: "自有", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目一部", grid: "是", team: "配网施工一队" },
+    { name: "陈小兵", type: "外包", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "否", team: "配网施工二队" },
+    { name: "张二狗", type: "外包", role: "副工", ins: "bad", insText: "保险过期", dept: "郴州公司/项目三部", grid: "否", team: "营销施工队" },
+    { name: "胡教成", type: "外包", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目二部", grid: "是", team: "配网施工二队" },
+    { name: "李维见", type: "外包", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目三部", grid: "是", team: "营销施工队" },
+    { name: "杨再建", type: "外包", role: "副工", ins: "ok", insText: "保险有效", dept: "郴州公司/项目三部", grid: "是", team: "带电作业队" }
   ];
 
   var CARS = [
@@ -56,6 +60,15 @@ window.CJS = (function () {
     { name: "随车吊", unit: "台", price: 1700, vendor: "郴州正泰机械租赁有限公司", plate: "湘L·D8866", driver: "张师傅" },
     { name: "渣土车", unit: "台", price: 1200, vendor: "郴州顺达运输有限公司", plate: "湘L·K7788", driver: "刘师傅" },
     { name: "压路机", unit: "台", price: 1400, vendor: "郴州宏达工程机械有限公司", plate: "无", driver: "—" }
+  ];
+
+  var MACHINE_OPTIONS = [
+    { name: "挖机", usage: "土方开挖、基坑", aliases: ["挖机", "挖掘机"] },
+    { name: "炮机", usage: "破除混凝土 / 岩石", aliases: ["炮机"] },
+    { name: "吊车", usage: "立杆、吊装", aliases: ["吊车", "汽车吊"] },
+    { name: "随车吊", usage: "运输 + 吊装", aliases: ["随车吊"] },
+    { name: "渣土车", usage: "土方外运", aliases: ["渣土车"] },
+    { name: "铲车", usage: "场地平整、装料", aliases: ["铲车"] }
   ];
 
   var TASK_HISTORY = ["放线", "顶管", "基础开挖", "立杆", "架线", "放线撤线", "砌井", "电缆敷设", "设备安装"];
@@ -112,45 +125,161 @@ window.CJS = (function () {
 
   var WD = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
-  function toDayTask(t) {
+  function splitTextList(v) {
+    return String(v || "").split(/[、，,；;／/]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function machineBaseName(name) {
+    var n = String(name || "");
+    for (var i = 0; i < MACHINE_OPTIONS.length; i++) {
+      if (MACHINE_OPTIONS[i].aliases.some(function (a) { return n.indexOf(a) > -1; })) return MACHINE_OPTIONS[i].name;
+    }
+    return n.replace(/[①②③④⑤⑥⑦⑧⑨⑩\d\s台]/g, "").trim() || n;
+  }
+  function parseMachineMap(str) {
+    var map = {};
+    if (!str || str === "无") return map;
+    splitTextList(str).forEach(function (seg) {
+      var m = seg.match(/^(.+?)(\d+)\s*台$/);
+      var label = m ? m[1].trim() : seg;
+      var qty = m ? parseInt(m[2], 10) : 1;
+      var opt = MACHINE_OPTIONS.filter(function (o) { return o.aliases.indexOf(label) > -1; })[0];
+      var base = opt ? opt.name : label;
+      map[base] = (map[base] || 0) + qty;
+    });
+    return map;
+  }
+  function machineMapText(map) {
+    return Object.keys(map).filter(function (k) { return map[k] > 0; }).map(function (k) { return k + map[k] + "台"; }).join("、");
+  }
+  function buildSubs(map, existing) {
+    var out = [];
+    Object.keys(map || {}).forEach(function (base) {
+      var q = map[base] || 0;
+      var olds = (existing || []).filter(function (x) { return machineBaseName(x.type || x.name) === base; });
+      for (var i = 0; i < q; i++) {
+        var o = olds[i];
+        out.push({
+          type: base, plate: (o && o.plate) || "", rental: (o && o.rental) || "",
+          leaders: (o && o.leaders || []).slice(), captains: (o && o.captains || []).slice(),
+          workers: (o && o.workers || []).slice(), helpers: (o && o.helpers || []).slice()
+        });
+      }
+    });
+    (existing || []).forEach(function (x) {
+      if (MACHINE_OPTIONS.map(function (o) { return o.name; }).indexOf(machineBaseName(x.type || x.name)) < 0) {
+        out.push({
+          type: x.type || x.name || "机械", plate: x.plate || "", rental: x.rental || "",
+          leaders: (x.leaders || []).slice(), captains: (x.captains || []).slice(),
+          workers: (x.workers || []).slice(), helpers: (x.helpers || []).slice()
+        });
+      }
+    });
+    return out;
+  }
+  function normalizeDayTask(t, opts) {
+    opts = opts || {};
+    var cars = Array.isArray(t.cars) ? t.cars.slice() : splitTextList(t.car || t.cars);
+    var tools = Array.isArray(t.tools) ? t.tools.slice() : splitTextList(t.tool || t.tools);
+    var leaders = (t.leaders && t.leaders.length) ? t.leaders.slice() : (t.leader ? [t.leader] : []);
+    var captains = (t.captains && t.captains.length) ? t.captains.slice() : (t.captain ? [t.captain] : []);
+    var workers = (t.workers || []).slice();
+    var helpers = (t.helpers || []).slice();
+    var machineRef = t.machineRef || t.machine || "";
+    var machineMap = parseMachineMap(machineRef);
+    var subs = (t.subs || []).length ? t.subs.map(function (s) {
+      return {
+        type: s.type || s.name || "", plate: s.plate || "", rental: s.rental || "",
+        leaders: (s.leaders || []).slice(), captains: (s.captains || []).slice(),
+        workers: (s.workers || []).slice(), helpers: (s.helpers || []).slice()
+      };
+    }) : buildSubs(machineMap, []);
+    var subMap = {};
+    subs.forEach(function (s) { subMap[s.type] = (subMap[s.type] || 0) + 1; });
+    if (subs.length && (leaders.length || captains.length || workers.length || helpers.length)) {
+      subs[0].leaders = leaders.slice();
+      subs[0].captains = captains.slice();
+      subs[0].workers = workers.slice();
+      subs[0].helpers = helpers.slice();
+      leaders = []; captains = []; workers = []; helpers = [];
+    }
+    var machine = subs.length ? machineMapText(subMap) : (machineRef === "无" ? "" : machineRef);
     return {
-      proj: t.proj, task: t.task, risk: t.risk || "I",
-      req: t.note || t.req || "", loc: t.loc || (t.fromWeek ? "由周计划带出，未填写作业地点" : "现场"),
-      leader: t.leader || "", captain: t.captain || "",
-      workers: t.workers || [], helpers: t.helpers || [],
-      machine: t.machine || "无", car: t.car || "未派车"
+      proj: t.proj || "", task: t.task || t.name || "", risk: t.risk || "I",
+      req: t.note || t.req || "", loc: t.loc || "",
+      leaders: leaders, captains: captains, workers: workers, helpers: helpers,
+      leader: leaders[0] || "", captain: captains[0] || "",
+      cars: cars, car: cars.join("、"), tools: tools, tool: tools.join("、"),
+      subs: subs, machine: machine, machineRef: machineRef === "无" ? "" : machineRef,
+      techRef: t.techRef || t.tech || 0, helperRef: t.helperRef || t.labor || t.helper || 0,
+      mr: t.mr || null, fromWeek: !!opts.fromWeek
     };
+  }
+  function dayOffsetOf(dateStr) {
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var d = new Date(dateStr.replace(/-/g, "/"));
+    return Math.round((d - now) / 86400000);
+  }
+  function inCurrentWeek(dateStr) {
+    var now = mondayOf(new Date());
+    var end = new Date(now); end.setDate(end.getDate() + 6);
+    var d = new Date(dateStr.replace(/-/g, "/"));
+    return d >= now && d <= end;
+  }
+  function projGroupName(name) {
+    var p = projByName(name);
+    if (p && p.dept && p.dept.indexOf("项目二") > -1) return "营销组";
+    return "配网组";
   }
 
   function dayPlanOf(dateStr) {
     var d = new Date(dateStr.replace(/-/g, "/"));
     var idx = (d.getDay() + 6) % 7;
+    var offset = dayOffsetOf(dateStr);
     var wp = null;
     WEEK_PLANS.forEach(function (w) {
       var s = new Date(w.start.replace(/-/g, "/")), e = new Date(w.end.replace(/-/g, "/"));
       if (d >= s && d <= e) wp = w;
     });
-    var raw = DAY_EXTRA[dateStr] ? DAY_EXTRA[dateStr] : (wp ? wp.tasks.filter(function (t) { return t.day === idx; }) : []);
-    var tasks = raw.map(toDayTask);
-    if (!DAY_EXTRA[dateStr] && raw.length) tasks.forEach(function (t) { t.fromWeek = true; });
-    var today = new Date();
-    var isPast = d < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var extra = !!DAY_EXTRA[dateStr];
+    var inheritAllowed = offset !== 3 && (inCurrentWeek(dateStr) || offset === 1 || offset === 2);
+    var raw = DAY_EXTRA[dateStr] ? DAY_EXTRA[dateStr] : [];
+    if (!extra && wp && wp.status === "published" && inheritAllowed) {
+      raw = wp.tasks.filter(function (t) { return t.day === idx; });
+    }
+    var tasks = raw.map(function (t) { return normalizeDayTask(t, { fromWeek: !extra }); });
+    if (!extra && tasks.length && offset === 0) {
+      tasks.forEach(function (t, i) {
+        if (t.subs.length && t.proj === "珠东线配电自动化改造") t.mr = { no: "JX-20261202-001", status: "wait", assigns: [] };
+        if (t.subs.length && t.proj === "高速杆迁瓦窑坪支线工程") t.mr = { no: "JX-20261202-002", status: "part", assigns: [{ type: "挖机", plate: "湘L·E6666", rental: "顺达机械", driver: "何师傅" }] };
+      });
+    }
+    var team = wp ? wp.team : (tasks[0] ? projGroupName(tasks[0].proj) : "");
+    var dept = wp ? wp.dept : (tasks[0] ? (projByName(tasks[0].proj) || {}).dept || DEPT : DEPT);
     return {
-      date: dateStr, weekNo: wp ? wp.week : "", tasks: tasks,
-      status: tasks.length ? (isPast ? "published" : "draft") : "none",
-      fromWeek: !DAY_EXTRA[dateStr] && raw.length > 0
+      date: dateStr, weekNo: wp ? wp.week : "",
+      team: team, dept: dept, tasks: tasks,
+      status: tasks.length ? (extra ? "published" : "draft") : "none",
+      fromWeek: !extra && tasks.length > 0
     };
   }
 
   function dayCounts(p) {
     var projN = {}, people = {}, machN = 0;
+    function addPeople(arr) { (arr || []).forEach(function (w) { if (w) people[w] = 1; }); }
     p.tasks.forEach(function (t) {
       projN[t.proj] = 1;
-      if (t.leader) people[t.leader] = 1;
-      if (t.captain) people[t.captain] = 1;
-      (t.workers || []).forEach(function (w) { people[w] = 1; });
-      (t.helpers || []).forEach(function (w) { people[w] = 1; });
-      if (t.machine && t.machine !== "无") machN += (t.machine.match(/、/g) || []).length + 1;
+      addPeople(t.leaders); addPeople(t.captains); addPeople(t.workers); addPeople(t.helpers);
+      (t.subs || []).forEach(function (s) {
+        addPeople(s.leaders); addPeople(s.captains); addPeople(s.workers); addPeople(s.helpers);
+      });
+      machN += (t.subs || []).length;
+      if (!machN && t.machine && t.machine !== "无") {
+        t.machine.split("、").forEach(function (seg) {
+          seg = seg.trim(); if (!seg) return;
+          var m = seg.match(/^(.+?)(\d+)\s*台$/);
+          machN += m ? parseInt(m[2], 10) : 1;
+        });
+      }
     });
     return { proj: Object.keys(projN).length, work: p.tasks.length, people: Object.keys(people).length, mach: machN };
   }
@@ -283,6 +412,7 @@ window.CJS = (function () {
 
   /* 日完工点工跨页持久化：项目考勤表按人员读取的就是这里保存后的最新数据 */
   var DAY_KEY = "cj_day_done_v1";
+  var DONE_RECORD_KEY = "cj_done_records_v1";
   (function () {
     try {
       var raw = JSON.parse(localStorage.getItem(DAY_KEY) || "null");
@@ -293,6 +423,216 @@ window.CJS = (function () {
       }
     } catch (e) {}
   })();
+
+  var DONE_STATUS = {
+    draft: { t: "草稿", cls: "tag-orange" },
+    wait: { t: "待审核", cls: "tag-blue" },
+    pass: { t: "已审核", cls: "tag-green" },
+    rej: { t: "已驳回", cls: "tag-red" }
+  };
+
+  var DONE_VENDORS = [
+    { name: "湖南顺达劳务有限公司", cat: "劳务分包" },
+    { name: "宏达吊装服务有限公司", cat: "吊装分包" },
+    { name: "顺丰设备租赁有限公司", cat: "机械租赁" },
+    { name: "城东机械租赁站", cat: "机械租赁" },
+    { name: "郴州湘南电力工程有限公司", cat: "专业分包" },
+    { name: "嘉禾县建安劳务有限公司", cat: "劳务分包" },
+    { name: "苏仙区众力劳务有限公司", cat: "劳务分包" }
+  ];
+
+  var DONE_QTY_LIB = [
+    { proj: "园垄线10kV改造工程", qid: "Q1-01", name: "10kV 水泥杆组立", unit: "基", totalQty: 30, price: 1280 },
+    { proj: "园垄线10kV改造工程", qid: "Q1-02", name: "基坑开挖（土方）", unit: "方", totalQty: 600, price: 65 },
+    { proj: "园垄线10kV改造工程", qid: "Q1-03", name: "10kV 线路架设（含金具安装）", unit: "km", totalQty: 3, price: 86000 },
+    { proj: "珠东线配电自动化改造", qid: "Q2-01", name: "配电自动化终端安装调试", unit: "台", totalQty: 12, price: 9800 },
+    { proj: "珠东线配电自动化改造", qid: "Q2-02", name: "顶管施工（DN200）", unit: "米", totalQty: 200, price: 120 },
+    { proj: "高速杆迁瓦窑坪支线工程", qid: "Q3-01", name: "砖砌检查井", unit: "座", totalQty: 20, price: 1650 },
+    { proj: "高速杆迁瓦窑坪支线工程", qid: "Q3-02", name: "基础开挖及回填", unit: "方", totalQty: 300, price: 60 },
+    { proj: "高速杆迁瓦窑坪支线工程", qid: "Q3-03", name: "杆塔组立", unit: "基", totalQty: 8, price: 42000 },
+    { proj: "湘南物流园屋顶分布式光伏及充电桩项目", qid: "Q4-01", name: "光伏组件支架安装", unit: "组", totalQty: 120, price: 380 },
+    { proj: "湘南物流园屋顶分布式光伏及充电桩项目", qid: "Q4-02", name: "屋面预埋件安装", unit: "套", totalQty: 30, price: 260 }
+  ];
+
+  function emptyDoneData() {
+    return {
+      status: "draft", photos: 0, note: "",
+      workLog: [], machLog: [], subLog: [], output: [], hideLog: []
+    };
+  }
+
+  function doneDataFromLegacy(d) {
+    var data = emptyDoneData();
+    data.photos = d.photos || 0;
+    data.note = d.note || "";
+    data.workLog = (d.point || []).map(function (x) {
+      return { name: x.name, proj: x.proj, days: +x.days || 0, ot: +x.ot || 0, remark: x.note || "" };
+    });
+    data.machLog = (d.machine || []).map(function (x) {
+      return { proj: x.proj, type: x.machine, plate: x.plate || "", rental: "", start: x.start || "", end: x.end || "", hours: +x.hours || 0, price: +x.price || 0, from: x.from || "临时补录" };
+    });
+    data.subLog = (d.sub || []).map(function (x) {
+      return { proj: x.proj, vendor: x.unit, qty: +x.qty || 0, unit: x.unitName || "项", amount: +x.amount || 0, note: x.note || "" };
+    });
+    data.output = (d.output || []).map(function (x) {
+      return { proj: x.proj, name: x.item, unit: x.unit, qty: +x.qty || 0, price: +x.price || 0 };
+    });
+    data.hideLog = (d.hidden || []).map(function (x) {
+      return { proj: x.proj, note: x.note || "", photos: +x.photos || 0 };
+    });
+    return data;
+  }
+
+  function doneRecordId(date, group) { return date + "-" + group; }
+
+  function doneGroupOfProj(proj) { return projGroupName(proj); }
+
+  function doneRecordOf(date, group, create) {
+    var hit = DONE_RECORDS.filter(function (r) { return r.date === date && r.group === group; })[0];
+    if (hit) return hit;
+    if (!create) return null;
+    var rec = {
+      id: doneRecordId(date, group), date: date, group: group,
+      status: "draft", owner: ME, dept: DEPT, reject: "",
+      submitted: "", audit: "", data: emptyDoneData()
+    };
+    DONE_RECORDS.unshift(rec);
+    return rec;
+  }
+
+  function doneProjectSet(data) {
+    var names = {};
+    ["workLog", "machLog", "subLog", "output", "hideLog"].forEach(function (k) {
+      (data[k] || []).forEach(function (x) { if (x.proj) names[x.proj] = 1; });
+    });
+    return Object.keys(names);
+  }
+
+  function doneTotals(data) {
+    var head = {}, days = 0, sub = 0, output = 0;
+    (data.workLog || []).forEach(function (w) {
+      if (+w.days > 0) { head[w.name] = 1; days += +w.days || 0; }
+    });
+    (data.subLog || []).forEach(function (s) { sub += +s.amount || 0; });
+    (data.output || []).forEach(function (o) { output += (+o.price || 0) * (+o.qty || 0); });
+    return { proj: doneProjectSet(data).length, head: Object.keys(head).length, days: round2(days), sub: sub, output: output };
+  }
+
+  function round2(n) { return Math.round((+n || 0) * 100) / 100; }
+
+  function donePlanDraft(date, group) {
+    var plan = dayPlanOf(date);
+    var data = emptyDoneData();
+    var seen = {};
+    var groupMeta = GROUPS.filter(function (g) { return g.id === group; })[0];
+    var groupName = groupMeta ? groupMeta.name : "";
+
+    function pushPerson(proj, name, role) {
+      if (!name) return;
+      var key = proj + "|" + name;
+      if (seen[key]) return;
+      seen[key] = 1;
+      data.workLog.push({ name: name, proj: proj, role: role || "", days: 1, ot: 0, remark: "" });
+    }
+    function pushSubPeople(proj, sub) {
+      (sub.leaders || []).forEach(function (n) { pushPerson(proj, n, "现场负责人"); });
+      (sub.captains || []).forEach(function (n) { pushPerson(proj, n, "队长"); });
+      (sub.workers || []).forEach(function (n) { pushPerson(proj, n, "技工"); });
+      (sub.helpers || []).forEach(function (n) { pushPerson(proj, n, "副工"); });
+    }
+
+    (plan.tasks || []).forEach(function (t) {
+      if (groupName && plan.team !== groupName) return;
+      (t.leaders || []).forEach(function (n) { pushPerson(t.proj, n, "现场负责人"); });
+      (t.captains || []).forEach(function (n) { pushPerson(t.proj, n, "队长"); });
+      (t.workers || []).forEach(function (n) { pushPerson(t.proj, n, "技工"); });
+      (t.helpers || []).forEach(function (n) { pushPerson(t.proj, n, "副工"); });
+      (t.subs || []).forEach(function (s) {
+        pushSubPeople(t.proj, s);
+        data.machLog.push({ proj: t.proj, type: s.type, plate: s.plate || "", rental: s.rental || "", hours: 0, price: 0, from: "日计划安排" });
+      });
+    });
+    return data;
+  }
+
+  var DONE_RECORDS = [];
+  (function initDoneRecords() {
+    var stored = null;
+    try { stored = JSON.parse(localStorage.getItem(DONE_RECORD_KEY) || "null"); } catch (e) {}
+    if (Array.isArray(stored) && stored.length) {
+      DONE_RECORDS = stored;
+      return;
+    }
+    Object.keys(DAY_DONE).forEach(function (date) {
+      var d = DAY_DONE[date];
+      var projs = doneProjects(date);
+      var group = projs.length ? doneGroupOfProj(projs[0]) : "pw";
+      DONE_RECORDS.push({
+        id: doneRecordId(date, group), date: date, group: group,
+        status: d.submitted ? "pass" : "draft", owner: ME, dept: DEPT, reject: "",
+        submitted: d.submitted ? date + " 17:05" : "", audit: d.submitted ? "王敏 " + date.slice(5) + " 18:02" : "",
+        data: doneDataFromLegacy(d)
+      });
+    });
+    var wait = DONE_RECORDS.filter(function (r) { return r.date === "2026-11-23"; })[0];
+    if (wait) { wait.status = "wait"; wait.data.status = "wait"; wait.audit = ""; wait.submitted = "11/23 17:20"; }
+    var rej = DONE_RECORDS.filter(function (r) { return r.date === "2026-11-22"; })[0];
+    if (rej) { rej.status = "rej"; rej.data.status = "rej"; rej.reject = "机械工时漏填挖机台班，补充后重新提交"; rej.audit = ""; }
+    if (!DONE_RECORDS.some(function (r) { return r.date === "2026-12-01" && r.group === "yx"; })) {
+      DONE_RECORDS.unshift({
+        id: "2026-12-01-yx", date: "2026-12-01", group: "yx", status: "pass", owner: ME, dept: "郴州公司/项目二部", reject: "",
+        submitted: "12/01 17:18", audit: "王敏 12/01 18:05",
+        data: {
+          photos: 1, note: "珠东线配电自动化终端就位调试，顶管沟槽回填完成。",
+          workLog: [
+            { name: "陈立军", proj: "珠东线配电自动化改造", days: 1, ot: 0, remark: "带队调试" },
+            { name: "周正权", proj: "珠东线配电自动化改造", days: 1, ot: 0, remark: "" },
+            { name: "黄勇", proj: "珠东线配电自动化改造", days: 1, ot: 1, remark: "夜间看护" },
+            { name: "刘海", proj: "珠东线配电自动化改造", days: 1, ot: 0, remark: "" }
+          ],
+          machLog: [{ proj: "珠东线配电自动化改造", type: "顶管机", plate: "湘L·T5678", rental: "顺丰设备租赁有限公司", start: "08:30", end: "15:30", hours: 6, price: 1200, from: "机械申请 JX-20261201-003" }],
+          subLog: [{ proj: "珠东线配电自动化改造", vendor: "城东机械租赁站", qty: 3, unit: "人天", amount: 1800, note: "沟槽配合回填" }],
+          output: [{ proj: "珠东线配电自动化改造", name: "配电自动化终端安装调试", unit: "台", qty: 2, price: 9800 }],
+          hideLog: []
+        }
+      });
+    }
+  })();
+
+  function syncDoneBridge() {
+    var bridge = {};
+    DONE_RECORDS.forEach(function (rec) {
+      var d = rec.data;
+      if (!bridge[rec.date]) {
+        bridge[rec.date] = { submitted: rec.status === "pass", photos: d.photos || 0, note: d.note || "", point: [], machine: [], sub: [], output: [], hidden: [] };
+      }
+      var b = bridge[rec.date];
+      (d.workLog || []).forEach(function (w) {
+        b.point.push({ proj: w.proj, name: w.name, days: w.days, ot: w.ot || 0, note: w.remark || "" });
+      });
+      (d.machLog || []).forEach(function (m) {
+        b.machine.push({ proj: m.proj, machine: m.type, plate: m.plate, start: m.start || "", end: m.end || "", hours: m.hours, price: m.price || 0, from: m.from || "临时补录" });
+      });
+      (d.subLog || []).forEach(function (s) {
+        b.sub.push({ proj: s.proj, unit: s.vendor, qty: s.qty, unitName: s.unit, amount: s.amount, note: s.note });
+      });
+      (d.output || []).forEach(function (o) {
+        b.output.push({ proj: o.proj, item: o.name, unit: o.unit, qty: o.qty, price: o.price });
+      });
+      (d.hideLog || []).forEach(function (h) {
+        b.hidden.push({ proj: h.proj, note: h.note, photos: h.photos || 0 });
+      });
+    });
+    DAY_DONE = bridge;
+  }
+
+  function saveDayDoneRecords() {
+    syncDoneBridge();
+    saveDayDone();
+    try { localStorage.setItem(DONE_RECORD_KEY, JSON.stringify(DONE_RECORDS)); } catch (e) {}
+  }
+
+  syncDoneBridge();
 
   function saveDayDone() {
     try { localStorage.setItem(DAY_KEY, JSON.stringify(DAY_DONE)); } catch (e) {}
@@ -380,6 +720,9 @@ window.CJS = (function () {
   ];
 
   var MACH_ARRS = [
+    { no: "AP-20261202-011", reqNo: "JX-20261202-011", proj: "珠东线配电自动化改造", machine: "挖掘机", qty: 1, date: "2026-12-02", slot: "08:00–17:00", lessor: "郴州三和机械", plate: "湘L·K3456", price: 1500, note: "含破碎锤", state: "arranged" },
+    { no: "AP-20261124-010", reqNo: "JX-20261124-010", proj: "园垄线10kV改造工程", machine: "汽车吊", qty: 1, date: "2026-11-24", slot: "09:00–16:00", lessor: "郴州宏基机械租赁", plate: "湘L·E9012", price: 1800, note: "含司机", state: "arranged" },
+    { no: "AP-20261124-009", reqNo: "JX-20261124-009", proj: "珠东线配电自动化改造", machine: "挖掘机", qty: 1, date: "2026-11-24", slot: "08:00–17:00", lessor: "郴州三和机械", plate: "湘L·K3456", price: 1500, note: "含破碎锤", state: "arranged" },
     { no: "AP-20261118-001", reqNo: "JX-20261118-001", proj: "湘南物流园屋顶分布式光伏及充电桩项目", machine: "汽车吊", qty: 1, date: "2026-11-18", slot: "08:00–12:00", lessor: "郴州宏基机械租赁", plate: "湘L·E9012", price: 1800, note: "含司机、燃油另计", state: "arranged" },
     { no: "AP-20261117-004", reqNo: "JX-20261117-005", proj: "高速杆迁瓦窑坪支线工程", machine: "挖掘机", qty: 1, date: "2026-11-17", slot: "09:00–17:00", lessor: "郴州三和机械", plate: "湘L·K3456", price: 1500, note: "含破碎锤", state: "done" },
     { no: "AP-20261116-003", reqNo: "JX-20261116-003", proj: "园垄线10kV改造工程", machine: "汽车吊", qty: 1, date: "2026-11-16", slot: "08:00–16:00", lessor: "郴州宏基机械租赁", plate: "湘L·E9012", price: 1800, note: "含司机", state: "done" }
@@ -509,13 +852,23 @@ window.CJS = (function () {
   /* ---------- 周计划台账（周计划列表页 / 详情页共享） ---------- */
   var WEEK_PLANS = [
     {
+      id: "W49", name: "第49周施工计划", week: 49, start: "2026-11-30", end: "2026-12-06",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-11-29 18:40",
+      status: "published", remark: "本周已审核通过：周一现场勘查、周三顶管作业、周四基础开挖；日计划按周计划自动带出。",
+      tasks: [
+        { day: 0, proj: "园垄线10kV改造工程", task: "现场勘查", risk: "II", note: "核对杆位与地下管线，标记危险点", leader: "黄志远", tech: 2, labor: 1, workers: ["王大伟", "李军"], helpers: ["李铁牛"], car: "湘L·D1234", tools: "铁锹、管线检测仪", machine: "无" },
+        { day: 2, proj: "珠东线配电自动化改造", task: "顶管作业", risk: "IV", note: "作业前通风检测，基坑防护到位", leader: "陈立军", tech: 3, labor: 2, workers: ["周正权", "黄勇", "朱伟林"], helpers: ["刘海", "陈小兵"], car: "湘L·T5678", tools: "通风检测仪、支护材料", machine: "挖机1台" },
+        { day: 3, proj: "高速杆迁瓦窑坪支线工程", task: "基础开挖", risk: "IV", note: "放坡开挖，坑边禁止堆土", leader: "陈立军", tech: 2, labor: 3, workers: ["刘文兵", "张喜明"], helpers: ["胡教成", "李维见", "杨再建"], car: "未派车", tools: "铁锹、镐头、安全围栏", machine: "挖机1台" }
+      ]
+    },
+    {
       id: "W48", name: "第48周施工计划", week: 48, start: "2026-11-23", end: "2026-11-29",
-      dept: "郴州公司/项目一部", creator: "王春海", createdAt: "2026-11-18 19:20",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-11-18 19:20",
       status: "draft", remark: "", tasks: []
     },
     {
       id: "W47", name: "第47周施工计划", week: 47, start: "2026-11-16", end: "2026-11-22",
-      dept: "郴州公司/项目一部", creator: "王春海", createdAt: "2026-11-18 19:00",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-11-18 19:00",
       status: "draft", remark: "本周整体安排：园垄线立杆与放线、珠东线顶管、瓦窑坪基础开挖；周四有停电计划，注意提前通知客户。",
       tasks: [
         { day: 0, proj: "园垄线10kV改造工程", task: "现场勘查", risk: "II", note: "核对杆位与地下管线", leader: "黄志远", tech: 1, labor: 2, car: "湘L·D1234", machine: "无" },
@@ -527,7 +880,7 @@ window.CJS = (function () {
     },
     {
       id: "W46", name: "第46周施工计划", week: 46, start: "2026-11-09", end: "2026-11-15",
-      dept: "郴州公司/项目一部", creator: "王春海", createdAt: "2026-11-08 18:30",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-11-08 18:30",
       status: "published", remark: "园垄线立杆 3 基完成，瓦窑坪基础开挖完成 1 基。",
       tasks: [
         { day: 0, proj: "园垄线10kV改造工程", task: "立杆", risk: "III", note: "吊装统一指挥", leader: "黄志远", tech: 2, labor: 4, car: "湘L·D1234", machine: "汽车吊1台" },
@@ -537,7 +890,7 @@ window.CJS = (function () {
     },
     {
       id: "W45", name: "第45周施工计划", week: 45, start: "2026-11-02", end: "2026-11-08",
-      dept: "郴州公司/项目一部", creator: "黄志远", createdAt: "2026-11-01 17:40",
+      dept: "郴州公司/项目一部", team: "营销组", creator: "黄志远", createdAt: "2026-11-01 17:40",
       status: "review", remark: "本周以电缆敷设为主，配合停电窗口施工。",
       tasks: [
         { day: 1, proj: "珠东线配电自动化改造", task: "电缆敷设", risk: "II", note: "弯曲半径符合规范", leader: "陈立军", tech: 4, labor: 2, car: "湘L·T5678", machine: "无" },
@@ -548,7 +901,7 @@ window.CJS = (function () {
     },
     {
       id: "W44", name: "第44周施工计划", week: 44, start: "2026-10-26", end: "2026-11-01",
-      dept: "郴州公司/项目二部", creator: "杨小波", createdAt: "2026-10-25 16:10",
+      dept: "郴州公司/项目二部", team: "营销组", creator: "杨小波", createdAt: "2026-10-25 16:10",
       status: "published", remark: "珠东线顶管穿越国道段全部完成。",
       tasks: [
         { day: 0, proj: "珠东线配电自动化改造", task: "顶管准备", risk: "III", note: "探明地下管线", leader: "陈立军", tech: 3, labor: 2, car: "湘L·T5678", machine: "顶管机1台" },
@@ -559,7 +912,7 @@ window.CJS = (function () {
     },
     {
       id: "W43", name: "第43周施工计划", week: 43, start: "2026-10-19", end: "2026-10-25",
-      dept: "郴州公司/项目一部", creator: "王春海", createdAt: "2026-10-18 17:00",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-10-18 17:00",
       status: "archived", remark: "已归档，作为结算工程量核对依据。",
       tasks: [
         { day: 1, proj: "园垄线10kV改造工程", task: "杆坑开挖", risk: "III", note: "放坡与排水", leader: "黄志远", tech: 1, labor: 4, car: "未派车", machine: "挖掘机1台" },
@@ -569,7 +922,7 @@ window.CJS = (function () {
     },
     {
       id: "W42", name: "第42周施工计划", week: 42, start: "2026-10-12", end: "2026-10-18",
-      dept: "郴州公司/项目二部", creator: "何建明", createdAt: "2026-10-11 16:20",
+      dept: "郴州公司/项目二部", team: "营销组", creator: "何建明", createdAt: "2026-10-11 16:20",
       status: "archived", remark: "已归档。",
       tasks: [
         { day: 2, proj: "苏仙区小区供配电改造", task: "现场勘查", risk: "I", note: "核对箱变位置", leader: "何建明", tech: 1, labor: 1, car: "湘L·E9012", machine: "无" },
@@ -578,7 +931,7 @@ window.CJS = (function () {
     },
     {
       id: "W41", name: "第41周施工计划", week: 41, start: "2026-10-05", end: "2026-10-11",
-      dept: "郴州公司/项目一部", creator: "王春海", createdAt: "2026-10-04 15:40",
+      dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-10-04 15:40",
       status: "archived", remark: "已归档。",
       tasks: [
         { day: 3, proj: "湘南物流园屋顶分布式光伏及充电桩项目", task: "支架安装", risk: "II", note: "屋面安全绳", leader: "张强", tech: 2, labor: 2, car: "湘L·E9012", machine: "无" }
@@ -594,54 +947,140 @@ window.CJS = (function () {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   }
 
-  function pickWorker(cb, title) {
-    var kw = "";
+  function normalizePeopleItem(it) {
+    return {
+      v: it.v || it.name || "",
+      t: it.t || it.name || "",
+      sub: it.sub || (it.type ? it.type + " · " + it.role : (it.role || "")),
+      type: it.type || "",
+      role: it.role || "",
+      grid: it.grid || "",
+      team: it.team || "",
+      dept: it.dept || "",
+      ins: it.ins || "",
+      insText: it.insText || ""
+    };
+  }
+
+  function ppOptions(list, cur) {
+    return '<option value="">' + cur + '</option>' + list.map(function (x) {
+      return '<option value="' + esc(x) + '">' + esc(x) + "</option>";
+    }).join("");
+  }
+
+  function openPeoplePicker(opts) {
+    var items = (opts.items || WORKERS.map(function (w) {
+      return { v: w.name, t: w.name, name: w.name, type: w.type, role: w.role, grid: w.grid, team: w.team, dept: w.dept, ins: w.ins, insText: w.insText };
+    })).map(normalizePeopleItem).map(function (it) {
+      /* 调用方只传部分字段时，按姓名回填劳务档案，保证各页面选择器数据一致 */
+      if (it.t) {
+        for (var i = 0; i < WORKERS.length; i++) {
+          if (WORKERS[i].name === it.t || WORKERS[i].name === it.v) {
+            it.type = it.type || WORKERS[i].type;
+            it.role = it.role || WORKERS[i].role;
+            it.grid = it.grid || WORKERS[i].grid;
+            it.team = it.team || WORKERS[i].team;
+            it.dept = it.dept || WORKERS[i].dept;
+            if (!it.ins) { it.ins = WORKERS[i].ins; it.insText = WORKERS[i].insText; }
+            break;
+          }
+        }
+      }
+      return it;
+    });
+    var sel = (opts.selected || []).slice();
+    var single = !!opts.single;
+    var f = { kw: "", role: "", type: "", grid: "", ins: "", team: "", dept: "" };
+    var roles = [], teams = [], depts = [];
+    items.forEach(function (it) {
+      if (it.role && roles.indexOf(it.role) < 0) roles.push(it.role);
+      if (it.team && teams.indexOf(it.team) < 0) teams.push(it.team);
+      if (it.dept && depts.indexOf(it.dept) < 0) depts.push(it.dept);
+    });
     CJ.openModal({
-      title: title || "选择人员", width: "520px",
-      html: '<div style="padding-bottom:10px"><input id="wkw" placeholder="搜索姓名 / 工种" style="width:100%;height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px"></div>' +
-        '<div id="wl" style="max-height:320px;overflow:auto;border:1px solid #e8edf4;border-radius:4px"></div>',
-      footer: '<button class="btn" data-close="1">取消</button>',
+      title: opts.title || "选择人员", width: "min(1000px,96vw)",
+      html: '<div class="pp-bar">' +
+        '<input id="ppkw" class="pp-kw" placeholder="搜索姓名/工种/队伍">' +
+        '<select id="ppRole" class="pp-sel">' + ppOptions(roles, "全部工种") + "</select>" +
+        '<select id="ppType" class="pp-sel">' + ppOptions(["自有", "外包"], "全部用工性质") + "</select>" +
+        '<select id="ppGrid" class="pp-sel">' + ppOptions(["是", "否"], "国网准入：全部") + "</select>" +
+        '<select id="ppIns" class="pp-sel"><option value="">保险状态：全部</option><option value="ok">保险有效</option><option value="warn">即将到期</option><option value="bad">保险过期</option></select>' +
+        '<select id="ppTeam" class="pp-sel">' + ppOptions(teams, "全部劳务队伍") + "</select>" +
+        '<select id="ppDept" class="pp-sel">' + ppOptions(depts, "全部部门") + "</select>" +
+        "</div>" +
+        '<div class="pp-toolbar"><span class="pp-count" id="ppCount"></span><span class="spacer"></span>' +
+        (single ? "" : '<button type="button" class="btn" id="ppAll">全选当前结果</button><button type="button" class="btn" id="ppClear">清空已选</button>') +
+        "</div>" +
+        '<div class="pp-hd"><span></span><span>姓名</span><span>性质</span><span>工种</span><span>所属部门</span><span>所属施工队</span><span>国网准入</span><span>保险状态</span></div>' +
+        '<div id="ppList" class="pp-list"></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="ppOk">确定</button>',
       onMount: function (root, close) {
-        function list() {
-          var rows = WORKERS.filter(function (w) { return !kw || w.name.indexOf(kw) > -1 || w.role.indexOf(kw) > -1; });
-          root.querySelector("#wl").innerHTML = rows.map(function (w) {
-            return '<div class="pick-row" style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f3f8;font-size:12.5px;cursor:pointer" data-n="' + w.name + '">' +
-              '<span style="font-weight:600">' + w.name + '</span><span style="color:#8795a8">' + w.type + ' · ' + w.role + '</span>' +
-              '<span style="margin-left:auto;color:' + (w.ins === "ok" ? "#18a058" : "#e0883a") + '">' + w.insText + '</span></div>';
-          }).join("") || '<div style="padding:14px;color:#a9b5c4;font-size:12.5px">没有匹配的人员</div>';
-          root.querySelectorAll("#wl .pick-row").forEach(function (r) {
-            r.onclick = function () { close(); cb(r.dataset.n); };
+        var insLabels = { ok: "保险有效", warn: "即将到期", bad: "保险过期" };
+        function filtered() {
+          return items.filter(function (it) {
+            if (f.kw) {
+              var hay = [it.t, it.role, it.team, it.dept, it.sub].join(" ");
+              if (hay.indexOf(f.kw) < 0) return false;
+            }
+            if (f.role && it.role !== f.role) return false;
+            if (f.type && it.type !== f.type) return false;
+            if (f.grid && it.grid !== f.grid) return false;
+            if (f.ins && it.ins !== f.ins) return false;
+            if (f.team && it.team !== f.team) return false;
+            if (f.dept && it.dept !== f.dept) return false;
+            return true;
           });
         }
-        root.querySelector("#wkw").oninput = function () { kw = this.value.trim(); list(); };
+        function list() {
+          var rows = filtered();
+          var cnt = root.querySelector("#ppCount");
+          if (cnt) cnt.textContent = "共 " + rows.length + " 人 · 已选 " + sel.length + " 人";
+          root.querySelector("#ppList").innerHTML = rows.length ? rows.map(function (it) {
+            var on = sel.indexOf(it.v) > -1;
+            var insColor = it.ins === "ok" ? "#18a058" : it.ins === "warn" ? "#e0883a" : "#d9534f";
+            return '<div class="pp-row' + (on ? " on" : "") + '" data-v="' + esc(it.v) + '">' +
+              '<input type="' + (single ? "radio" : "checkbox") + '" class="pp-check"' + (on ? " checked" : "") + '>' +
+              '<span class="pp-nm">' + esc(it.t) + "</span>" +
+              '<span class="pp-tag ' + (it.type === "自有" ? "own" : "out") + '">' + esc(it.type || "—") + "</span>" +
+              '<span class="pp-role">' + esc(it.role || "—") + "</span>" +
+              '<span class="pp-dept" title="' + esc(it.dept) + '">' + esc(it.dept || "—") + "</span>" +
+              '<span class="pp-team" title="' + esc(it.team) + '">' + esc(it.team || "—") + "</span>" +
+              '<span class="pp-grid ' + (it.grid === "是" ? "ok" : "no") + '">国网' + (it.grid === "是" ? "已准入" : "未准入") + "</span>" +
+              '<span class="pp-ins" style="color:' + insColor + '">' + esc(it.insText || insLabels[it.ins] || "") + "</span>" +
+              "</div>";
+          }).join("") : '<div class="pp-empty">没有匹配的人员，换个筛选条件试试</div>';
+          root.querySelectorAll("#ppList .pp-row").forEach(function (r) {
+            r.onclick = function () {
+              var v = r.dataset.v;
+              if (single) { sel = [v]; }
+              else { var i = sel.indexOf(v); if (i > -1) sel.splice(i, 1); else sel.push(v); }
+              list();
+            };
+          });
+        }
+        root.querySelector("#ppkw").oninput = function () { f.kw = this.value.trim(); list(); };
+        [["ppRole", "role"], ["ppType", "type"], ["ppGrid", "grid"], ["ppIns", "ins"], ["ppTeam", "team"], ["ppDept", "dept"]].forEach(function (p) {
+          root.querySelector("#" + p[0]).onchange = function () { f[p[1]] = this.value; list(); };
+        });
+        var all = root.querySelector("#ppAll");
+        if (all) all.onclick = function () {
+          filtered().forEach(function (it) { if (sel.indexOf(it.v) < 0) sel.push(it.v); });
+          list();
+        };
+        var clear = root.querySelector("#ppClear");
+        if (clear) clear.onclick = function () { sel = []; list(); };
         list();
+        root.querySelector("#ppOk").onclick = function () { close(); opts.cb(sel); };
       }
     });
   }
 
+  function pickWorker(cb, title) {
+    openPeoplePicker({ single: true, title: title || "选择负责人", selected: [], cb: function (sel) { cb(sel[0] || ""); } });
+  }
+
   function pickMulti(items, selected, cb, title) {
-    var sel = selected.slice();
-    CJ.openModal({
-      title: title || "选择（可多选）", width: "560px",
-      html: '<div id="ml" style="max-height:340px;overflow:auto;border:1px solid #e8edf4;border-radius:4px">' + items.map(function (it) {
-        var on = sel.indexOf(it.v) > -1;
-        return '<div class="pick-row" data-v="' + esc(it.v) + '" style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f3f8;font-size:12.5px;cursor:pointer' + (on ? ';background:#eef4ff' : '') + '">' +
-          '<span style="font-weight:600">' + it.t + '</span><span class="mk" style="margin-left:auto;color:#8795a8">' + (on ? "已选" : "") + '</span></div>';
-      }).join("") + "</div>",
-      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="ok">确定</button>',
-      onMount: function (root, close) {
-        root.querySelectorAll("#ml .pick-row").forEach(function (r) {
-          r.onclick = function () {
-            var v = r.dataset.v, i = sel.indexOf(v);
-            if (i > -1) sel.splice(i, 1); else sel.push(v);
-            var on = sel.indexOf(v) > -1;
-            r.style.background = on ? "#eef4ff" : "";
-            r.querySelector(".mk").textContent = on ? "已选" : "";
-          };
-        });
-        root.querySelector("#ok").onclick = function () { close(); cb(sel); };
-      }
-    });
+    openPeoplePicker({ items: items, selected: selected, title: title || "选择（可多选）", cb: cb });
   }
 
   /* 照片占位编辑：在 root 内渲染 #phGrid */
@@ -667,8 +1106,9 @@ window.CJS = (function () {
   }
 
   return {
-    PROJECTS: PROJECTS, WORKERS: WORKERS, CARS: CARS, MACHINES: MACHINES,
-    TASK_HISTORY: TASK_HISTORY, SUB_UNITS: SUB_UNITS, WD: WD,
+    PROJECTS: PROJECTS, WORKERS: WORKERS, TEAMS: TEAMS, CARS: CARS, MACHINES: MACHINES, MACHINE_OPTIONS: MACHINE_OPTIONS,
+    GROUPS: GROUPS, TASK_HISTORY: TASK_HISTORY, SUB_UNITS: SUB_UNITS, WD: WD,
+    splitTextList: splitTextList, parseMachineMap: parseMachineMap, machineMapText: machineMapText, buildSubs: buildSubs, projGroupName: projGroupName,
     pad2: pad2, fmtMD: fmtMD, fmtDate: fmtDate, fmtStamp: fmtStamp,
     dayOf: dayOf, weekNoOf: weekNoOf, mondayOf: mondayOf,
     projByCode: projByCode, projByName: projByName,
@@ -677,12 +1117,14 @@ window.CJS = (function () {
     WEEK_PLANS: WEEK_PLANS, weekPlanById: weekPlanById,
     dayPlanOf: dayPlanOf, dayCounts: dayCounts,
     DAY_DONE: DAY_DONE, dayDoneOf: dayDoneOf, doneProjects: doneProjects, doneRow: doneRow,
-    saveDayDone: saveDayDone,
+    saveDayDone: saveDayDone, DONE_STATUS: DONE_STATUS, DONE_VENDORS: DONE_VENDORS, DONE_QTY_LIB: DONE_QTY_LIB,
+    DONE_RECORDS: DONE_RECORDS, doneRecordOf: doneRecordOf, doneTotals: doneTotals, donePlanDraft: donePlanDraft,
+    saveDayDoneRecords: saveDayDoneRecords, doneProjectSet: doneProjectSet,
     DAILY_REPORTS: DAILY_REPORTS, reportById: reportById, reportValue: reportValue,
     MACH_REQS: MACH_REQS, MACH_ARRS: MACH_ARRS, reqByNo: reqByNo, arrByNo: arrByNo,
     DUTY_TASKS: DUTY_TASKS, dutyById: dutyById,
     HIDDEN_WORKS: HIDDEN_WORKS, hiddenById: hiddenById,
     FIX_ORDERS: FIX_ORDERS, fixByNo: fixByNo,
-    ME: "王春海", DEPT: "郴州公司/项目一部"
+    ME: ME, DEPT: DEPT
   };
 })();

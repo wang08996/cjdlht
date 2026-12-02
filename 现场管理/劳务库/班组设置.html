@@ -43,6 +43,7 @@
   .tm-sub2{font-size:11.5px;color:#8b97a8;line-height:1.5;margin-top:2px;}
   .tm-dept{font-size:12px;color:#4d5c70;line-height:1.55;}
   .tm-person{font-size:12px;color:#4d5c70;line-height:1.55;}
+  .tm-person .pname{white-space:nowrap;}
   .tm-person .none{color:#a7b2c1;}
   .tm-person .more{color:#1a70d6;font-size:11.5px;margin-left:4px;}
   .tm-ops{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;font-size:12px;white-space:nowrap;}
@@ -74,14 +75,13 @@ document.addEventListener('DOMContentLoaded', function () {
   var ALL = TEAM.load();
   var page = 1;
   var PS = 8;
-  var state = { name: '', applicant: '', insurance: '', member: '', approval: '', labor: '', state: '' };
+  var state = { name: '', insurance: '', member: '', approval: '', labor: '', state: '' };
 
   function esc(v) { return TEAM.esc(v); }
 
   function render() {
     if (document.querySelector('#fName')) {
       state.name = document.querySelector('#fName').value.trim();
-      state.applicant = document.querySelector('#fApplicant').value.trim();
       state.insurance = document.querySelector('#fInsurance').value;
       state.member = document.querySelector('#fMember').value.trim();
       state.approval = document.querySelector('#fApproval').value;
@@ -89,7 +89,6 @@ document.addEventListener('DOMContentLoaded', function () {
       state.state = document.querySelector('#fState').value;
     }
     var kw = state.name;
-    var applicant = state.applicant;
     var insurance = state.insurance;
     var memberKw = state.member;
     var approval = state.approval;
@@ -98,7 +97,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var rows = ALL.filter(function (t) {
       if (kw && t.name.indexOf(kw) < 0) return false;
-      if (applicant && (t.applicant || '').indexOf(applicant) < 0) return false;
       if (insurance && t.insurance !== insurance) return false;
       if (approval && t.approval !== approval) return false;
       if (stateVal && t.state !== stateVal) return false;
@@ -117,12 +115,11 @@ document.addEventListener('DOMContentLoaded', function () {
     var totalPending = ALL.filter(function (t) { return t.approval === 'pending'; }).length;
 
     var filterHtml =
-      '<div class="card"><div class="tm-top"><div><div class="tm-title">班组设置</div><div class="tm-sub">班组由自有员工与劳务人员组成，经创建、提交审批后生效；生效班组可在周计划、日计划中直接排班。</div></div><span class="grow"></span><button class="btn btn-primary" id="btnCreate">+ 创建组</button></div>' +
+      '<div class="card"><div class="tm-top"><div><div class="tm-title">班组设置</div><div class="tm-sub">班组由系统用户与劳务人员组成，经创建、提交审批后生效；生效班组可在周计划、日计划中直接排班。</div></div><span class="grow"></span><button class="btn btn-primary" id="btnCreate">+ 创建组</button></div>' +
       '<div class="tm-filter">' +
       '<div class="tm-f"><label>班组名称</label><input id="fName" value="' + esc(state.name) + '" placeholder="请输入班组名称"></div>' +
-      '<div class="tm-f"><label>申请人</label><input id="fApplicant" value="' + esc(state.applicant) + '" placeholder="请输入申请人"></div>' +
       '<div class="tm-f"><label>保险类型</label><select id="fInsurance"><option value="">全部</option>' + TEAM.INSURANCE_TYPES.map(function (x) { return '<option' + (state.insurance === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
-      '<div class="tm-f"><label>人员</label><input id="fMember" value="' + esc(state.member) + '" placeholder="按员工姓名检索"></div>' +
+      '<div class="tm-f"><label>用户</label><input id="fMember" value="' + esc(state.member) + '" placeholder="按用户姓名检索"></div>' +
       '<div class="tm-f"><label>审批状态</label><select id="fApproval"><option value="">全部</option><option value="draft"' + (state.approval === 'draft' ? ' selected' : '') + '>待提交</option><option value="pending"' + (state.approval === 'pending' ? ' selected' : '') + '>已提交待批准</option><option value="approved"' + (state.approval === 'approved' ? ' selected' : '') + '>已批准</option><option value="rejected"' + (state.approval === 'rejected' ? ' selected' : '') + '>未批准</option></select></div>' +
       '<div class="tm-f"><label>劳务人员</label><input id="fLabor" value="' + esc(state.labor) + '" placeholder="按劳务人员姓名检索"></div>' +
       '<div class="tm-f"><label>启用状态</label><select id="fState"><option value="">全部</option><option value="active"' + (state.state === 'active' ? ' selected' : '') + '>生效</option><option value="disabled"' + (state.state === 'disabled' ? ' selected' : '') + '>禁用</option></select></div>' +
@@ -131,23 +128,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var tableRows = view.map(function (t, idx) {
       var seq = (page - 1) * PS + idx + 1;
-      var memberTxt = TEAM.namesText(t.members, 3);
-      var laborTxt = TEAM.namesText(t.labors, 3);
-      var memberCell = t.members.length ? '<div class="tm-person" title="' + esc(t.members.join('、')) + '">' + esc(memberTxt) + '<span class="more">共 ' + t.members.length + ' 人</span></div>' : '<span class="none">未选择</span>';
-      var laborCell = t.labors.length ? '<div class="tm-person" title="' + esc(t.labors.join('、')) + '">' + esc(laborTxt) + '<span class="more">共 ' + t.labors.length + ' 人</span></div>' : '<span class="none">未选择</span>';
+      function personCell(arr) {
+        if (!arr.length) return '<span class="none">未选择</span>';
+        var names = arr.slice(0, 3).map(function (n) {
+          var p = TEAM.personInfo(n);
+          var badge = p && p.comprehensive === '是' ? ' <span class="tag tag-blue" style="font-size:10px;margin-left:3px">综合岗</span>' : '';
+          return '<span class="pname">' + esc(n) + badge + '</span>';
+        }).join('、');
+        return '<div class="tm-person" title="' + esc(arr.join('、')) + '">' + names + '<span class="more">共 ' + arr.length + ' 人</span></div>';
+      }
+      var memberCell = personCell(t.members);
+      var laborCell = personCell(t.labors);
       return '<tr data-id="' + esc(t.id) + '">' +
         '<td class="center num">' + seq + '</td>' +
         '<td><div class="tm-name">' + esc(t.name) + ' <span style="font-family:var(--mono);font-size:10.5px;font-weight:400;color:#98a2b3">' + esc(t.id) + '</span></div><div class="tm-name-tags"><span class="tag tag-plain">' + esc(t.insurance) + '</span>' +
         '<span class="tag ' + (TEAM.APPROVAL_CLS[t.approval] || 'tag-gray') + '">' + (TEAM.APPROVAL_TEXT[t.approval] || t.approval) + '</span>' +
-        '<span class="tag ' + (TEAM.STATE_CLS[t.state] || 'tag-gray') + '">' + (TEAM.STATE_TEXT[t.state] || t.state) + '</span></div>' +
-        '<div class="tm-sub2" title="' + esc(t.dept) + '" style="max-width:210px;overflow:hidden;text-overflow:ellipsis">' + esc(t.dept) + '</div>' +
-        '<div class="tm-sub2">申请人 ' + esc(t.applicant || '—') + ' · ' + esc(t.creator || '—') + ' · ' + esc(t.createdAt || '') + '</div></td>' +
+        '<span class="tag ' + (TEAM.STATE_CLS[t.state] || 'tag-gray') + '">' + (TEAM.STATE_TEXT[t.state] || t.state) + '</span></div></td>' +
+        '<td><div class="tm-sub2" title="' + esc(t.dept) + '">' + esc(t.dept || '—') + '</div></td>' +
         '<td>' + memberCell + '</td>' +
         '<td>' + laborCell + '</td>' +
         '<td><div class="tm-ops">' + opsHtml(t) + '</div></td></tr>';
     }).join('');
 
-    if (!tableRows) tableRows = '<tr><td colspan="5"><div class="tm-empty">没有符合条件的班组，试试调整筛选条件。</div></td></tr>';
+    if (!tableRows) tableRows = '<tr><td colspan="6"><div class="tm-empty">没有符合条件的班组，试试调整筛选条件。</div></td></tr>';
 
     var pagerNums = '';
     for (var p = 1; p <= pages; p++) pagerNums += '<button class="pg' + (p === page ? ' cur' : '') + '" data-page="' + p + '">' + p + '</button>';
@@ -160,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<span class="tm-stat">班组 <b>' + ALL.length + '</b> 个</span><span class="tm-stat">生效 <b class="green">' + totalActive + '</b></span>' +
       '<span class="tm-stat">禁用 <b class="red">' + totalDisabled + '</b></span><span class="tm-stat">待审批 <b class="orange">' + totalPending + '</b></span></div>' +
       '<div class="table-wrap"><table class="table tm-table" style="table-layout:fixed"><thead><tr>' +
-      '<th class="center" style="width:38px">序</th><th style="width:220px">班组名称 / 归属部门</th><th style="width:145px">员工</th>' +
+      '<th class="center" style="width:38px">序</th><th style="width:190px">班组名称</th><th style="width:170px">归属部门</th><th style="width:145px">用户</th>' +
       '<th style="width:145px">劳务人员</th><th style="width:146px">操作</th></tr></thead><tbody>' + tableRows + '</tbody></table></div>' + pager + '</div>';
 
     content.innerHTML = filterHtml + tableCard;
@@ -189,11 +192,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnSearch) btnSearch.onclick = function () { page = 1; render(); };
     var btnReset = document.querySelector('#btnReset');
     if (btnReset) btnReset.onclick = function () {
-      ['fName', 'fApplicant', 'fMember', 'fLabor'].forEach(function (id) { var e = document.querySelector('#' + id); if (e) e.value = ''; });
+      ['fName', 'fMember', 'fLabor'].forEach(function (id) { var e = document.querySelector('#' + id); if (e) e.value = ''; });
       ['fInsurance', 'fApproval', 'fState'].forEach(function (id) { var e = document.querySelector('#' + id); if (e) e.value = ''; });
       page = 1; render();
     };
-    ['fName', 'fApplicant', 'fMember', 'fLabor'].forEach(function (id) {
+    ['fName', 'fMember', 'fLabor'].forEach(function (id) {
       var e = document.querySelector('#' + id);
       if (e) e.onkeydown = function (ev) { if (ev.key === 'Enter') { page = 1; render(); } };
     });
