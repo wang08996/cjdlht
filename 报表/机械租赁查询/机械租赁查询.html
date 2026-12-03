@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>郴江电力内部管理系统 - 机械租赁查询</title>
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+.mr-filter{padding:14px 18px 10px;}
+.mr-row{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;}
+.mr-row+.mr-row{margin-top:10px;}
+.mr-fld{display:flex;align-items:center;gap:8px;flex:1;min-width:250px;position:relative;}
+.mr-fld>label{flex:0 0 70px;text-align:right;font-size:13px;color:var(--text-2);white-space:nowrap;}
+.mr-range{display:flex;align-items:center;gap:7px;flex:1;min-width:0;}
+.mr-range input{height:32px;border:1px solid var(--line-strong);border-radius:4px;padding:0 8px;font-size:12.5px;color:var(--text);background:#fff;min-width:0;width:132px;}
+.mr-range span{font-size:12px;color:var(--muted);white-space:nowrap;}
+.mr-control{position:relative;flex:1;min-width:0;}
+.mr-pick{position:relative;height:32px;border:1px solid var(--line-strong);border-radius:4px;background:#fff;display:block;line-height:30px;padding:0 28px 0 9px;font-size:13px;color:var(--text);cursor:pointer;text-align:left;min-width:0;}
+.mr-pick:hover{border-color:var(--primary-line);}
+.mr-pick .txt{display:block;line-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mr-pick .chev{position:absolute;right:10px;top:50%;margin-top:-2px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #98a5b7;font-size:0;line-height:0;}
+.mr-pick.empty .txt{color:var(--muted);}
+.mr-pop{display:none;position:absolute;left:0;top:38px;z-index:80;width:360px;max-width:calc(100vw - 120px);border:1px solid var(--line-strong);border-radius:5px;background:#fff;box-shadow:0 8px 22px rgba(16,32,60,.14);}
+.mr-pop-head{padding:9px 10px 7px;border-bottom:1px solid var(--line);}
+.mr-pop-head input{width:100%;height:30px;border:1px solid var(--line-strong);border-radius:4px;padding:0 9px;font-size:12.5px;outline:none;background:#fff;}
+.mr-pop-head input:focus{border-color:var(--primary);}
+.mr-pop-tools{display:flex;align-items:center;gap:12px;padding:7px 11px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);}
+.mr-pop-tools .spacer{flex:1;}
+.mr-pop-tools a{color:var(--primary);cursor:pointer;}
+.mr-pop-tools a:hover{text-decoration:underline;}
+.mr-list{max-height:280px;overflow:auto;padding:4px 0;}
+.mr-opt{display:flex;align-items:flex-start;gap:8px;padding:7px 11px;font-size:12.5px;color:var(--text);cursor:pointer;line-height:1.45;}
+.mr-opt:hover{background:#f2f7ff;}
+.mr-opt input{margin:2px 0 0;accent-color:var(--primary);flex:0 0 auto;}
+.mr-opt .nm{flex:1;min-width:0;}
+.mr-opt .cd{font-family:var(--mono);font-size:11px;color:var(--muted);flex:0 0 auto;margin-top:1px;}
+.mr-empty-opt{padding:22px 11px;text-align:center;color:var(--muted);font-size:12px;}
+.mr-acts{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.mr-hint{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap;}
+.mr-tool{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.mr-tool .ttl{font-weight:600;font-size:14px;}
+.mr-tool .hint-text{font-size:12px;}
+.mr-stats{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex-wrap:wrap;}
+.mr-stats b{font-family:var(--mono);color:var(--text);font-weight:600;margin:0 2px;}
+.mr-stats .amount b{color:#d1495b;}
+.mr-table{min-width:1275px;}
+.mr-table th,.mr-table td{padding:9px 10px;vertical-align:middle;}
+.mr-date{font-family:var(--mono);font-size:12.5px;color:var(--text-2);white-space:nowrap;}
+.mr-proj{line-height:1.45;color:var(--text);font-weight:500;}
+.mr-machine{line-height:1.45;font-weight:600;color:var(--text);}
+.mr-machine-link{display:inline-block;color:var(--text);text-decoration:none;border-bottom:1px dashed #9bc2f5;line-height:1.45;}
+.mr-machine-link:hover{color:#1a70d6;border-bottom-color:#1a70d6;}
+.mr-filler{line-height:1.45;color:var(--text);font-weight:500;white-space:nowrap;}
+.mr-sub{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:3px;}
+.mr-rental{line-height:1.45;color:var(--text);}
+.mr-rental.empty{color:var(--muted);}
+.mr-num{font-family:var(--mono);font-size:12.5px;color:#d1495b;font-weight:600;white-space:nowrap;}
+.mr-amt{font-family:var(--mono);font-size:13px;color:#d1495b;font-weight:700;white-space:nowrap;}
+.mr-att{display:inline-flex;align-items:center;gap:3px;color:#1a70d6;font-size:12px;text-decoration:none;border-bottom:1px dashed #9bc2f5;line-height:1.5;cursor:pointer;}
+.mr-att:hover{border-bottom-color:#1a70d6;}
+.mr-empty{text-align:center;color:var(--muted);padding:42px 10px;font-size:13px;line-height:1.9;}
+.mr-empty b{color:var(--primary);cursor:pointer;}
+.mr-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-top:1px solid #f0f3f8;background:#fbfcfe;color:var(--muted);font-size:12.5px;flex-wrap:wrap;}
+.mr-foot b{font-family:var(--mono);color:var(--text-2);}
+.mr-files{padding:2px 0 4px;}
+.mr-file{border:1px solid #e3e9f0;border-radius:5px;padding:10px 12px;margin-bottom:10px;background:#fbfcfe;}
+.mr-file-head{display:flex;align-items:center;gap:12px;font-size:12.5px;line-height:1.5;}
+.mr-file-head b{color:var(--text);font-weight:600;word-break:break-all;}
+.mr-file-head .sz{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap;}
+.mr-file-head a{color:var(--primary);text-decoration:none;border-bottom:1px dashed #9bc2f5;white-space:nowrap;}
+.mr-file-head a:hover{border-bottom-color:var(--primary);}
+.mr-file img{display:block;max-width:100%;max-height:300px;margin-top:9px;border:1px solid #e3e9f0;border-radius:4px;}
+.mr-file .no-data{font-size:11.5px;color:var(--muted);margin-top:7px;}
+@media (max-width:1180px){.mr-hint{white-space:normal;flex-basis:100%;margin-left:0;}}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="../../框架/lib/xlsx-js-style.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '报表', page: '机械租赁查询' });
+  var D = CJS;
+  var DAY_MS = 86400000;
+
+  function round2(n) { return Math.round((+n || 0) * 100) / 100; }
+  function trimNum(n) { return String(Math.round((+n || 0) * 10) / 10); }
+  function moneyText(n) { return round2(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function esc(v) { return D.esc(v); }
+  function todayStr() { return D.fmtDate(new Date()); }
+  function offsetDate(days) {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + days);
+    return D.fmtDate(d);
+  }
+  function addUnique(arr, v) { if (v && arr.indexOf(v) < 0) arr.push(v); }
+  function labelOf(list, v) {
+    var hit = list.filter(function (x) { return x.v === v; })[0];
+    return hit ? hit.label : v;
+  }
+
+  var PICKS = {
+    rental: { label: '租赁公司', allText: '全部租赁公司', searchText: '搜索租赁公司', options: [], sel: [] },
+    project: { label: '项目', allText: '全部项目', searchText: '搜索项目名称', options: [], sel: [] },
+    type: { label: '机械类型', allText: '全部机械类型', searchText: '搜索机械类型', options: [], sel: [] }
+  };
+  var ALL = [];
+  var rows = [];
+  var DEFAULT_START = offsetDate(-29);
+  var DEFAULT_END = todayStr();
+
+  function buildData() {
+    ALL = [];
+    (D.DONE_RECORDS || []).forEach(function (rec) {
+      if (!rec || rec.status !== 'pass') return;
+      var data = rec.data || {};
+      (data.machLog || []).forEach(function (m) {
+        if (!m) return;
+        var rental = String(m.rental || '').trim();
+        var proj = String(m.proj || '').trim();
+        var type = String(m.type || '').trim();
+        var hours = +m.hours || 0;
+        var price = +m.price || 0;
+        ALL.push({
+          recId: rec.id || '',
+          date: rec.date || '',
+          group: rec.group || '',
+          owner: String(rec.owner || '').trim(),
+          filled: String(rec.filled || '').trim(),
+          rental: rental,
+          rentalKey: rental || '__none__',
+          proj: proj,
+          projKey: proj || '__none__',
+          type: type,
+          typeKey: type || '__none__',
+          plate: String(m.plate || '').trim(),
+          hours: hours,
+          price: price,
+          amount: round2(hours * price),
+          remark: String(m.remark || '').trim(),
+          files: Array.isArray(m.files) ? m.files : [],
+          from: String(m.from || '').trim()
+        });
+      });
+    });
+
+    var rentals = [], projects = [], types = [];
+    ALL.forEach(function (r) {
+      addUnique(rentals, r.rentalKey);
+      addUnique(projects, r.projKey);
+      addUnique(types, r.typeKey);
+    });
+    rentals.sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+    projects.sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+    types.sort(function (a, b) { return a.localeCompare(b, 'zh-CN'); });
+
+    PICKS.rental.options = rentals.map(function (v) {
+      return { v: v, label: v === '__none__' ? '未填写' : v, sub: v === '__none__' ? '租赁公司为空' : '' };
+    });
+    PICKS.project.options = projects.map(function (v) {
+      return { v: v, label: v === '__none__' ? '未填写' : v, sub: '' };
+    });
+    PICKS.type.options = types.map(function (v) {
+      return { v: v, label: v === '__none__' ? '未填写' : v, sub: '' };
+    });
+  }
+
+  function pickHtml(key) {
+    var c = PICKS[key];
+    return '<div class="mr-fld"><label>' + c.label + '</label>' +
+      '<div class="mr-control">' +
+        '<div class="mr-pick empty" id="pick-' + key + '"><span class="txt">' + c.allText + '</span><span class="chev"></span></div>' +
+        '<div class="mr-pop" id="pop-' + key + '"></div>' +
+      '</div></div>';
+  }
+
+  function pageHtml() {
+    return '<div class="card flush">' +
+      '<div class="mr-filter">' +
+        '<div class="mr-row">' +
+          '<div class="mr-fld" style="flex:1.35;min-width:380px"><label>日期范围</label><div class="mr-range">' +
+            '<input type="date" id="fStart" value="' + esc(DEFAULT_START) + '"><span>至</span>' +
+            '<input type="date" id="fEnd" value="' + esc(DEFAULT_END) + '">' +
+          '</div></div>' +
+          pickHtml('rental') +
+          pickHtml('project') +
+        '</div>' +
+        '<div class="mr-row">' +
+          pickHtml('type') +
+          '<div class="mr-acts"><button class="btn btn-primary" id="btnQuery">查询</button><button class="btn" id="btnReset">重置</button></div>' +
+          '<span class="mr-hint">仅统计已审核通过 · 默认近30天</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card flush">' +
+      '<div class="mr-tool">' +
+        '<span class="ttl">机械租赁明细</span><span class="hint-text">一台机械工时记录一行</span>' +
+        '<span class="spacer"></span>' +
+        '<div class="mr-stats">明细 <b id="stRows">0</b> 条 · 总工时 <b id="stHours">0</b> h · <span class="amount">总金额 <b id="stAmount">¥0.00</b></span></div>' +
+        '<button class="btn btn-primary" id="btnExport">导出 Excel</button>' +
+      '</div>' +
+      '<div class="table-wrap">' +
+        '<table class="table mr-table">' +
+          '<colgroup><col style="width:100px"><col style="width:150px"><col style="width:215px"><col style="width:135px"><col style="width:72px"><col style="width:90px"><col style="width:110px"><col style="width:160px"><col style="width:130px"><col style="width:90px"></colgroup>' +
+          '<thead><tr><th>日期</th><th>租赁公司</th><th>项目名称</th><th>机械名称</th><th class="right">工时</th><th class="right">单价（元）</th><th class="right">金额（元）</th><th>备注</th><th>录入人/时间</th><th class="center">附件</th></tr></thead>' +
+          '<tbody id="tbody"></tbody>' +
+        '</table>' +
+      '</div>' +
+      '<div class="mr-foot"><span id="footLeft">共 0 条</span><span>数据来源：现场管理 · 日完工（机械工时）· 仅已审核通过</span></div>' +
+    '</div>';
+  }
+
+  function updatePick(key) {
+    var c = PICKS[key];
+    var pick = document.querySelector('#pick-' + key);
+    if (!pick) return;
+    var txt = pick.querySelector('.txt');
+    var n = c.sel.length;
+    if (!n || n === c.options.length) txt.textContent = c.allText;
+    else if (n <= 2) txt.textContent = c.sel.map(function (v) { return labelOf(c.options, v); }).join('、');
+    else txt.textContent = '已选 ' + n + ' 项';
+    pick.classList.toggle('empty', !n);
+  }
+
+  function selText(key) {
+    var c = PICKS[key], n = c.sel.length;
+    if (!n || n === c.options.length) return '已选 ' + n + ' 项（全部）';
+    return '已选 ' + n + ' 项';
+  }
+
+  function paintPicker(key, kw) {
+    var c = PICKS[key];
+    var pop = document.querySelector('#pop-' + key);
+    if (!pop) return;
+    var list = pop.querySelector('.mr-list');
+    if (!list) return;
+    kw = String(kw || '').trim().toLowerCase();
+    var items = c.options.filter(function (o) {
+      if (!kw) return true;
+      return String(o.label).toLowerCase().indexOf(kw) > -1 || String(o.sub || '').toLowerCase().indexOf(kw) > -1;
+    });
+    if (!items.length) {
+      list.innerHTML = '<div class="mr-empty-opt">没有匹配项</div>';
+      return;
+    }
+    list.innerHTML = items.map(function (o) {
+      var checked = c.sel.indexOf(o.v) > -1;
+      return '<label class="mr-opt"><input type="checkbox" data-v="' + esc(o.v) + '"' + (checked ? ' checked' : '') + '>' +
+        '<span class="nm">' + esc(o.label) + '</span>' + (o.sub ? '<span class="cd">' + esc(o.sub) + '</span>' : '') + '</label>';
+    }).join('');
+    list.querySelectorAll('input[data-v]').forEach(function (cb) {
+      cb.onchange = function () {
+        var v = this.dataset.v;
+        if (this.checked) {
+          if (c.sel.indexOf(v) < 0) c.sel.push(v);
+        } else {
+          c.sel = c.sel.filter(function (x) { return x !== v; });
+        }
+        updatePick(key);
+        var count = pop.querySelector('.mr-count');
+        if (count) count.textContent = selText(key);
+      };
+    });
+  }
+
+  function openPicker(key) {
+    var c = PICKS[key];
+    var pop = document.querySelector('#pop-' + key);
+    if (!pop) return;
+    if (!pop.innerHTML) {
+      pop.innerHTML = '<div class="mr-pop-head"><input class="mr-search" placeholder="' + esc(c.searchText) + '"></div>' +
+        '<div class="mr-pop-tools"><span class="mr-count">' + selText(key) + '</span><span class="spacer"></span><a class="mr-all">全选</a><a class="mr-clear">清空</a></div>' +
+        '<div class="mr-list"></div>';
+      pop.querySelector('.mr-search').oninput = function () { paintPicker(key, this.value); };
+      pop.querySelector('.mr-all').onclick = function (e) {
+        e.stopPropagation();
+        c.sel = c.options.map(function (o) { return o.v; });
+        paintPicker(key, pop.querySelector('.mr-search').value);
+        pop.querySelector('.mr-count').textContent = selText(key);
+        updatePick(key);
+      };
+      pop.querySelector('.mr-clear').onclick = function (e) {
+        e.stopPropagation();
+        c.sel = [];
+        paintPicker(key, pop.querySelector('.mr-search').value);
+        pop.querySelector('.mr-count').textContent = selText(key);
+        updatePick(key);
+      };
+    }
+    paintPicker(key, pop.querySelector('.mr-search').value);
+    pop.style.display = 'block';
+    setTimeout(function () { var q = pop.querySelector('.mr-search'); if (q) q.focus(); }, 0);
+  }
+
+  function currentFilter() {
+    return {
+      start: document.querySelector('#fStart').value || '',
+      end: document.querySelector('#fEnd').value || '',
+      rentals: PICKS.rental.sel.slice(),
+      projects: PICKS.project.sel.slice(),
+      types: PICKS.type.sel.slice()
+    };
+  }
+
+  function makeRows() {
+    var f = currentFilter();
+    var list = ALL.filter(function (r) {
+      if (f.start && r.date && r.date < f.start) return false;
+      if (f.end && r.date && r.date > f.end) return false;
+      if (f.rentals.length && f.rentals.indexOf(r.rentalKey) < 0) return false;
+      if (f.projects.length && f.projects.indexOf(r.projKey) < 0) return false;
+      if (f.types.length && f.types.indexOf(r.typeKey) < 0) return false;
+      return true;
+    });
+    list.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      if (a.proj !== b.proj) return a.proj.localeCompare(b.proj, 'zh-CN');
+      if (a.rental !== b.rental) return a.rental.localeCompare(b.rental, 'zh-CN');
+      return a.type.localeCompare(b.type, 'zh-CN');
+    });
+    return list;
+  }
+
+  function detailHref(r) {
+    return '../../现场管理/日完工/日完工详情.html?d=' + encodeURIComponent(r.date || '') +
+      '&g=' + encodeURIComponent(r.group || 'pw') + '&tab=machine&mode=view';
+  }
+
+  function fillerText(r) {
+    var owner = r.owner || '—';
+    var filled = r.filled || '—';
+    return owner + ' / ' + filled;
+  }
+
+  function totals() {
+    var sum = 0, hours = 0, rentals = {};
+    rows.forEach(function (r) {
+      sum += r.amount;
+      hours += r.hours;
+      if (r.rental) rentals[r.rental] = 1;
+    });
+    return { rows: rows.length, hours: round2(hours), amount: round2(sum), rentals: Object.keys(rentals).length };
+  }
+
+  function render() {
+    var t = totals();
+    document.querySelector('#stRows').textContent = t.rows;
+    document.querySelector('#stHours').textContent = trimNum(t.hours);
+    document.querySelector('#stAmount').textContent = '¥' + moneyText(t.amount);
+    document.querySelector('#footLeft').textContent = '共 ' + t.rows + ' 条 · 租赁公司 ' + t.rentals + ' 家';
+
+    if (!rows.length) {
+      document.querySelector('#tbody').innerHTML = '<tr><td colspan="10"><div class="mr-empty">当前条件下没有机械租赁明细。<br>请检查日期范围、租赁公司、项目或机械类型筛选；仅已审核通过的日完工记录纳入查询。</div></td></tr>';
+      return;
+    }
+
+    document.querySelector('#tbody').innerHTML = rows.map(function (r, idx) {
+      var machine = r.type || '未填写';
+      var att = (r.files || []).length;
+      return '<tr>' +
+        '<td><span class="mr-date">' + esc(r.date || '—') + '</span></td>' +
+        '<td><span class="mr-rental' + (r.rental ? '' : ' empty') + '">' + esc(r.rental || '未填写') + '</span></td>' +
+        '<td><span class="mr-proj">' + esc(r.proj || '未填写') + '</span></td>' +
+        '<td><a class="mr-machine-link" href="' + esc(detailHref(r)) + '" target="_blank" rel="noopener" title="查看日完工机械工时">' +
+          '<span class="mr-machine">' + esc(machine) + '</span>' + (r.plate ? '<div class="mr-sub">' + esc(r.plate) + '</div>' : '') +
+        '</a></td>' +
+        '<td class="num right mr-num">' + trimNum(r.hours) + '</td>' +
+        '<td class="num right mr-num">' + esc(D.money(r.price)) + '</td>' +
+        '<td class="num right mr-amt">' + esc(D.money(r.amount)) + '</td>' +
+        '<td>' + (r.remark ? esc(r.remark) : '<span class="muted">—</span>') + '</td>' +
+        '<td><div class="mr-filler">' + esc(r.owner || '—') + '</div><div class="mr-sub">' + esc(r.filled || '—') + '</div></td>' +
+        '<td class="center">' + (att ? '<a class="mr-att" data-att="' + idx + '">附件 ' + att + '</a>' : '<span class="muted">—</span>') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    document.querySelectorAll('.mr-att').forEach(function (a) {
+      a.onclick = function () {
+        var r = rows[+this.dataset.att];
+        if (r) openAttachments(r);
+      };
+    });
+  }
+
+  function openAttachments(r) {
+    var files = r.files || [];
+    if (!files.length) return;
+    function sizeText(n) {
+      n = +n || 0;
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+      return (Math.round(n / 1024 / 1024 * 10) / 10) + ' MB';
+    }
+    function isImage(f) {
+      return /^image\//.test(String(f.type || '')) || /\.(png|jpe?g|gif|webp|svg)$/i.test(String(f.name || ''));
+    }
+    var html = '<div class="mr-files">' + files.map(function (f) {
+      var data = String(f.data || '');
+      var dl = data ? '<a href="' + esc(data) + '" download="' + esc(f.name || '附件') + '">下载</a>' : '';
+      return '<div class="mr-file">' +
+        '<div class="mr-file-head"><b>' + esc(f.name || '未命名附件') + '</b>' +
+          '<span class="sz">' + esc(sizeText(f.size)) + '</span>' + dl + '</div>' +
+        (isImage(f) && data ? '<img src="' + esc(data) + '" alt="' + esc(f.name || '附件') + '">' : '') +
+        (!data ? '<div class="no-data">仅记录附件名称，未保留文件内容</div>' : '') +
+      '</div>';
+    }).join('') + '</div>';
+    CJ.openModal({
+      title: '附件 · ' + (r.type || '机械') + ' · ' + (r.date || ''),
+      width: 'min(760px,94vw)',
+      html: html,
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  function query(silent) {
+    var start = document.querySelector('#fStart').value;
+    var end = document.querySelector('#fEnd').value;
+    if (start && end && start > end) {
+      document.querySelector('#fStart').value = end;
+      document.querySelector('#fEnd').value = start;
+      CJ.toast('日期范围已自动调整为 ' + end + ' 至 ' + start);
+    }
+    rows = makeRows();
+    render();
+    if (!silent) CJ.toast(rows.length ? '查询完成，共 ' + rows.length + ' 条机械租赁明细' : '没有符合条件的机械租赁明细');
+  }
+
+  function reset() {
+    Object.keys(PICKS).forEach(function (k) {
+      PICKS[k].sel = [];
+      updatePick(k);
+      var pop = document.querySelector('#pop-' + k);
+      if (pop) { pop.innerHTML = ''; pop.style.display = 'none'; }
+    });
+    document.querySelector('#fStart').value = DEFAULT_START;
+    document.querySelector('#fEnd').value = DEFAULT_END;
+    rows = makeRows();
+    render();
+    CJ.toast('已重置查询条件');
+  }
+
+  function selectedLabels(key) {
+    var c = PICKS[key];
+    if (!c.sel.length || c.sel.length === c.options.length) return '全部';
+    return c.sel.map(function (v) { return labelOf(c.options, v); }).join('、');
+  }
+
+  function filterText() {
+    var f = currentFilter();
+    return '日期：' + (f.start || '不限') + ' 至 ' + (f.end || '不限') +
+      ' · 租赁公司：' + selectedLabels('rental') +
+      ' · 项目：' + selectedLabels('project') +
+      ' · 机械类型：' + selectedLabels('type') +
+      ' · 状态：仅已审核通过';
+  }
+
+  function exportXlsx() {
+    if (!rows.length) return CJ.toast('当前没有可导出的机械租赁明细');
+    if (!window.XLSX) return CJ.toast('Excel 组件未加载，请刷新页面重试');
+
+    var t = totals();
+    var data = [
+      ['机械租赁查询'],
+      [filterText()],
+      [],
+      ['日期', '租赁公司', '项目名称', '机械名称', '工时', '单价（元）', '金额（元）', '备注', '录入人/时间', '附件']
+    ];
+    rows.forEach(function (r) {
+      var machine = r.type || '未填写';
+      if (r.plate) machine += ' / ' + r.plate;
+      data.push([
+        r.date || '—',
+        r.rental || '未填写',
+        r.proj || '未填写',
+        machine,
+        r.hours,
+        r.price,
+        r.amount,
+        r.remark || '—',
+        fillerText(r),
+        (r.files || []).length ? (r.files || []).map(function (f) { return f.name || '未命名'; }).join('、') : '—'
+      ]);
+    });
+    data.push(['合计', '', '', '', t.hours, '', t.amount, '', '', t.rows + ' 条']);
+
+    var ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 38 }, { wch: 22 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 28 }, { wch: 24 }, { wch: 24 }];
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 9 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 9 } }
+    ];
+    var headRow = 3;
+    for (var c = 0; c <= 9; c++) {
+      var addr = XLSX.utils.encode_cell({ r: headRow, c: c });
+      if (ws[addr]) ws[addr].s = { font: { bold: true }, fill: { fgColor: { rgb: 'F2F5F9' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    }
+    for (var i = 0; i < rows.length; i++) {
+      var ri = headRow + 1 + i;
+      var amtCell = ws['G' + ri];
+      if (amtCell) amtCell.s = { font: { bold: true, color: { rgb: 'D1495B' } }, numFmt: '#,##0.00' };
+      var hoursCell = ws['E' + ri];
+      if (hoursCell) hoursCell.s = { numFmt: '0.0' };
+    }
+    var totalRow = headRow + rows.length + 1;
+    ['A', 'E', 'G', 'J'].forEach(function (col) {
+      var cell = ws[col + totalRow];
+      if (cell) cell.s = { font: { bold: true } };
+    });
+    var totalAmtCell = ws['G' + totalRow];
+    if (totalAmtCell) totalAmtCell.s = { font: { bold: true, color: { rgb: 'D1495B' } }, numFmt: '#,##0.00' };
+    ws['A1'].s = { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center', vertical: 'center' } };
+    ws['A2'].s = { font: { sz: 9, color: { rgb: '607086' } } };
+
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '机械租赁明细');
+    var stamp = D.fmtDate(new Date()).replace(/-/g, '');
+    XLSX.writeFile(wb, '机械租赁查询_' + stamp + '.xlsx');
+    CJ.toast('已导出 ' + rows.length + ' 条机械租赁明细');
+  }
+
+  /* ---------- 初始化 ---------- */
+  buildData();
+  content.innerHTML = pageHtml();
+  Object.keys(PICKS).forEach(updatePick);
+  rows = makeRows();
+  render();
+
+  document.querySelectorAll('.mr-pick').forEach(function (pick) {
+    pick.onclick = function (e) {
+      e.stopPropagation();
+      var key = this.id.replace('pick-', '');
+      var pop = document.querySelector('#pop-' + key);
+      if (pop && pop.style.display === 'block') pop.style.display = 'none';
+      else {
+        document.querySelectorAll('.mr-pop').forEach(function (p) { p.style.display = 'none'; });
+        openPicker(key);
+      }
+    };
+  });
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('.mr-pop').forEach(function (pop) {
+      var ctrl = pop.parentElement;
+      var pick = ctrl && ctrl.querySelector('.mr-pick');
+      if (!pop.contains(e.target) && (!pick || !pick.contains(e.target))) pop.style.display = 'none';
+    });
+  });
+
+  document.querySelector('#btnQuery').onclick = function () { query(false); };
+  document.querySelector('#btnReset').onclick = reset;
+  document.querySelector('#btnExport').onclick = exportXlsx;
+});
+</script>
+</body>
+</html>

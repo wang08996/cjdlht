@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>郴江电力内部管理系统 - 日点工查询</title>
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+.rp-filter{padding:14px 18px;}
+.rp-grid{display:grid;grid-template-columns:repeat(3,minmax(240px,1fr));gap:12px 22px;}
+.rp-fld{display:flex;align-items:center;gap:8px;min-width:0;}
+.rp-fld>label{flex:0 0 72px;font-size:13px;color:var(--text-2);}
+.rp-fld .ctl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;}
+.rp-fld input,.rp-fld select{height:32px;border:1px solid var(--line-strong);border-radius:4px;background:#fff;color:var(--text);font-size:13px;padding:0 8px;outline:none;min-width:0;}
+.rp-fld input:focus,.rp-fld select:focus{border-color:var(--primary);}
+.rp-fld input[type=date]{padding:0 6px;}
+.rp-sep{flex:0 0 auto;color:var(--muted);font-size:12px;}
+.rp-pick{flex:1;height:32px;border:1px solid var(--line-strong);border-radius:4px;background:#fff;display:block;position:relative;line-height:30px;padding:0 26px 0 9px;font-size:13px;color:var(--text);cursor:pointer;text-align:left;min-width:0;}
+.rp-pick:hover{border-color:var(--primary-line);}
+.rp-pick .txt{display:block;line-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rp-pick .chev{position:absolute;right:9px;top:50%;margin-top:-2px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #98a5b7;font-size:0;line-height:0;}
+.rp-pick.empty .txt{color:var(--muted);}
+.rp-combo{position:relative;flex:1;min-width:0;}
+.rp-proj-inp{width:100%;padding-right:24px;}
+.rp-proj-arrow{position:absolute;right:9px;top:50%;margin-top:-2px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #98a5b7;pointer-events:none;}
+.rp-proj-drop{position:absolute;left:0;right:0;top:36px;z-index:60;max-height:320px;overflow:auto;border:1px solid var(--line-strong);border-radius:4px;background:#fff;box-shadow:0 6px 18px rgba(16,32,60,.12);}
+.rp-proj-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;font-size:12.5px;color:var(--text);cursor:pointer;line-height:1.4;}
+.rp-proj-opt:hover{background:#f2f7ff;}
+.rp-proj-opt.muted{color:var(--muted);cursor:default;}
+.rp-proj-code{color:var(--muted);font-size:11px;font-family:var(--mono);flex:0 0 auto;}
+.rp-proj-all{color:var(--muted);}
+.rp-acts{display:flex;align-items:center;gap:8px;margin-top:14px;}
+.rp-acts .hint-text{margin-left:auto;font-size:12px;}
+.rp-tool{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.rp-tool .ttl{font-weight:600;font-size:14px;}
+.rp-tool .hint-text{font-size:12px;}
+.rp-stats{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted);white-space:nowrap;}
+.rp-stats b{font-family:var(--mono);color:var(--text);font-weight:600;margin:0 2px;}
+.rp-stats .hi b{color:#d1495b;}
+.rp-table{min-width:1200px;}
+.rp-table td{vertical-align:top;}
+.rp-proj{line-height:1.5;}
+.rp-proj-link{color:var(--primary);text-decoration:none;border-bottom:1px dashed #a9c7ea;cursor:pointer;}
+.rp-proj-link:hover{text-decoration:underline;border-bottom-color:var(--primary);}
+.rp-code{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:2px;}
+.rp-type{font-size:11px;color:var(--muted);margin-left:5px;white-space:nowrap;}
+.rp-date{white-space:nowrap;}
+.rp-week{font-size:11.5px;color:var(--muted);margin-left:5px;}
+.rp-note{color:var(--text-2);line-height:1.6;}
+.rp-empty{text-align:center;color:var(--muted);padding:36px 0;font-size:13px;}
+.rp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;color:var(--muted);font-size:12.5px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '报表', page: '日点工查询' });
+  var D = CJS;
+  var TODAY = D.fmtDate(D.dayOf(0));
+  var DEFAULT_START = D.fmtDate(D.dayOf(-29));
+  var state = { start: DEFAULT_START, end: TODAY, people: [], proj: '', dept: '', group: '', team: '' };
+  var rows = [];
+
+  var workerMap = {};
+  D.WORKERS.forEach(function (w) { workerMap[w.name] = w; });
+
+  function esc(v) { return D.esc(v); }
+  function num(v) { return String(Math.round((+v || 0) * 100) / 100); }
+  function weekOf(s) {
+    var a = String(s || '').split('-');
+    if (a.length !== 3) return '';
+    var d = new Date(+a[0], +a[1] - 1, +a[2]);
+    return '周' + '日一二三四五六'.charAt(d.getDay());
+  }
+  function groupText(id) {
+    var g = D.GROUPS.filter(function (x) { return x.id === id; })[0];
+    return g ? g.name : (id || '—');
+  }
+
+  function buildDepts() {
+    var list = [];
+    D.WORKERS.forEach(function (w) { if (w.dept && list.indexOf(w.dept) < 0) list.push(w.dept); });
+    list.sort();
+    return list;
+  }
+
+  function options(list, allText, valKey) {
+    var h = '<option value="">' + allText + '</option>';
+    list.forEach(function (x) {
+      var v = valKey ? x[valKey] : x;
+      var t = valKey ? x.name : x;
+      h += '<option value="' + esc(v) + '">' + esc(t) + '</option>';
+    });
+    return h;
+  }
+
+  function pageHtml() {
+    return '<div class="card rp-filter">' +
+      '<div class="rp-grid">' +
+        '<div class="rp-fld"><label>日期范围</label><div class="ctl">' +
+          '<input type="date" id="fStart" value="' + DEFAULT_START + '">' +
+          '<span class="rp-sep">至</span>' +
+          '<input type="date" id="fEnd" value="' + TODAY + '">' +
+        '</div></div>' +
+        '<div class="rp-fld"><label>劳务人员</label><div class="ctl">' +
+          '<div class="rp-pick empty" id="fPeople" role="button" tabindex="0"><span class="txt">全部劳务人员</span><span class="chev">&#9662;</span></div>' +
+        '</div></div>' +
+        '<div class="rp-fld"><label>项目</label><div class="ctl">' +
+          '<div class="rp-combo" id="projCombo">' +
+            '<input id="fProj" class="rp-proj-inp" value="" placeholder="全部项目 · 可输入关键字搜索" autocomplete="off">' +
+            '<span class="rp-proj-arrow"></span>' +
+            '<div class="rp-proj-drop" id="projDrop" style="display:none"></div>' +
+          '</div>' +
+        '</div></div>' +
+        '<div class="rp-fld"><label>部门</label><div class="ctl">' +
+          '<select id="fDept">' + options(buildDepts(), '全部部门') + '</select>' +
+        '</div></div>' +
+        '<div class="rp-fld"><label>班组</label><div class="ctl">' +
+          '<select id="fGroup">' + options(D.GROUPS, '全部班组', 'id') + '</select>' +
+        '</div></div>' +
+        '<div class="rp-fld"><label>施工队</label><div class="ctl">' +
+          '<select id="fTeam">' + options(D.TEAMS, '全部施工队') + '</select>' +
+        '</div></div>' +
+      '</div>' +
+      '<div class="rp-acts">' +
+        '<button class="btn btn-primary" id="btnQuery">查询</button>' +
+        '<button class="btn" id="btnReset">重置</button>' +
+        '<span class="hint-text">默认近 30 天；仅统计已审核通过的日完工</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card flush" style="margin-top:12px">' +
+      '<div class="rp-tool">' +
+        '<span class="ttl">点工明细</span>' +
+        '<span class="hint-text">一人一天一项目一行</span>' +
+        '<span class="spacer"></span>' +
+        '<div class="rp-stats">' +
+          '共 <b id="stRows">0</b> 条 · <b id="stPeople">0</b> 人 · ' +
+          '<span class="hi">总点工 <b id="stDays">0</b> 天</span> · ' +
+          '<span class="hi">总加班 <b id="stOt">0</b> 小时</span>' +
+        '</div>' +
+        '<button class="btn btn-primary" id="btnExport">导出 Excel</button>' +
+      '</div>' +
+      '<div class="table-wrap">' +
+        '<table class="table rp-table">' +
+          '<thead><tr>' +
+            '<th style="width:126px">日期</th>' +
+            '<th style="width:170px">劳务人员</th>' +
+            '<th>项目</th>' +
+            '<th style="width:180px">部门</th>' +
+            '<th style="width:90px">班组</th>' +
+            '<th style="width:132px">施工队</th>' +
+            '<th style="width:90px">点工天数</th>' +
+            '<th style="width:96px">加班时间(小时)</th>' +
+            '<th style="width:210px">备注</th>' +
+          '</tr></thead>' +
+          '<tbody id="tbody"></tbody>' +
+        '</table>' +
+      '</div>' +
+      '<div class="rp-foot"><span id="footLeft">共 0 条</span><span>数据来源：日完工 · 仅统计已审核通过</span></div>' +
+    '</div>';
+  }
+
+  function workerOf(name) { return workerMap[name] || null; }
+
+  function buildRows() {
+    var map = {};
+    D.DONE_RECORDS.forEach(function (r) {
+      if (r.status !== 'pass' || !r.data) return;
+      var list = r.data.workLog || [];
+      list.forEach(function (w) {
+        if (!w || !w.name) return;
+        var ww = workerOf(w.name);
+        var proj = w.proj || '—';
+        var key = r.date + '|' + w.name + '|' + proj;
+        var item = map[key];
+        if (!item) {
+          item = map[key] = {
+            date: r.date, name: w.name, proj: proj,
+            dept: (ww && ww.dept) || r.dept || '—',
+            team: (ww && ww.team) || '—',
+            type: (ww && ww.type) || '',
+            days: 0, ot: 0, notes: [], groups: [], gids: []
+          };
+        }
+        item.days += +w.days || 0;
+        item.ot += +w.ot || 0;
+        if (w.remark) item.notes.push(String(w.remark));
+        var gid = r.group || '';
+        if (item.gids.indexOf(gid) < 0) { item.gids.push(gid); item.groups.push(groupText(gid)); }
+      });
+    });
+
+    var list = Object.keys(map).map(function (k) {
+      var x = map[k];
+      x.note = x.notes.join('；');
+      x.group = x.groups.join(' / ') || '—';
+      return x;
+    });
+
+    list = list.filter(function (r) {
+      if (state.start && r.date < state.start) return false;
+      if (state.end && r.date > state.end) return false;
+      if (state.people.length && state.people.indexOf(r.name) < 0) return false;
+      if (state.proj && r.proj.indexOf(state.proj) < 0) return false;
+      if (state.dept && r.dept !== state.dept) return false;
+      if (state.group && r.gids.indexOf(state.group) < 0) return false;
+      if (state.team && r.team !== state.team) return false;
+      return true;
+    });
+
+    list.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      if (a.proj !== b.proj) return a.proj.localeCompare(b.proj, 'zh');
+      return a.name.localeCompare(b.name, 'zh');
+    });
+    return list;
+  }
+
+  function totals() {
+    var names = {}, days = 0, ot = 0;
+    rows.forEach(function (r) { names[r.name] = 1; days += r.days; ot += r.ot; });
+    return { people: Object.keys(names).length, days: Math.round(days * 100) / 100, ot: Math.round(ot * 100) / 100 };
+  }
+
+  function renderTable() {
+    var t = totals();
+    document.querySelector('#stRows').textContent = rows.length;
+    document.querySelector('#stPeople').textContent = t.people;
+    document.querySelector('#stDays').textContent = num(t.days);
+    document.querySelector('#stOt').textContent = num(t.ot);
+    document.querySelector('#footLeft').textContent = '共 ' + rows.length + ' 条 · ' + t.people + ' 人 · 总点工 ' + num(t.days) + ' 天 · 总加班 ' + num(t.ot) + ' 小时';
+
+    if (!rows.length) {
+      document.querySelector('#tbody').innerHTML = '<tr><td colspan="9"><div class="rp-empty">没有符合条件的点工记录，调整日期或筛选条件后再查询。</div></td></tr>';
+      return;
+    }
+
+    document.querySelector('#tbody').innerHTML = rows.map(function (r) {
+      var type = r.type ? '<span class="rp-type">' + esc(r.type) + '</span>' : '';
+      var note = r.note ? esc(r.note) : '<span class="muted">—</span>';
+      var href = '日点工详情.html?d=' + encodeURIComponent(r.date) + '&n=' + encodeURIComponent(r.name) + '&p=' + encodeURIComponent(r.proj);
+      return '<tr>' +
+        '<td class="num rp-date">' + esc(r.date) + '<span class="rp-week">' + weekOf(r.date) + '</span></td>' +
+        '<td><span class="tag tag-blue">' + esc(r.name) + '</span>' + type + '</td>' +
+        '<td class="rp-proj"><a class="rp-proj-link" href="' + href + '" title="查看日点工详情">' + esc(r.proj) + '</a></td>' +
+        '<td>' + esc(r.dept) + '</td>' +
+        '<td>' + esc(r.group) + '</td>' +
+        '<td>' + esc(r.team) + '</td>' +
+        '<td class="num right">' + num(r.days) + '</td>' +
+        '<td class="num right">' + num(r.ot) + '</td>' +
+        '<td class="rp-note">' + note + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function updatePeopleLabel() {
+    var btn = document.querySelector('#fPeople');
+    var txt = btn.querySelector('.txt');
+    if (!state.people.length) {
+      txt.textContent = '全部劳务人员';
+      btn.classList.add('empty');
+    } else {
+      var names = state.people.slice(0, 2).join('、');
+      txt.textContent = names + (state.people.length > 2 ? ' 等 ' + state.people.length + ' 人' : '');
+      btn.classList.remove('empty');
+    }
+  }
+
+  function readFilters() {
+    state.start = document.querySelector('#fStart').value;
+    state.end = document.querySelector('#fEnd').value;
+    state.proj = document.querySelector('#fProj').value.trim();
+    if (state.proj) {
+      var exactProj = D.PROJECTS.filter(function (p) { return p.name === state.proj || p.code === state.proj; })[0];
+      if (exactProj) state.proj = exactProj.name;
+    }
+    state.dept = document.querySelector('#fDept').value;
+    state.group = document.querySelector('#fGroup').value;
+    state.team = document.querySelector('#fTeam').value;
+  }
+
+  function query(silent) {
+    readFilters();
+    if (!state.start || !state.end) return CJ.toast('请选择开始和结束日期');
+    if (state.start > state.end) return CJ.toast('开始日期不能晚于结束日期');
+    rows = buildRows();
+    renderTable();
+    if (!silent) CJ.toast(rows.length ? '查询完成，共 ' + rows.length + ' 条' : '没有符合条件的点工记录');
+  }
+
+  function exportCsv() {
+    if (!rows.length) return CJ.toast('当前没有可导出的点工记录');
+    var t = totals();
+    function cell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+    var head = ['日期', '劳务人员', '用工性质', '项目', '部门', '班组', '施工队', '点工天数', '加班时间（小时）', '备注'];
+    var lines = [head.map(cell).join(',')];
+    rows.forEach(function (r) {
+      lines.push([r.date, r.name, r.type, r.proj, r.dept, r.group, r.team, num(r.days), num(r.ot), r.note].map(cell).join(','));
+    });
+    lines.push(['合计', '', '', '', '', '', '', num(t.days), num(t.ot), '共 ' + rows.length + ' 条 / ' + t.people + ' 人'].map(cell).join(','));
+
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '日点工查询_' + state.start.replace(/-/g, '') + '-' + state.end.replace(/-/g, '') + '.csv';
+    a.click();
+    CJ.toast('已导出 ' + rows.length + ' 条点工记录');
+  }
+
+  content.innerHTML = pageHtml();
+  (function bindProjCombo() {
+    var inp = document.querySelector('#fProj');
+    var drop = document.querySelector('#projDrop');
+    function render(kw) {
+      var list = D.PROJECTS.filter(function (p) {
+        if (!kw) return true;
+        if (p.name.indexOf(kw) > -1) return true;
+        return (p.code || '').toUpperCase().indexOf(kw.toUpperCase()) > -1;
+      });
+      var h = kw ? '' : '<div class="rp-proj-opt rp-proj-all" data-name="">全部项目</div>';
+      h += list.length ? list.map(function (p) {
+        return '<div class="rp-proj-opt" data-name="' + esc(p.name) + '"><span>' + esc(p.name) + '</span><span class="rp-proj-code">' + esc(p.code || '') + '</span></div>';
+      }).join('') : '<div class="rp-proj-opt muted">没有匹配项目</div>';
+      drop.innerHTML = h;
+      drop.style.display = 'block';
+      drop.querySelectorAll('[data-name]').forEach(function (el) {
+        el.onmousedown = function (e) {
+          e.preventDefault();
+          inp.value = el.dataset.name;
+          drop.style.display = 'none';
+        };
+      });
+    }
+    inp.onfocus = function () { this.select(); render(''); };
+    inp.oninput = function () { render(this.value.trim()); };
+    inp.onblur = function () { setTimeout(function () { drop.style.display = 'none'; }, 160); };
+    inp.onkeydown = function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var first = drop.querySelector('[data-name]');
+      if (first) { inp.value = first.dataset.name; drop.style.display = 'none'; }
+    };
+  })();
+  document.querySelector('#fPeople').onclick = function () {
+    D.pickMulti(D.WORKERS, state.people, function (sel) {
+      state.people = sel;
+      updatePeopleLabel();
+    }, '选择劳务人员');
+  };
+  document.querySelector('#btnQuery').onclick = function () { query(false); };
+  document.querySelector('#btnReset').onclick = function () {
+    state = { start: DEFAULT_START, end: TODAY, people: [], proj: '', dept: '', group: '', team: '' };
+    document.querySelector('#fStart').value = DEFAULT_START;
+    document.querySelector('#fEnd').value = TODAY;
+    ['fProj', 'fDept', 'fGroup', 'fTeam'].forEach(function (id) { document.querySelector('#' + id).value = ''; });
+    updatePeopleLabel();
+    rows = buildRows();
+    renderTable();
+    CJ.toast('已重置筛选条件');
+  };
+  document.querySelector('#btnExport').onclick = exportCsv;
+  updatePeopleLabel();
+  query(true);
+});
+</script>
+</body>
+</html>

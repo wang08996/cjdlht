@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 日点工详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .rpd-back{color:var(--primary);cursor:pointer;font-size:12.5px;white-space:nowrap;}
+  .rpd-hero{display:flex;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line);}
+  .rpd-hero .ico{width:36px;height:36px;border-radius:5px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .rpd-hero .ico svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;}
+  .rpd-hero .main{flex:1;min-width:0;}
+  .rpd-hero .title{font-size:15px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:8px;line-height:1.4;}
+  .rpd-hero .sub{font-size:12.5px;color:#8795a8;margin-top:3px;line-height:1.6;}
+  .rpd-hero .sum{display:flex;gap:28px;flex:0 0 auto;text-align:right;}
+  .rpd-hero .sum .k{font-size:11.5px;color:var(--muted);}
+  .rpd-hero .sum .v{font-family:var(--mono);font-size:19px;font-weight:700;color:#12233a;line-height:1.2;margin-top:2px;}
+  .rpd-hero .sum .v.orange{color:var(--warning);}
+  .rpd-hero .sum .v small{font-size:11.5px;font-family:inherit;font-weight:400;color:var(--muted);margin-left:2px;}
+  .rpd-info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px;padding:14px 18px 16px;}
+  .rpd-cell{display:flex;gap:10px;min-width:0;padding:7px 0;align-items:flex-start;}
+  .rpd-cell .k{flex:0 0 78px;text-align:right;color:var(--muted);font-size:12.5px;line-height:1.7;}
+  .rpd-cell .v{flex:1;min-width:0;color:#1b2c43;font-size:12.5px;line-height:1.7;word-break:break-word;}
+  .rpd-cell.wide{grid-column:span 2;}
+  .rpd-cell.full{grid-column:1/-1;}
+  .rpd-cell .v .tag{vertical-align:1px;}
+  .rpd-note{white-space:pre-wrap;color:#3f4f63;}
+  .rpd-note.empty{color:#a9b5c4;}
+  .rpd-source{padding:0;}
+  .rpd-source .table th:first-child,.rpd-source .table td:first-child{padding-left:18px;}
+  .rpd-source .table th:last-child,.rpd-source .table td:last-child{padding-right:18px;}
+  .rpd-peer{padding:0;}
+  .rpd-peer .table th:first-child,.rpd-peer .table td:first-child{padding-left:18px;}
+  .rpd-peer .table th:last-child,.rpd-peer .table td:last-child{padding-right:18px;}
+  .rpd-peer tr.cur{background:#f2f8ff;}
+  .rpd-peer tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+  .rpd-peer .plink{color:var(--primary);text-decoration:none;}
+  .rpd-peer .plink:hover{text-decoration:underline;}
+  .rpd-remark{max-width:320px;color:#4d5c70;}
+  .rpd-empty{padding:64px 18px;text-align:center;color:var(--muted);}
+  .rpd-empty p{margin:0 0 10px;}
+  .rpd-empty .big{font-size:15px;color:#1b2c43;font-weight:600;}
+  .rpd-src-time{font-family:var(--mono);font-size:12px;color:#5b6a7d;white-space:nowrap;}
+  .rpd-audit{line-height:1.6;color:#40536b;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '报表', sub: '日点工查询', page: '日点工详情' });
+  var D = CJS;
+  var qs = new URLSearchParams(location.search);
+  var DATE = qs.get('d') || '';
+  var NAME = qs.get('n') || '';
+  var PROJ = qs.get('p') || '';
+  var hits = [];
+  var srcMap = {};
+
+  D.DONE_RECORDS.forEach(function (r) {
+    if (r.status !== 'pass' || !r.data || r.date !== DATE) return;
+    (r.data.workLog || []).forEach(function (w) {
+      if (!w || w.name !== NAME || (w.proj || '') !== PROJ) return;
+      hits.push({ rec: r, days: +w.days || 0, ot: +w.ot || 0, remark: w.remark || '' });
+      if (!srcMap[r.id]) srcMap[r.id] = { rec: r, days: 0, ot: 0, remarks: [] };
+      srcMap[r.id].days += +w.days || 0;
+      srcMap[r.id].ot += +w.ot || 0;
+      if (w.remark) srcMap[r.id].remarks.push(String(w.remark));
+    });
+  });
+
+  var worker = D.WORKERS.filter(function (x) { return x.name === NAME; })[0] || {};
+  var totalDays = hits.reduce(function (a, x) { return a + x.days; }, 0);
+  var totalOt = hits.reduce(function (a, x) { return a + x.ot; }, 0);
+  var gids = [];
+  hits.forEach(function (x) { if (x.rec.group && gids.indexOf(x.rec.group) < 0) gids.push(x.rec.group); });
+  function gName(id) {
+    var g = D.GROUPS.filter(function (x) { return x.id === id; })[0];
+    return g ? g.name : (id || '—');
+  }
+  var groupText = gids.map(gName).join(' / ') || '—';
+  var dept = worker.dept || (hits[0] && hits[0].rec.dept) || '—';
+  var team = worker.team || '—';
+  var type = worker.type || '—';
+  var role = worker.role || '—';
+  var remarks = [];
+  hits.forEach(function (x) { if (x.remark && remarks.indexOf(x.remark) < 0) remarks.push(x.remark); });
+  var remarkText = remarks.join('；');
+
+  function back() {
+    if (history.length > 1) history.back();
+    else location.href = '日点工查询.html';
+  }
+
+  if (!DATE || !NAME || !PROJ || !hits.length) {
+    content.innerHTML = '<div class="card flush">' +
+      '<div class="rpd-hero"><span class="rpd-back" id="back">← 返回日点工查询</span><span class="v-line"></span>' +
+        '<div class="main"><div class="title">日点工详情</div><div class="sub">记录不存在或已失效</div></div></div>' +
+      '<div class="rpd-empty"><p class="big">未找到该日点工记录</p>' +
+        '<p>可能已被修改、撤回，或链接参数不完整。</p>' +
+        '<button class="btn" id="backBtn">返回日点工查询</button></div>' +
+      '</div>';
+    document.querySelector('#back').onclick = back;
+    document.querySelector('#backBtn').onclick = back;
+    return;
+  }
+
+  var dObj = new Date(DATE.replace(/-/g, '/'));
+  var week = D.WD[dObj.getDay()] || '';
+
+  function sourceRows() {
+    return Object.keys(srcMap).map(function (k) {
+      var s = srcMap[k], r = s.rec;
+      return '<tr>' +
+        '<td class="num">' + D.esc(r.id) + '</td>' +
+        '<td>' + D.esc(gName(r.group)) + '</td>' +
+        '<td>' + D.esc(r.owner || '—') + '</td>' +
+        '<td class="rpd-src-time">' + D.esc(r.filled || '—') + '</td>' +
+        '<td class="rpd-audit">' + D.esc(r.audit || '—') + '</td>' +
+        '<td class="num right">' + D.trimNum(s.days) + '</td>' +
+        '<td class="num right">' + D.trimNum(s.ot) + '</td>' +
+        '<td><a class="plink" href="../../现场管理/日完工/日完工详情.html?d=' + encodeURIComponent(r.date) + '&g=' + encodeURIComponent(r.group) + '">查看日完工</a></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function peerRows() {
+    var map = {};
+    D.DONE_RECORDS.forEach(function (r) {
+      if (r.status !== 'pass' || !r.data || r.date !== DATE) return;
+      (r.data.workLog || []).forEach(function (w) {
+        if (!w || !w.name || w.proj !== PROJ) return;
+        var k = w.name;
+        if (!map[k]) {
+          var ww = D.WORKERS.filter(function (x) { return x.name === w.name; })[0] || {};
+          map[k] = { name: w.name, type: ww.type || '—', team: ww.team || '—', days: 0, ot: 0, notes: [], groups: [] };
+        }
+        map[k].days += +w.days || 0;
+        map[k].ot += +w.ot || 0;
+        if (w.remark) map[k].notes.push(String(w.remark));
+        var gn = gName(r.group);
+        if (map[k].groups.indexOf(gn) < 0) map[k].groups.push(gn);
+      });
+    });
+    var list = Object.keys(map).map(function (k) {
+      var x = map[k];
+      x.group = x.groups.join(' / ');
+      x.note = x.notes.join('；');
+      return x;
+    }).sort(function (a, b) { return a.name.localeCompare(b.name, 'zh'); });
+    if (!list.length) return '<tr><td colspan="8"><div class="table-empty">当日同项目暂无其他点工记录</div></td></tr>';
+    return list.map(function (x) {
+      var cur = x.name === NAME;
+      var href = '日点工详情.html?d=' + encodeURIComponent(DATE) + '&n=' + encodeURIComponent(x.name) + '&p=' + encodeURIComponent(PROJ);
+      return '<tr class="' + (cur ? 'cur' : '') + '">' +
+        '<td><a class="plink" href="' + href + '">' + D.esc(x.name) + '</a>' + (cur ? ' <span class="tag tag-blue">当前</span>' : '') + '</td>' +
+        '<td>' + D.esc(x.type) + '</td>' +
+        '<td>' + D.esc(x.group) + '</td>' +
+        '<td>' + D.esc(x.team) + '</td>' +
+        '<td class="num right">' + D.trimNum(x.days) + '</td>' +
+        '<td class="num right">' + D.trimNum(x.ot) + '</td>' +
+        '<td class="rpd-remark">' + (x.note ? D.esc(x.note) : '<span class="muted">—</span>') + '</td>' +
+        '<td><a class="plink" href="' + href + '">查看详情</a></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  var h = '<div class="card flush">' +
+    '<div class="rpd-hero">' +
+      '<span class="rpd-back" id="back">← 返回日点工查询</span><span class="v-line"></span>' +
+      '<div class="ico">' + CJ.svg('chart') + '</div>' +
+      '<div class="main">' +
+        '<div class="title">' + D.esc(NAME) + ' · 日点工详情 <span class="tag tag-green">已审核</span></div>' +
+        '<div class="sub">' + D.esc(DATE) + ' ' + D.esc(week) + ' · ' + D.esc(PROJ) + '</div>' +
+      '</div>' +
+      '<div class="sum">' +
+        '<div><div class="k">点工天数</div><div class="v">' + D.trimNum(totalDays) + '<small>天</small></div></div>' +
+        '<div><div class="k">加班时间</div><div class="v orange">' + D.trimNum(totalOt) + '<small>小时</small></div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="rpd-info">' +
+      '<div class="rpd-cell"><span class="k">日期</span><span class="v">' + D.esc(DATE) + ' ' + D.esc(week) + '</span></div>' +
+      '<div class="rpd-cell"><span class="k">劳务人员</span><span class="v"><span class="tag tag-blue">' + D.esc(NAME) + '</span> <span class="tag tag-plain">' + D.esc(type) + '</span></span></div>' +
+      '<div class="rpd-cell"><span class="k">岗位</span><span class="v">' + D.esc(role) + '</span></div>' +
+      '<div class="rpd-cell"><span class="k">班组</span><span class="v">' + D.esc(groupText) + '</span></div>' +
+      '<div class="rpd-cell wide"><span class="k">项目</span><span class="v">' + D.esc(PROJ) + '</span></div>' +
+      '<div class="rpd-cell"><span class="k">部门</span><span class="v">' + D.esc(dept) + '</span></div>' +
+      '<div class="rpd-cell"><span class="k">施工队</span><span class="v">' + D.esc(team) + '</span></div>' +
+      '<div class="rpd-cell"><span class="k">点工天数</span><span class="v"><b>' + D.trimNum(totalDays) + '</b> 天</span></div>' +
+      '<div class="rpd-cell"><span class="k">加班时间</span><span class="v"><b>' + D.trimNum(totalOt) + '</b> 小时</span></div>' +
+      '<div class="rpd-cell wide"><span class="k">备注</span><span class="v rpd-note' + (remarkText ? '' : ' empty') + '">' + (remarkText ? D.esc(remarkText) : '—') + '</span></div>' +
+    '</div>' +
+  '</div>';
+
+  h += '<div class="card flush rpd-source" style="margin-top:12px">' +
+    '<div class="dt-sec-title" style="padding:14px 18px 10px;margin:0;border-bottom:1px solid #f0f3f8">来源日完工（' + Object.keys(srcMap).length + ' 条）' +
+      '<span class="tag tag-gray">仅审核通过</span></div>' +
+    '<table class="table"><thead><tr>' +
+      '<th>日完工单号</th><th>班组</th><th>填表人</th><th>填报时间</th><th>审核</th>' +
+      '<th class="right">点工天数</th><th class="right">加班（小时）</th><th>操作</th>' +
+    '</tr></thead><tbody>' + sourceRows() + '</tbody></table>' +
+  '</div>';
+
+  h += '<div class="card flush rpd-peer" style="margin-top:12px">' +
+    '<div class="dt-sec-title" style="padding:14px 18px 10px;margin:0;border-bottom:1px solid #f0f3f8">当日同项目点工' +
+      '<span class="muted" style="font-weight:400;font-size:12px">' + D.esc(DATE) + ' · ' + D.esc(PROJ) + '</span></div>' +
+    '<table class="table"><thead><tr>' +
+      '<th>劳务人员</th><th>用工性质</th><th>班组</th><th>施工队</th>' +
+      '<th class="right">点工天数</th><th class="right">加班（小时）</th><th>备注</th><th>操作</th>' +
+    '</tr></thead><tbody>' + peerRows() + '</tbody></table>' +
+  '</div>';
+
+  content.innerHTML = h;
+  document.querySelector('#back').onclick = back;
+});
+</script>
+</body>
+</html>

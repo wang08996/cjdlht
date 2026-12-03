@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>郴江电力内部管理系统 - 项目工时查询</title>
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+.pw-filter{padding:14px 18px;}
+.pw-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.pw-fld{display:flex;align-items:center;gap:8px;min-width:330px;max-width:560px;flex:1;position:relative;}
+.pw-fld>label{flex:0 0 72px;font-size:13px;color:var(--text-2);}
+.pw-pick{position:relative;flex:1;height:32px;border:1px solid var(--line-strong);border-radius:4px;background:#fff;display:block;line-height:30px;padding:0 28px 0 9px;font-size:13px;color:var(--text);cursor:pointer;text-align:left;min-width:0;}
+.pw-pick:hover{border-color:var(--primary-line);}
+.pw-pick .txt{display:block;line-height:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pw-pick .chev{position:absolute;right:10px;top:50%;margin-top:-2px;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid #98a5b7;font-size:0;line-height:0;}
+.pw-pick.empty .txt{color:var(--muted);}
+.pw-pop{display:none;position:absolute;left:80px;top:38px;z-index:70;width:470px;max-width:calc(100vw - 120px);border:1px solid var(--line-strong);border-radius:5px;background:#fff;box-shadow:0 8px 22px rgba(16,32,60,.14);}
+.pw-pop-head{padding:9px 10px 7px;border-bottom:1px solid var(--line);}
+.pw-pop-head input{width:100%;height:30px;border:1px solid var(--line-strong);border-radius:4px;padding:0 9px;font-size:12.5px;outline:none;background:#fff;}
+.pw-pop-head input:focus{border-color:var(--primary);}
+.pw-pop-tools{display:flex;align-items:center;gap:12px;padding:7px 11px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);}
+.pw-pop-tools .spacer{flex:1;}
+.pw-pop-tools a{color:var(--primary);cursor:pointer;}
+.pw-pop-tools a:hover{text-decoration:underline;}
+.pw-list{max-height:285px;overflow:auto;padding:4px 0;}
+.pw-opt{display:flex;align-items:flex-start;gap:8px;padding:7px 11px;font-size:12.5px;color:var(--text);cursor:pointer;line-height:1.45;}
+.pw-opt:hover{background:#f2f7ff;}
+.pw-opt input{margin:2px 0 0;accent-color:var(--primary);flex:0 0 auto;}
+.pw-opt .nm{flex:1;min-width:0;}
+.pw-opt .cd{font-family:var(--mono);font-size:11px;color:var(--muted);flex:0 0 auto;margin-top:1px;}
+.pw-empty-opt{padding:22px 11px;text-align:center;color:var(--muted);font-size:12px;}
+.pw-acts{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.pw-hint{margin-left:auto;font-size:12px;}
+.pw-tool{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.pw-tool .ttl{font-weight:600;font-size:14px;}
+.pw-tool .hint-text{font-size:12px;}
+.pw-stats{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex-wrap:wrap;}
+.pw-stats b{font-family:var(--mono);color:var(--text);font-weight:600;margin:0 2px;}
+.pw-stats .cost b{color:#d1495b;}
+.pw-table{min-width:1120px;}
+.pw-table td{vertical-align:middle;}
+.pw-proj-name{line-height:1.5;color:var(--text);font-weight:500;}
+.pw-code{font-family:var(--mono);font-size:12px;color:var(--text-2);}
+.pw-blue{color:#1f6feb;font-weight:700;}
+.pw-cost{color:#d1495b;font-weight:700;}
+.pw-table td.pw-blue,.pw-drawer-table td.pw-blue{color:#1f6feb;font-weight:700;}
+.pw-table td.pw-cost,.pw-drawer-table td.pw-cost{color:#d1495b;font-weight:700;}
+.pw-people-link{color:#1f6feb;font-weight:700;text-decoration:none;border-bottom:1px dashed #8db7f0;cursor:pointer;}
+.pw-people-link:hover{text-decoration:underline;border-bottom-color:#1f6feb;}
+.pw-empty{text-align:center;color:var(--muted);padding:38px 0;font-size:13px;}
+.pw-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;color:var(--muted);font-size:12.5px;}
+.pw-drawer-sum{display:flex;gap:18px;flex-wrap:wrap;padding:2px 0 14px;font-size:12.5px;color:var(--muted);}
+.pw-drawer-sum b{font-family:var(--mono);color:var(--text);font-weight:600;margin-left:3px;}
+.pw-drawer-sum .cost b{color:#d1495b;}
+.pw-drawer-table{min-width:920px;}
+.pw-src{color:var(--primary);text-decoration:none;font-size:12px;line-height:1.8;}
+.pw-src:hover{text-decoration:underline;}
+.pw-src-sep{color:var(--line-strong);}
+.pw-drawer-empty{text-align:center;color:var(--muted);padding:30px 0;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="../../现场管理/项目考勤表/考勤数据.js"></script>
+<script src="../../现场管理/劳务库/劳务库数据.js"></script>
+<script src="../../框架/lib/xlsx-js-style.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '报表', page: '项目工时查询' });
+  var D = CJS;
+  var ALL = KQ.load();
+  var CT = ALL.filter(function (r) { return r && (r.status === 'approved' || r.status === 'completed'); });
+  var MONTHS = CT.map(function (r) { return r.month; }).filter(Boolean).sort();
+  var RANGE_TEXT = MONTHS.length ? (MONTHS[0] + ' ~ ' + MONTHS[MONTHS.length - 1]) : '暂无';
+  var state = { projs: [] };
+  var rows = [];
+  var MAP = {};
+
+  var WORKER = {};
+  D.WORKERS.forEach(function (w) { WORKER[w.name] = w; });
+
+  var WAGE = {};
+  try {
+    (window.LW ? LW.load() : []).forEach(function (p) { WAGE[p.name] = p; });
+  } catch (e) {}
+
+  var PROJECT_INFO = {};
+  var PROJECT_NAMES = [];
+  D.PROJECTS.forEach(function (p) {
+    PROJECT_INFO[p.name] = p;
+    PROJECT_NAMES.push(p.name);
+  });
+
+  function esc(v) { return D.esc(v); }
+  function round1(n) { return Math.round((+n || 0) * 10) / 10; }
+  function round2(n) { return Math.round((+n || 0) * 100) / 100; }
+  function num(n) { return String(round1(n)); }
+  function money(n) { return round2(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function cleanProj(v) { return String(v == null ? '' : v).trim(); }
+
+  function projectInfo(name) {
+    return PROJECT_INFO[name] || { name: name, code: '—', manager: '—' };
+  }
+  function registerProject(name) {
+    if (!PROJECT_INFO[name]) {
+      PROJECT_INFO[name] = { name: name, code: '—', manager: '—' };
+      PROJECT_NAMES.push(name);
+    }
+  }
+  function wageOf(name) {
+    var p = WAGE[name] || {};
+    return +p.wage || 260;
+  }
+
+  /* ---------- 聚合：以考勤表的项目分摊为准 ---------- */
+  function buildData() {
+    MAP = {};
+    CT.forEach(function (rec) {
+      (rec.people || []).forEach(function (pid) {
+        var p = KQ.personById(pid);
+        if (!p) return;
+        var list = (rec.projectRows || {})[pid] || [];
+        list.forEach(function (r) {
+          var proj = cleanProj(r.proj);
+          if (!proj || proj === '未分配项目') return;
+          var days = +r.days || 0;
+          var ot = +r.ot || 0;
+          if (!days && !ot) return;
+          registerProject(proj);
+
+          var item = MAP[proj];
+          if (!item) {
+            item = MAP[proj] = {
+              name: proj, days: 0, ot: 0, cost: 0,
+              peopleMap: {}, recs: []
+            };
+          }
+          var w = WORKER[p.name] || {};
+          var wage = wageOf(p.name);
+          var cost = round2(days * wage + ot * wage / 8);
+          item.days += days;
+          item.ot += ot;
+          item.cost += cost;
+          item.recs.push({ rec: rec, pid: pid, days: days, ot: ot, cost: cost });
+
+          var person = item.peopleMap[p.name];
+          if (!person) {
+            person = item.peopleMap[p.name] = {
+              name: p.name, days: 0, ot: 0, cost: 0,
+              depts: [], teams: [], types: [], recs: []
+            };
+          }
+          person.days += days;
+          person.ot += ot;
+          person.cost += cost;
+          person.recs.push({ rec: rec, pid: pid, days: days, ot: ot, cost: cost });
+          var dept = w.dept || rec.dept || '—';
+          var team = w.team || rec.team || '—';
+          var type = w.type || p.employ || '—';
+          if (dept && person.depts.indexOf(dept) < 0) person.depts.push(dept);
+          if (team && person.teams.indexOf(team) < 0) person.teams.push(team);
+          if (type && person.types.indexOf(type) < 0) person.types.push(type);
+        });
+      });
+    });
+    PROJECT_NAMES.sort(function (a, b) {
+      var ia = projectInfo(a), ib = projectInfo(b);
+      if (ia.code === ib.code) return a.localeCompare(b, 'zh');
+      if (ia.code === '—') return 1;
+      if (ib.code === '—') return -1;
+      return ia.code < ib.code ? -1 : 1;
+    });
+  }
+
+  function makeRows() {
+    var list = Object.keys(MAP).map(function (k) {
+      var x = MAP[k];
+      x.peopleCount = Object.keys(x.peopleMap).length;
+      x.code = projectInfo(k).code;
+      x.manager = projectInfo(k).manager;
+      return x;
+    });
+    list = list.filter(function (x) {
+      if (!state.projs.length) return true;
+      if (state.projs.length === PROJECT_NAMES.length) return true;
+      return state.projs.indexOf(x.name) > -1;
+    });
+    list.sort(function (a, b) {
+      if (a.code !== b.code) {
+        if (a.code === '—') return 1;
+        if (b.code === '—') return -1;
+        return a.code < b.code ? -1 : 1;
+      }
+      return a.name.localeCompare(b.name, 'zh');
+    });
+    return list;
+  }
+
+  function totals() {
+    var people = {};
+    var days = 0, ot = 0, cost = 0;
+    rows.forEach(function (r) {
+      Object.keys(r.peopleMap).forEach(function (n) { people[n] = 1; });
+      days += r.days; ot += r.ot; cost += r.cost;
+    });
+    return { projects: rows.length, people: Object.keys(people).length, days: round1(days), ot: round1(ot), cost: round2(cost) };
+  }
+
+  /* ---------- 页面骨架 ---------- */
+  function pageHtml() {
+    return '<div class="card flush">' +
+      '<div class="pw-filter">' +
+        '<div class="pw-row">' +
+          '<div class="pw-fld"><label>项目名称</label>' +
+            '<div class="pw-pick empty" id="pwPick"><span class="txt">全部项目</span><span class="chev"></span></div>' +
+            '<div class="pw-pop" id="pwPop"></div>' +
+          '</div>' +
+          '<div class="pw-acts">' +
+            '<button class="btn btn-primary" id="btnQuery">查询</button>' +
+            '<button class="btn" id="btnReset">重置</button>' +
+          '</div>' +
+          '<span class="hint-text pw-hint">仅统计审核通过 / 已完成 · 项目工时取自考勤“人员项目分摊”</span>' +
+        '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="card flush">' +
+        '<div class="pw-tool">' +
+          '<span class="ttl">项目工时</span><span class="hint-text">一个项目一行 · 已审核考勤 ' + esc(RANGE_TEXT) + ' 汇总</span>' +
+          '<span class="spacer"></span>' +
+          '<div class="pw-stats">' +
+            '项目 <b id="stProjects">0</b> 个 · 人数 <b id="stPeople">0</b> 人 · 总人天 <b id="stDays">0</b> 天' +
+            ' · 总加班 <b id="stOt">0</b> 小时 · <span class="cost">人工费 <b id="stCost">¥0.00</b></span>' +
+          '</div>' +
+          '<button class="btn btn-primary" id="btnExport">导出 Excel</button>' +
+        '</div>' +
+        '<div class="table-wrap">' +
+          '<table class="table pw-table">' +
+            '<colgroup><col><col style="width:130px"><col style="width:105px"><col style="width:105px"><col style="width:105px"><col style="width:120px"><col style="width:145px"></colgroup>' +
+            '<thead><tr>' +
+              '<th>项目名称</th><th>项目编号</th><th>项目经理</th>' +
+              '<th class="right">总人数</th><th class="right">总人天</th><th class="right">总加班（小时）</th><th class="right">人工费用（元）</th>' +
+            '</tr></thead>' +
+            '<tbody id="tbody"></tbody>' +
+          '</table>' +
+        '</div>' +
+        '<div class="pw-foot"><span id="footLeft">共 0 个项目</span><span>数据来源：项目考勤表 · 仅审核通过 / 已完成 · 未分配项目不计入</span></div>' +
+      '</div>';
+  }
+
+  function updatePick() {
+    var pick = document.querySelector('#pwPick');
+    var txt = pick.querySelector('.txt');
+    if (!state.projs.length || state.projs.length === PROJECT_NAMES.length) {
+      txt.textContent = '全部项目';
+    } else if (state.projs.length <= 2) {
+      txt.textContent = state.projs.join('、');
+    } else {
+      txt.textContent = '已选 ' + state.projs.length + ' 个项目';
+    }
+    pick.classList.toggle('empty', !state.projs.length);
+  }
+
+  function selText() {
+    if (!state.projs.length) return '已选 0 个（全部项目）';
+    if (state.projs.length === PROJECT_NAMES.length) return '已选 ' + state.projs.length + ' 个（全部）';
+    return '已选 ' + state.projs.length + ' 个';
+  }
+
+  function paintProjectList(kw) {
+    var list = document.querySelector('#pwProjList');
+    if (!list) return;
+    kw = String(kw || '').trim().toLowerCase();
+    var items = PROJECT_NAMES.filter(function (n) {
+      if (!kw) return true;
+      var info = projectInfo(n);
+      return n.toLowerCase().indexOf(kw) > -1 || String(info.code || '').toLowerCase().indexOf(kw) > -1;
+    });
+    if (!items.length) {
+      list.innerHTML = '<div class="pw-empty-opt">没有匹配项目</div>';
+      return;
+    }
+    list.innerHTML = items.map(function (n) {
+      var info = projectInfo(n);
+      var checked = state.projs.indexOf(n) > -1;
+      return '<label class="pw-opt"><input type="checkbox" data-name="' + esc(n) + '"' + (checked ? ' checked' : '') + '>' +
+        '<span class="nm">' + esc(n) + '</span><span class="cd">' + esc(info.code || '—') + '</span></label>';
+    }).join('');
+    list.querySelectorAll('input[data-name]').forEach(function (cb) {
+      cb.onchange = function () {
+        var name = this.dataset.name;
+        if (this.checked) {
+          if (state.projs.indexOf(name) < 0) state.projs.push(name);
+        } else {
+          state.projs = state.projs.filter(function (x) { return x !== name; });
+        }
+        updatePick();
+        var sel = document.querySelector('#pwSelCount');
+        if (sel) sel.textContent = selText();
+      };
+    });
+  }
+
+  function openProjectPop() {
+    var pop = document.querySelector('#pwPop');
+    if (!pop.innerHTML) {
+      pop.innerHTML = '<div class="pw-pop-head"><input id="pwProjSearch" placeholder="搜索项目名称或编号"></div>' +
+        '<div class="pw-pop-tools"><span id="pwSelCount">' + selText() + '</span><span class="spacer"></span><a id="pwAll">全选</a><a id="pwClear">清空</a></div>' +
+        '<div class="pw-list" id="pwProjList"></div>';
+      document.querySelector('#pwProjSearch').oninput = function () { paintProjectList(this.value); };
+      document.querySelector('#pwAll').onclick = function (e) {
+        e.stopPropagation();
+        state.projs = PROJECT_NAMES.slice();
+        paintProjectList(document.querySelector('#pwProjSearch').value);
+        document.querySelector('#pwSelCount').textContent = selText();
+        updatePick();
+      };
+      document.querySelector('#pwClear').onclick = function (e) {
+        e.stopPropagation();
+        state.projs = [];
+        paintProjectList(document.querySelector('#pwProjSearch').value);
+        document.querySelector('#pwSelCount').textContent = selText();
+        updatePick();
+      };
+    }
+    paintProjectList(document.querySelector('#pwProjSearch').value);
+    pop.style.display = 'block';
+    setTimeout(function () { var q = document.querySelector('#pwProjSearch'); if (q) q.focus(); }, 0);
+  }
+
+  function render() {
+    var t = totals();
+    document.querySelector('#stProjects').textContent = t.projects;
+    document.querySelector('#stPeople').textContent = t.people;
+    document.querySelector('#stDays').textContent = num(t.days);
+    document.querySelector('#stOt').textContent = num(t.ot);
+    document.querySelector('#stCost').textContent = '¥' + money(t.cost);
+    document.querySelector('#footLeft').textContent = '共 ' + t.projects + ' 个项目 · ' + t.people + ' 人';
+
+    if (!rows.length) {
+      var msg = state.projs.length
+        ? '所选项目暂无已审核的项目分摊工时，请调整项目条件或先在考勤表中维护项目分摊。'
+        : '暂无项目工时数据。项目工时来自考勤表的“人员项目分摊”，请先在考勤表中维护项目分摊。';
+      document.querySelector('#tbody').innerHTML = '<tr><td colspan="7"><div class="pw-empty">' + msg + '</div></td></tr>';
+      return;
+    }
+
+    document.querySelector('#tbody').innerHTML = rows.map(function (r) {
+      var info = projectInfo(r.name);
+      var ppl = r.peopleCount
+        ? '<a href="#" class="pw-people-link" data-proj="' + esc(r.name) + '" title="查看在该项目上的人工">' + r.peopleCount + '</a>'
+        : '<span class="muted">0</span>';
+      return '<tr>' +
+        '<td><span class="pw-proj-name">' + esc(r.name) + '</span></td>' +
+        '<td><span class="pw-code">' + esc(info.code || '—') + '</span></td>' +
+        '<td>' + esc(info.manager || '—') + '</td>' +
+        '<td class="num right">' + ppl + '</td>' +
+        '<td class="num right pw-blue">' + num(r.days) + '</td>' +
+        '<td class="num right pw-blue">' + num(r.ot) + '</td>' +
+        '<td class="num right pw-cost">¥' + money(r.cost) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    document.querySelectorAll('.pw-people-link').forEach(function (a) {
+      a.onclick = function (e) {
+        e.preventDefault();
+        openPeople(this.dataset.proj);
+      };
+    });
+  }
+
+  function query(silent) {
+    rows = makeRows();
+    render();
+    if (!silent) CJ.toast(rows.length ? '查询完成，共 ' + rows.length + ' 个项目' : '没有符合条件的项目工时');
+  }
+
+  /* ---------- 项目人工明细抽屉 ---------- */
+  function sourceHref(rec, pid, proj) {
+    return '../../现场管理/项目考勤表/考勤表编制.html?mode=view&id=' + encodeURIComponent(rec.id) +
+      '&pid=' + encodeURIComponent(pid) + '&proj=' + encodeURIComponent(proj);
+  }
+
+  function openPeople(proj) {
+    var item = MAP[proj];
+    if (!item) return;
+    var info = projectInfo(proj);
+    var people = Object.keys(item.peopleMap).map(function (k) { return item.peopleMap[k]; });
+    people.sort(function (a, b) {
+      if (a.days !== b.days) return b.days - a.days;
+      return a.name.localeCompare(b.name, 'zh');
+    });
+    var html = '<div class="pw-drawer-sum">' +
+      '<span>项目编号<b>' + esc(info.code || '—') + '</b></span>' +
+      '<span>项目经理<b>' + esc(info.manager || '—') + '</b></span>' +
+      '<span>总人数<b>' + people.length + '</b></span>' +
+      '<span>总人天<b>' + num(item.days) + '</b></span>' +
+      '<span>总加班<b>' + num(item.ot) + '</b></span>' +
+      '<span class="cost">人工费<b>¥' + money(item.cost) + '</b></span>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="table pw-drawer-table">' +
+      '<colgroup><col style="width:90px"><col style="width:78px"><col style="width:180px"><col style="width:130px"><col style="width:88px"><col style="width:95px"><col style="width:115px"><col style="width:180px"></colgroup>' +
+      '<thead><tr><th>姓名</th><th>用工性质</th><th>部门</th><th>施工队</th><th class="right">出勤天数</th><th class="right">加班（小时）</th><th class="right">人工费（元）</th><th>来源考勤表</th></tr></thead>' +
+      '<tbody>' + people.map(function (p) {
+        var sources = p.recs.slice().sort(function (a, b) {
+          if (a.rec.month !== b.rec.month) return a.rec.month < b.rec.month ? 1 : -1;
+          return a.rec.id.localeCompare(b.rec.id);
+        }).map(function (x) {
+          return '<a class="pw-src" href="' + sourceHref(x.rec, x.pid, proj) + '" target="_blank" title="打开考勤表并定位到该人员">' + esc(x.rec.month) + '</a>';
+        }).join('<span class="pw-src-sep"> / </span>');
+        return '<tr>' +
+          '<td><span class="tag tag-blue">' + esc(p.name) + '</span></td>' +
+          '<td>' + esc(p.types.join(' / ') || '—') + '</td>' +
+          '<td>' + esc(p.depts.join(' / ') || '—') + '</td>' +
+          '<td>' + esc(p.teams.join(' / ') || '—') + '</td>' +
+          '<td class="num right pw-blue">' + num(p.days) + '</td>' +
+          '<td class="num right pw-blue">' + num(p.ot) + '</td>' +
+          '<td class="num right pw-cost">¥' + money(p.cost) + '</td>' +
+          '<td>' + sources + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>';
+    CJ.openDrawer({
+      title: '项目人工明细 · ' + proj,
+      width: 'min(1040px,94vw)',
+      html: html,
+      footer: '<button class="btn" data-close="1">关闭</button>'
+    });
+  }
+
+  /* ---------- 导出 ---------- */
+  function filterText() {
+    var p = !state.projs.length ? '全部项目' : (state.projs.length === PROJECT_NAMES.length ? '全部项目' : state.projs.join('、'));
+    return '项目：' + p + ' · 月份：' + RANGE_TEXT + ' · 状态：仅审核通过 / 已完成';
+  }
+
+  function exportXlsx() {
+    if (!rows.length) return CJ.toast('当前没有可导出的项目工时');
+    if (!window.XLSX) return CJ.toast('Excel 组件未加载，请刷新页面重试');
+
+    var t = totals();
+    var summary = [
+      ['项目工时查询'],
+      [filterText()],
+      [],
+      ['项目名称', '项目编号', '项目经理', '总人数', '总人天', '总加班（小时）', '人工费用（元）']
+    ];
+    rows.forEach(function (r) {
+      summary.push([r.name, projectInfo(r.name).code || '—', projectInfo(r.name).manager || '—', r.peopleCount, round1(r.days), round1(r.ot), round2(r.cost)]);
+    });
+    summary.push(['合计', '', '', t.people, t.days, t.ot, t.cost]);
+
+    var ws = XLSX.utils.aoa_to_sheet(summary);
+    ws['!cols'] = [{ wch: 30 }, { wch: 13 }, { wch: 11 }, { wch: 9 }, { wch: 9 }, { wch: 14 }, { wch: 15 }];
+    ws['!merges'] = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }
+    ];
+    var headRow = 3;
+    for (var c = 0; c <= 6; c++) {
+      var addr = XLSX.utils.encode_cell({ r: headRow, c: c });
+      if (ws[addr]) ws[addr].s = { font: { bold: true }, fill: { fgColor: { rgb: 'F2F5F9' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    }
+    for (var i = 0; i < rows.length; i++) {
+      var ri = headRow + 1 + i;
+      ['D', 'E', 'F'].forEach(function (col) {
+        var cell = ws[col + ri];
+        if (cell) cell.s = { font: { bold: true, color: { rgb: '1F6FEB' } } };
+      });
+      var costCell = ws['G' + ri];
+      if (costCell) costCell.s = { font: { bold: true, color: { rgb: 'D1495B' } }, numFmt: '#,##0.00' };
+    }
+    var totalRow = headRow + rows.length + 1;
+    ['A', 'D', 'E', 'F', 'G'].forEach(function (col) {
+      var cell = ws[col + totalRow];
+      if (cell) cell.s = { font: { bold: true } };
+    });
+    ws['A1'].s = { font: { bold: true, sz: 16 }, alignment: { horizontal: 'center', vertical: 'center' } };
+    ws['A2'].s = { font: { sz: 9, color: { rgb: '607086' } } };
+
+    var detail = [
+      ['项目名称', '项目编号', '姓名', '用工性质', '部门', '施工队', '月份', '出勤天数', '加班时间（小时）', '人工费用（元）', '来源考勤表']
+    ];
+    rows.forEach(function (r) {
+      var info = projectInfo(r.name);
+      Object.keys(r.peopleMap).forEach(function (k) {
+        var p = r.peopleMap[k];
+        p.recs.slice().sort(function (a, b) {
+          if (a.rec.month !== b.rec.month) return a.rec.month < b.rec.month ? 1 : -1;
+          return a.rec.id.localeCompare(b.rec.id);
+        }).forEach(function (x) {
+          detail.push([r.name, info.code || '—', p.name, p.types.join(' / '), p.depts.join(' / '), p.teams.join(' / '), x.rec.month, round1(x.days), round1(x.ot), round2(x.cost), x.rec.name + '（' + x.rec.id + '）']);
+        });
+      });
+    });
+    var ws2 = XLSX.utils.aoa_to_sheet(detail);
+    ws2['!cols'] = [{ wch: 30 }, { wch: 13 }, { wch: 10 }, { wch: 9 }, { wch: 24 }, { wch: 16 }, { wch: 10 }, { wch: 9 }, { wch: 14 }, { wch: 14 }, { wch: 34 }];
+    for (var c2 = 0; c2 <= 10; c2++) {
+      var a2 = XLSX.utils.encode_cell({ r: 0, c: c2 });
+      if (ws2[a2]) ws2[a2].s = { font: { bold: true }, fill: { fgColor: { rgb: 'F2F5F9' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    }
+
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '项目汇总');
+    XLSX.utils.book_append_sheet(wb, ws2, '人员明细');
+    var stamp = D.fmtDate(new Date()).replace(/-/g, '');
+    XLSX.writeFile(wb, '项目工时查询_' + stamp + '.xlsx');
+    CJ.toast('已导出 ' + rows.length + ' 个项目');
+  }
+
+  /* ---------- 初始化 ---------- */
+  content.innerHTML = pageHtml();
+  buildData();
+  rows = makeRows();
+  updatePick();
+  render();
+
+  document.querySelector('#pwPick').onclick = function (e) {
+    e.stopPropagation();
+    var pop = document.querySelector('#pwPop');
+    if (pop.style.display === 'block') pop.style.display = 'none';
+    else openProjectPop();
+  };
+  document.addEventListener('click', function (e) {
+    var pop = document.querySelector('#pwPop');
+    var pick = document.querySelector('#pwPick');
+    if (pop && pick && !pop.contains(e.target) && !pick.contains(e.target)) pop.style.display = 'none';
+  });
+
+  document.querySelector('#btnQuery').onclick = function () { query(false); };
+  document.querySelector('#btnReset').onclick = function () {
+    state.projs = [];
+    var pop = document.querySelector('#pwPop');
+    pop.innerHTML = '';
+    pop.style.display = 'none';
+    updatePick();
+    rows = makeRows();
+    render();
+    CJ.toast('已重置项目条件');
+  };
+  document.querySelector('#btnExport').onclick = exportXlsx;
+});
+</script>
+</body>
+</html>
