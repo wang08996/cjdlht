@@ -21,6 +21,7 @@
     supplier: '<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2 12 11.4l8-4.2M12 11.4V21"/>',
     general: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/>',
     finance: '<circle cx="12" cy="12" r="8.5"/><path d="M9 8.5l3 5 3-5M9.8 13h4.4M9.8 15.2h4.4"/>',
+    chart: '<path d="M4 4v16h17"/><path d="M8 16v-4M12.5 16V8M17 16V5"/>',
     system: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.4M12 18.6V21M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M3 12h2.4M18.6 12H21M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/>',
     infra: '<rect x="3" y="4" width="18" height="6" rx="1.2"/><rect x="3" y="14" width="18" height="6" rx="1.2"/><path d="M7 7h.01M7 17h.01"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8h.01M11.2 11.6h.8v4.2"/>',

@@ -164,6 +164,33 @@
     return { days: a, ot: o };
   }
 
+  /* 演示用项目分摊：仅给 4 张已审核/已完成的历史考勤补项目，便于「项目工时查询」开箱可见。
+     真实数据只要考勤表已维护 projectRows，就以 projectRows 为准。 */
+  var DEMO_PROJECT_IDS = ["RK160600001", "RK160600002", "RK160600005", "RK160600006"];
+  var DEMO_PID_PROJECT = {
+    P001: "园垄线10kV改造工程",
+    P002: "园垄线10kV改造工程",
+    P003: "园垄线10kV改造工程",
+    P005: "珠东线配电自动化改造",
+    P008: "园垄线10kV改造工程",
+    P009: "高速杆迁瓦窑坪支线工程",
+    P012: "嘉禾县农网巩固提升工程"
+  };
+
+  function round1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
+
+  function demoProjectRows(rec) {
+    var out = {};
+    (rec.people || []).forEach(function (pid) {
+      var proj = DEMO_PID_PROJECT[pid];
+      if (!proj) return;
+      var s = stats(rec, pid);
+      if (!s.days && !s.ot) return;
+      out[pid] = [{ proj: proj, days: round1(s.days), ot: round1(s.ot) }];
+    });
+    return out;
+  }
+
   function totalStats(rec) {
     var a = 0, o = 0;
     peopleOf(rec).forEach(function (p) {
@@ -246,6 +273,9 @@
       r("RK160500010", "2026-07 郴州公司_新能源管理中心_外包考勤表", m07, "郴州公司/新能源管理中心", "外包", "submitted",
         ["P006", "P008", "P010", "P012", "P009", "P011"], "邝嘉敏", "2026-07-25 09:40", "项目负责人", "2026-07-26 08:30")
     ];
+    list.forEach(function (rec) {
+      if (DEMO_PROJECT_IDS.indexOf(rec.id) > -1) rec.projectRows = demoProjectRows(rec);
+    });
     return list;
   }
 
@@ -261,6 +291,24 @@
         rec.cells[pid] = p ? seedCells(p.name, rec.month) : sampleCells(rec.month);
       }
     });
+    if (DEMO_PROJECT_IDS.indexOf(rec.id) > -1) {
+      rec.projectRows = rec.projectRows || {};
+      rec.people.forEach(function (pid) {
+        var proj = DEMO_PID_PROJECT[pid];
+        if (!proj) return;
+        var old = rec.projectRows[pid];
+        if (Array.isArray(old) && old.length) {
+          var hasProject = old.some(function (r) {
+            var p = String((r && r.proj) || "").trim();
+            return p && p !== "未分配项目";
+          });
+          if (hasProject) return;
+        }
+        var s = stats(rec, pid);
+        if (!s.days && !s.ot) return;
+        rec.projectRows[pid] = [{ proj: proj, days: round1(s.days), ot: round1(s.ot) }];
+      });
+    }
     return rec;
   }
 

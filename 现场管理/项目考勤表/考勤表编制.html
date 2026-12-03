@@ -173,6 +173,9 @@
   .kq-combo-list .opt{padding:7px 10px;font-size:12.5px;color:#1d2733;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .kq-combo-list .opt:hover,.kq-combo-list .opt.cur{background:#eef4ff;color:var(--primary);}
   .kq-combo-list .empty{padding:10px;color:#a7b2c1;font-size:12px;text-align:center;}
+  .kq-focus-row td{background:#f2f8ff !important;}
+  .kq-focus-row td:first-child{box-shadow:inset 3px 0 0 var(--primary);}
+  .kq-proj-line.kq-focus-line{background:#fff7e6;box-shadow:inset 3px 0 0 #e6a23c;}
   @media (max-width:1100px){
     .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
     .form-grid .span3{grid-column:1/-1;}
@@ -194,6 +197,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var params = new URLSearchParams(location.search);
   var mode = params.get('mode') || 'new';
   var recId = params.get('id') || '';
+  var focusPid = params.get('pid') || '';
+  var focusProj = params.get('proj') || '';
   var ALL = KQ.load();
   var rec = null;
   var nameAuto = false;
@@ -1899,7 +1904,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function printSheet() { previewSheet(true); }
 
+  if (focusPid && rec && rec.people.indexOf(focusPid) > -1) expandedPids[focusPid] = true;
   renderPage();
+  if (focusPid && rec && rec.people.indexOf(focusPid) > -1) {
+    setTimeout(function () {
+      var row = document.querySelector('tr[data-pid="' + focusPid + '"]');
+      if (row) {
+        row.classList.add('kq-focus-row');
+        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+      if (focusProj) {
+        var panel = document.querySelector('.kq-proj-row[data-proj-of="' + focusPid + '"]');
+        if (panel) {
+          var lines = panel.querySelectorAll('.kq-proj-line');
+          for (var i = 0; i < lines.length; i++) {
+            var nm = lines[i].querySelector('.pname');
+            if (nm && nm.textContent.trim() === focusProj) {
+              lines[i].classList.add('kq-focus-line');
+              break;
+            }
+          }
+        }
+      }
+      var p = KQ.personById(focusPid);
+      if (p) CJ.toast('已定位到 ' + p.name + ' 的考勤明细');
+    }, 120);
+  }
 });
 </script>
 </body>

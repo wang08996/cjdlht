@@ -108,6 +108,10 @@
   .gp-person-link{cursor:pointer;color:#1a70d6;display:inline-block;}
   .gp-person-link:hover{text-decoration:underline;}
   .gp-person-hint{display:inline-block;margin-left:6px;padding:0 4px;font-size:10.5px;font-weight:400;color:#1a70d6;border:1px solid #cfe0f7;background:#f2f7fe;border-radius:3px;vertical-align:1px;}
+  .gp-table tbody tr.gp-focus-row td{background:#fff8e6!important;}
+  .gp-table tbody tr.gp-focus-row td:first-child{box-shadow:inset 3px 0 0 #e6a23c;}
+  .gp-table tbody tr.gp-focus-row .gp-pname{color:#a96500;}
+  .gp-focus-tip{display:inline-block;margin-left:6px;padding:0 4px;font-size:10.5px;font-weight:400;color:#a96500;border:1px solid #f0d39a;background:#fff3d9;border-radius:3px;vertical-align:1px;}
   .gp-pd{padding:14px 18px 18px;}
   .gp-pd-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;padding:11px 12px;background:#f8fafd;border:1px solid #e8edf5;border-radius:5px;}
   .gp-pd-f{min-width:0;}
@@ -213,6 +217,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var params = new URLSearchParams(location.search);
   var mode = params.get('mode') || 'new';
   var id = params.get('id') || '';
+  var emp = params.get('emp') || '';
   var isNew = mode === 'new';
   var isView = mode === 'view';
   var rec = null;
@@ -984,6 +989,39 @@ document.addEventListener('DOMContentLoaded', function () {
     var alert = rec.status === 'rejected' && rec.reviewNote ? '<div class="gp-alert">审核被拒：' + PAY.esc(rec.reviewNote) + ' 修改后可重新提交。</div>' : '';
     content.innerHTML = headerSection() + alert + bodySection();
     bind();
+    focusEmpRow();
+  }
+
+  function focusEmpRow() {
+    if (!emp) return;
+    var idx = -1;
+    (rec.items || []).forEach(function (it, i) {
+      if (it && it.name === emp && idx < 0) idx = i;
+    });
+    if (idx < 0) {
+      if (!window.__gpEmpFocusNotice) {
+        window.__gpEmpFocusNotice = true;
+        setTimeout(function () { CJ.toast('该工资单中未找到人员：' + emp); }, 80);
+      }
+      return;
+    }
+    var row = document.querySelector('.gp-table tr[data-idx="' + idx + '"]');
+    if (!row) return;
+    row.classList.add('gp-focus-row');
+    var nameCell = row.querySelector('.gp-pname');
+    if (nameCell && !nameCell.querySelector('.gp-focus-tip')) {
+      var tip = document.createElement('span');
+      tip.className = 'gp-focus-tip';
+      tip.textContent = '已定位';
+      nameCell.appendChild(tip);
+    }
+    if (!window.__gpEmpFocused) {
+      window.__gpEmpFocused = true;
+      setTimeout(function () {
+        try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); }
+      }, 120);
+      setTimeout(function () { CJ.toast('已定位到 ' + emp); }, 180);
+    }
   }
 
   function bind() {

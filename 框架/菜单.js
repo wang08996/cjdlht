@@ -51,10 +51,10 @@ window.CJ_MENU = [
     children: [
       { name: "劳务库", file: "劳务库.html", folder: "劳务库", built: true },
       { name: "班组设置", file: "班组设置.html", folder: "劳务库", built: true },
+      { name: "月计划", file: "月计划/月计划.html", built: true },
       { name: "周计划", file: "周计划/周计划.html", built: true },
       { name: "日计划", file: "日计划/日计划.html", built: true },
       { name: "日完工", file: "日完工/日完工.html", built: true },
-      { name: "项目日报", file: "项目日报/项目日报.html", built: true },
       { name: "机械申请", file: "机械申请/机械申请.html", built: true },
       { name: "机械安排", file: "机械安排/机械安排.html", built: true },
       { name: "履职打卡", file: "履职打卡/履职打卡.html", built: true },
@@ -63,6 +63,15 @@ window.CJ_MENU = [
       { name: "项目考勤表", file: "项目考勤表.html", folder: "项目考勤表", built: true },
       { name: "自营队工资", file: "自营队工资.html", folder: "自营队工资", built: true },
       { name: "考核罚款", file: "扣款登记.html", folder: "自营队工资", built: true }
+    ]
+  },
+  {
+    name: "报表", icon: "chart", built: true, folder: "报表",
+    children: [
+      { name: "日点工查询", file: "日点工查询.html", folder: "日点工查询", built: true },
+      { name: "考勤表查询", file: "考勤表查询.html", folder: "考勤表查询", built: true },
+      { name: "项目工时查询", file: "项目工时查询.html", folder: "项目工时查询", built: true },
+      { name: "自营队工资查询", file: "自营队工资查询.html", folder: "自营队工资查询", built: true }
     ]
   },
   {

@@ -491,11 +491,12 @@ window.CJS = (function () {
     var hit = DONE_RECORDS.filter(function (r) { return r.date === date && r.group === group; })[0];
     if (hit) return hit;
     if (!create) return null;
-    var rec = {
-      id: doneRecordId(date, group), date: date, group: group,
-      status: "draft", owner: ME, dept: DEPT, reject: "",
-      submitted: "", audit: "", data: emptyDoneData()
-    };
+      var rec = {
+        id: doneRecordId(date, group), date: date, group: group,
+        status: "draft", owner: ME, dept: DEPT, reject: "",
+        filled: fmtStamp(new Date()),
+        submitted: "", audit: "", data: emptyDoneData()
+      };
     DONE_RECORDS.unshift(rec);
     return rec;
   }
@@ -561,6 +562,9 @@ window.CJS = (function () {
     try { stored = JSON.parse(localStorage.getItem(DONE_RECORD_KEY) || "null"); } catch (e) {}
     if (Array.isArray(stored) && stored.length) {
       DONE_RECORDS = stored;
+      DONE_RECORDS.forEach(function (r) {
+        if (!r.filled) r.filled = r.submitted || (r.date + " 16:20");
+      });
       return;
     }
     Object.keys(DAY_DONE).forEach(function (date) {
@@ -570,6 +574,7 @@ window.CJS = (function () {
       DONE_RECORDS.push({
         id: doneRecordId(date, group), date: date, group: group,
         status: d.submitted ? "pass" : "draft", owner: ME, dept: DEPT, reject: "",
+        filled: date + (d.submitted ? " 16:48" : " 16:20"),
         submitted: d.submitted ? date + " 17:05" : "", audit: d.submitted ? "王敏 " + date.slice(5) + " 18:02" : "",
         data: doneDataFromLegacy(d)
       });
@@ -581,6 +586,7 @@ window.CJS = (function () {
     if (!DONE_RECORDS.some(function (r) { return r.date === "2026-12-01" && r.group === "yx"; })) {
       DONE_RECORDS.unshift({
         id: "2026-12-01-yx", date: "2026-12-01", group: "yx", status: "pass", owner: ME, dept: "郴州公司/项目二部", reject: "",
+        filled: "2026-12-01 16:42",
         submitted: "12/01 17:18", audit: "王敏 12/01 18:05",
         data: {
           photos: 1, note: "珠东线配电自动化终端就位调试，顶管沟槽回填完成。",
@@ -809,44 +815,179 @@ window.CJS = (function () {
   }
 
   /* ---------- 整改单台账 ---------- */
-  var FIX_ORDERS = [
+  var FIX_KEY = "cj_fix_orders_v1";
+  var FIX_ORDERS = (function () {
+    try {
+      var stored = JSON.parse(localStorage.getItem(FIX_KEY) || "null");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch (e) {}
+    return [
     {
       no: "ZG-20261118-001", type: "安全整改", proj: "高速杆迁瓦窑坪支线工程", place: "瓦窑坪村 3# 检查井",
       issue: "3# 井临边未及时回填围挡，夜间存在坠落风险", req: "当日完成围挡并回填至设计标高，加设警示灯",
-      due: "2026-11-18", fixer: "刘建国", level: "较大", photos: 2, state: "fixing", source: "项目日报 · RB-20261118-01",
+      due: "2026-11-18", fixer: "刘建国", reporter: "王春海", level: "较大", photos: 2, state: "fixing",
+      source: "项目日报 · RB-20261118-01", reply: null,
       steps: [{ name: "填报", time: "2026-11-18 09:20", by: "王春海", note: "巡检发现" }]
     },
     {
       no: "ZG-20261117-002", type: "质量整改", proj: "园垄线10kV改造工程", place: "苏仙区园垄线 K2+300",
       issue: "杆坑回填土未分层夯实，局部沉降 5cm", req: "分层回填夯实，每层不超过 300mm，复测标高",
-      due: "2026-11-19", fixer: "王大伟", level: "一般", photos: 1, state: "checking", source: "隐蔽验收 · HG-20261117-001",
+      due: "2026-11-19", fixer: "王大伟", reporter: "王春海", level: "一般", photos: 1, state: "checking",
+      source: "隐蔽验收 · HG-20261117-001",
+      reply: { by: "王大伟", at: "2026-11-18 08:10", note: "已分层回填夯实，每层控制在 300mm 以内，复测标高合格，附整改后照片。", photos: 2 },
       steps: [
         { name: "填报", time: "2026-11-17 16:40", by: "王春海", note: "隐蔽验收不合格" },
-        { name: "整改完成", time: "2026-11-18 08:10", by: "王大伟", note: "已分层回填夯实，附照片" }
+        { name: "提交整改回复", time: "2026-11-18 08:10", by: "王大伟", note: "已分层回填夯实" }
       ]
     },
     {
       no: "ZG-20261116-003", type: "安全整改", proj: "湘南物流园屋顶分布式光伏及充电桩项目", place: "A3 仓屋面西侧",
       issue: "屋面安全绳固定点松动，未设置生命线", req: "重新固定安全绳锚点，增设水平生命线",
-      due: "2026-11-17", fixer: "张强", level: "重大", photos: 3, state: "closed", source: "项目日报 · RB-20261116-01",
+      due: "2026-11-17", fixer: "张强", reporter: "王春海", level: "重大", photos: 3, state: "closed",
+      source: "项目日报 · RB-20261116-01",
+      reply: { by: "张强", at: "2026-11-16 15:30", note: "锚点重新固定并做拉拔试验，已挂设水平生命线。", photos: 3 },
+      confirmedAt: "2026-11-17 09:10", confirmedBy: "王春海",
       steps: [
         { name: "填报", time: "2026-11-16 10:05", by: "王春海", note: "班前检查发现" },
-        { name: "整改完成", time: "2026-11-16 15:30", by: "张强", note: "锚点重新固定，已挂设生命线" },
-        { name: "验收闭环", time: "2026-11-17 09:10", by: "监理 李国强", note: "现场复查合格" }
+        { name: "提交整改回复", time: "2026-11-16 15:30", by: "张强", note: "锚点重新固定，已挂设生命线" },
+        { name: "确认闭环", time: "2026-11-17 09:10", by: "王春海", note: "现场复查合格" }
       ]
     },
     {
       no: "ZG-20261115-004", type: "质量整改", proj: "高速杆迁瓦窑坪支线工程", place: "K1+000 电缆沟",
       issue: "垫层局部蜂窝、露石，厚度不足 100mm", req: "凿除蜂窝部位，重新浇筑 C15 垫层",
-      due: "2026-11-18", fixer: "周正权", level: "一般", photos: 2, state: "fixing", source: "隐蔽工程 · HG-20261115-001",
-      steps: [{ name: "填报", time: "2026-11-15 17:20", by: "监理 李国强", note: "隐蔽验收提出" }]
+      due: "2026-11-18", fixer: "王春海", reporter: "李国强", level: "一般", photos: 2, state: "fixing",
+      source: "隐蔽工程 · HG-20261115-001", reply: null,
+      steps: [{ name: "填报", time: "2026-11-15 17:20", by: "李国强", note: "隐蔽验收提出" }]
     }
-  ];
+    ];
+  })();
+
+  function saveFixOrders() {
+    try { localStorage.setItem(FIX_KEY, JSON.stringify(FIX_ORDERS)); } catch (e) {}
+  }
 
   function fixByNo(no) {
     var hit = null;
     FIX_ORDERS.forEach(function (r) { if (r.no === no) hit = r; });
     return hit || FIX_ORDERS[0];
+  }
+
+  /* ---------- 月计划台账（月计划列表页 / 详情页共享） ---------- */
+  var MONTH_KEY = "cj_month_plans_v1";
+  function monthPlanName(month, dept) {
+    var areaMap = { "郴州公司": "郴州区域", "常德公司": "常德区域", "常德分公司": "常德区域" };
+    var seg = String(dept || "").split("/");
+    var area = areaMap[seg[0]] || seg[0];
+    return month + " " + area + "_" + (seg[1] || dept) + "_月度计划";
+  }
+  var MONTH_PLANS = (function () {
+    try {
+      var stored = JSON.parse(localStorage.getItem(MONTH_KEY) || "null");
+      if (Array.isArray(stored) && stored.length) return stored;
+    } catch (e) {}
+    return [
+      {
+        id: "MP-202611-01", month: "2026-11", dept: "郴州公司/项目一部", owner: "王春海", status: "pass",
+        auditor: "王敏", name: monthPlanName("2026-11", "郴州公司/项目一部"),
+        note: "11 月以园垄线立杆、珠东线顶管为主，注意高处作业与吊装配合。", updated: "2026-11-04",
+        items: [
+          { title: "园垄线 3#—8# 杆塔基础开挖", project: "园垄线10kV改造工程", projectCode: "XM2026-041",
+            workItems: [{ qid: "Q1-02", name: "基坑开挖（土方）", unit: "方", price: 65, qty: 120 }],
+            note: "开挖前确认地下管线，做好围挡", prio: "high", staff: "技工 3 人、副工 2 人、挖机 1 台", start: "2026-11-02", end: "2026-11-08" },
+          { title: "园垄线立杆及金具安装", project: "园垄线10kV改造工程", projectCode: "XM2026-041",
+            workItems: [{ qid: "Q1-01", name: "10kV 水泥杆组立", unit: "基", price: 1280, qty: 6 }],
+            note: "吊装作业需专人指挥，风力≥6 级停止", prio: "high", staff: "技工 3 人、副工 2 人、吊车 1 台", start: "2026-11-09", end: "2026-11-15" },
+          { title: "珠东线顶管施工", project: "珠东线配电自动化改造", projectCode: "XM2026-042",
+            workItems: [{ qid: "Q2-02", name: "顶管施工（DN200）", unit: "米", price: 120, qty: 120 }],
+            note: "顶管机进场前完成路面探测", prio: "high", staff: "技工 4 人、副工 1 人、顶管机 1 台", start: "2026-11-05", end: "2026-11-14" },
+          { title: "珠东线终端安装调试", project: "珠东线配电自动化改造", projectCode: "XM2026-042",
+            workItems: [{ qid: "Q2-01", name: "配电自动化终端安装调试", unit: "台", price: 9800, qty: 2 }],
+            note: "调试需配合调度停电窗口", prio: "mid", staff: "技工 2 人、副工 1 人", start: "2026-11-16", end: "2026-11-20" },
+          { title: "月度安全交底与培训", project: "", projectCode: "", workItems: [],
+            note: "全员参加，签到留档", prio: "low", staff: "全体 12 人", start: "2026-11-01", end: "2026-11-01" }
+        ],
+        logs: [
+          { t: "提交审核", s: "王春海 · 2026-11-02 09:12", on: true },
+          { t: "审核通过", s: "王敏 · 2026-11-02 16:40", on: true }
+        ]
+      },
+      {
+        id: "MP-202611-02", month: "2026-11", dept: "郴州公司/项目二部", owner: "周国华", status: "wait",
+        auditor: "王敏", name: monthPlanName("2026-11", "郴州公司/项目二部"),
+        note: "项目二部 11 月计划，重点小区供配电改造。", updated: "2026-11-05",
+        items: [
+          { title: "苏仙区 5 个小区供配电改造", project: "苏仙区小区供配电改造", projectCode: "XM2026-035",
+            workItems: [], note: "停电计划提前 3 天报批", prio: "high", staff: "技工 4 人、副工 3 人", start: "2026-11-03", end: "2026-11-12" },
+          { title: "碧桂园配电房设备安装", project: "碧桂园配电房新建工程", projectCode: "XM2026-058",
+            workItems: [], note: "设备到场后核对型号", prio: "mid", staff: "技工 2 人、副工 1 人", start: "2026-11-08", end: "2026-11-18" },
+          { title: "表箱更换及户表校验", project: "苏仙区小区供配电改造", projectCode: "XM2026-035",
+            workItems: [], note: "逐户签字确认", prio: "mid", staff: "技工 2 人、副工 2 人", start: "2026-11-15", end: "2026-11-24" },
+          { title: "材料进场验收", project: "", projectCode: "", workItems: [],
+            note: "核对型号数量", prio: "low", staff: "材料员 1 人、技工 1 人", start: "2026-11-01", end: "2026-11-01" }
+        ],
+        logs: [{ t: "提交审核", s: "周国华 · 2026-11-05 10:20", on: true }]
+      },
+      {
+        id: "MP-202612-01", month: "2026-12", dept: "郴州公司/项目一部", owner: "王春海", status: "draft",
+        auditor: "王敏", name: monthPlanName("2026-12", "郴州公司/项目一部"),
+        note: "12 月计划草稿，待补充人员与机械。", updated: "2026-12-01",
+        items: [
+          { title: "园垄线 9#—14# 杆塔组立", project: "园垄线10kV改造工程", projectCode: "XM2026-041",
+            workItems: [{ qid: "Q1-01", name: "10kV 水泥杆组立", unit: "基", price: 1280, qty: 5 }],
+            note: "", prio: "high", staff: "技工 3 人、副工 2 人、吊车 1 台", start: "2026-12-01", end: "2026-12-10" },
+          { title: "高速杆迁检查井砌筑", project: "高速杆迁瓦窑坪支线工程", projectCode: "XM2026-023",
+            workItems: [{ qid: "Q3-01", name: "砖砌检查井", unit: "座", price: 1650, qty: 4 }],
+            note: "", prio: "mid", staff: "技工 2 人、副工 2 人", start: "2026-12-05", end: "2026-12-15" },
+          { title: "冬季安全防护物资发放", project: "", projectCode: "", workItems: [],
+            note: "", prio: "low", staff: "安全员 1 人", start: "2026-12-01", end: "2026-12-01" }
+        ],
+        logs: []
+      },
+      {
+        id: "MP-202610-01", month: "2026-10", dept: "郴州公司/项目一部", owner: "王春海", status: "rej",
+        auditor: "王敏", name: monthPlanName("2026-10", "郴州公司/项目一部"),
+        note: "10 月计划（已驳回）。", updated: "2026-10-28",
+        rejectReason: "8 号事项人员安排不足，请补充技工后再提交。",
+        items: [
+          { title: "嘉禾县 10kV 线路改造基础施工", project: "嘉禾县农网巩固提升工程", projectCode: "XM2026-018",
+            workItems: [], note: "", prio: "high", staff: "技工 3 人、副工 2 人", start: "2026-10-06", end: "2026-10-14" },
+          { title: "嘉禾县变压器安装", project: "嘉禾县农网巩固提升工程", projectCode: "XM2026-018",
+            workItems: [], note: "", prio: "high", staff: "技工 2 人、副工 1 人", start: "2026-10-15", end: "2026-10-20" },
+          { title: "临武县配网消缺", project: "", projectCode: "", workItems: [],
+            note: "", prio: "mid", staff: "技工 2 人、副工 1 人", start: "2026-10-18", end: "2026-10-26" },
+          { title: "材料盘点与退库", project: "", projectCode: "", workItems: [],
+            note: "", prio: "low", staff: "材料员 1 人", start: "2026-10-30", end: "2026-10-31" }
+        ],
+        logs: [
+          { t: "提交审核", s: "王春海 · 2026-10-26 09:00", on: true },
+          { t: "审核驳回：8 号事项人员安排不足", s: "王敏 · 2026-10-28 15:30", on: true }
+        ]
+      },
+      {
+        id: "MP-202612-02", month: "2026-12", dept: "常德公司/项目一部", owner: "刘建国", status: "wait",
+        auditor: "王敏", name: monthPlanName("2026-12", "常德公司/项目一部"),
+        note: "常德 12 月计划，屋面光伏安装为主。", updated: "2026-12-01",
+        items: [
+          { title: "湘南物流园光伏支架安装", project: "湘南物流园屋顶分布式光伏及充电桩项目", projectCode: "XM2026-052",
+            workItems: [{ qid: "Q4-01", name: "光伏组件支架安装", unit: "组", price: 380, qty: 20 }],
+            note: "屋面作业系挂安全带", prio: "high", staff: "技工 3 人、副工 2 人", start: "2026-12-02", end: "2026-12-12" },
+          { title: "屋面预埋件安装", project: "湘南物流园屋顶分布式光伏及充电桩项目", projectCode: "XM2026-052",
+            workItems: [{ qid: "Q4-02", name: "屋面预埋件安装", unit: "套", price: 260, qty: 8 }],
+            note: "", prio: "mid", staff: "技工 2 人、副工 1 人", start: "2026-12-13", end: "2026-12-20" }
+        ],
+        logs: [{ t: "提交审核", s: "刘建国 · 2026-12-01 14:05", on: true }]
+      }
+    ];
+  })();
+
+  function saveMonthPlans() {
+    try { localStorage.setItem(MONTH_KEY, JSON.stringify(MONTH_PLANS)); } catch (e) {}
+  }
+  function monthPlanById(id) {
+    var hit = null;
+    MONTH_PLANS.forEach(function (p) { if (p.id === id) hit = p; });
+    return hit;
   }
 
   /* ---------- 周计划台账（周计划列表页 / 详情页共享） ---------- */
@@ -913,7 +1054,7 @@ window.CJS = (function () {
     {
       id: "W43", name: "第43周施工计划", week: 43, start: "2026-10-19", end: "2026-10-25",
       dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-10-18 17:00",
-      status: "archived", remark: "已归档，作为结算工程量核对依据。",
+      status: "published", remark: "按计划完成，作为结算工程量核对依据。",
       tasks: [
         { day: 1, proj: "园垄线10kV改造工程", task: "杆坑开挖", risk: "III", note: "放坡与排水", leader: "黄志远", tech: 1, labor: 4, car: "未派车", machine: "挖掘机1台" },
         { day: 3, proj: "高速杆迁瓦窑坪支线工程", task: "基础浇筑", risk: "II", note: "养护 7 天", leader: "陈立军", tech: 2, labor: 2, car: "湘L·D1234", machine: "无" },
@@ -923,7 +1064,7 @@ window.CJS = (function () {
     {
       id: "W42", name: "第42周施工计划", week: 42, start: "2026-10-12", end: "2026-10-18",
       dept: "郴州公司/项目二部", team: "营销组", creator: "何建明", createdAt: "2026-10-11 16:20",
-      status: "archived", remark: "已归档。",
+      status: "published", remark: "按计划完成。",
       tasks: [
         { day: 2, proj: "苏仙区小区供配电改造", task: "现场勘查", risk: "I", note: "核对箱变位置", leader: "何建明", tech: 1, labor: 1, car: "湘L·E9012", machine: "无" },
         { day: 4, proj: "苏仙区小区供配电改造", task: "电缆敷设", risk: "II", note: "弯曲半径符合规范", leader: "李军", tech: 3, labor: 2, car: "湘L·E9012", machine: "无" }
@@ -932,7 +1073,7 @@ window.CJS = (function () {
     {
       id: "W41", name: "第41周施工计划", week: 41, start: "2026-10-05", end: "2026-10-11",
       dept: "郴州公司/项目一部", team: "配网组", creator: "王春海", createdAt: "2026-10-04 15:40",
-      status: "archived", remark: "已归档。",
+      status: "published", remark: "按计划完成。",
       tasks: [
         { day: 3, proj: "湘南物流园屋顶分布式光伏及充电桩项目", task: "支架安装", risk: "II", note: "屋面安全绳", leader: "张强", tech: 2, labor: 2, car: "湘L·E9012", machine: "无" }
       ]
@@ -1037,7 +1178,6 @@ window.CJS = (function () {
           if (cnt) cnt.textContent = "共 " + rows.length + " 人 · 已选 " + sel.length + " 人";
           root.querySelector("#ppList").innerHTML = rows.length ? rows.map(function (it) {
             var on = sel.indexOf(it.v) > -1;
-            var insColor = it.ins === "ok" ? "#18a058" : it.ins === "warn" ? "#e0883a" : "#d9534f";
             return '<div class="pp-row' + (on ? " on" : "") + '" data-v="' + esc(it.v) + '">' +
               '<input type="' + (single ? "radio" : "checkbox") + '" class="pp-check"' + (on ? " checked" : "") + '>' +
               '<span class="pp-nm">' + esc(it.t) + "</span>" +
@@ -1045,8 +1185,8 @@ window.CJS = (function () {
               '<span class="pp-role">' + esc(it.role || "—") + "</span>" +
               '<span class="pp-dept" title="' + esc(it.dept) + '">' + esc(it.dept || "—") + "</span>" +
               '<span class="pp-team" title="' + esc(it.team) + '">' + esc(it.team || "—") + "</span>" +
-              '<span class="pp-grid ' + (it.grid === "是" ? "ok" : "no") + '">国网' + (it.grid === "是" ? "已准入" : "未准入") + "</span>" +
-              '<span class="pp-ins" style="color:' + insColor + '">' + esc(it.insText || insLabels[it.ins] || "") + "</span>" +
+              '<span class="pp-badge ' + (it.grid === "是" ? "ok" : "na") + '">国网' + (it.grid === "是" ? "已准入" : "未准入") + "</span>" +
+              '<span class="pp-badge ' + (it.ins === "ok" ? "ok" : it.ins === "warn" ? "warn" : "bad") + '">' + esc(it.insText || insLabels[it.ins] || "") + "</span>" +
               "</div>";
           }).join("") : '<div class="pp-empty">没有匹配的人员，换个筛选条件试试</div>';
           root.querySelectorAll("#ppList .pp-row").forEach(function (r) {
@@ -1114,6 +1254,7 @@ window.CJS = (function () {
     projByCode: projByCode, projByName: projByName,
     money: money, trimNum: trimNum, riskTag: riskTag, weekRough: weekRough,
     esc: esc, pickWorker: pickWorker, pickMulti: pickMulti, photoEditor: photoEditor,
+    MONTH_PLANS: MONTH_PLANS, monthPlanById: monthPlanById, saveMonthPlans: saveMonthPlans, monthPlanName: monthPlanName,
     WEEK_PLANS: WEEK_PLANS, weekPlanById: weekPlanById,
     dayPlanOf: dayPlanOf, dayCounts: dayCounts,
     DAY_DONE: DAY_DONE, dayDoneOf: dayDoneOf, doneProjects: doneProjects, doneRow: doneRow,
@@ -1124,7 +1265,7 @@ window.CJS = (function () {
     MACH_REQS: MACH_REQS, MACH_ARRS: MACH_ARRS, reqByNo: reqByNo, arrByNo: arrByNo,
     DUTY_TASKS: DUTY_TASKS, dutyById: dutyById,
     HIDDEN_WORKS: HIDDEN_WORKS, hiddenById: hiddenById,
-    FIX_ORDERS: FIX_ORDERS, fixByNo: fixByNo,
+    FIX_ORDERS: FIX_ORDERS, fixByNo: fixByNo, saveFixOrders: saveFixOrders,
     ME: ME, DEPT: DEPT
   };
 })();

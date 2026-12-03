@@ -68,6 +68,9 @@ document.addEventListener('DOMContentLoaded', function () {
         creator: empty ? '—' : D.ME,
         ctime: empty ? '—' : D.fmtDate(D.dayOf(off - 1)).slice(5).replace('-', '/') + ' 17:20'
       };
+    }).filter(function (r) {
+      /* 只显示已排的日计划，未排日期不占列表行 */
+      return r.status !== 'none' && r.tasks.length > 0;
     });
   }
 
@@ -97,8 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="f-item"><label>状态</label><select id="fStatus">' +
           ['<option value="">全部</option>',
            '<option value="draft"' + (q.status === 'draft' ? ' selected' : '') + '>草稿</option>',
-           '<option value="published"' + (q.status === 'published' ? ' selected' : '') + '>已发布</option>',
-           '<option value="none"' + (q.status === 'none' ? ' selected' : '') + '>未排</option>'].join('') +
+           '<option value="published"' + (q.status === 'published' ? ' selected' : '') + '>已发布</option>'].join('') +
         '</select></div>' +
         '<div class="f-item"><label>项目</label><select id="fProj"><option value="">全部</option>' + projOpts + '</select></div>' +
       '</div>' +
@@ -129,11 +131,9 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="center">' + r.creator + '<div class="hint-text" style="font-size:11px">' + r.ctime + '</div></td>' +
         '<td class="center"><div class="ops">' +
           '<span class="plink" data-view="' + r.id + '">查看</span>' +
-          (r.status === 'none'
-            ? '<span class="plink" data-edit="' + r.id + '">排计划</span>'
-            : r.status === 'draft'
-              ? '<span class="plink" data-edit="' + r.id + '">修改</span><span class="plink" data-submit="' + r.id + '">提交发布</span>'
-              : '') +
+          (r.status === 'draft'
+            ? '<span class="plink" data-edit="' + r.id + '">修改</span><span class="plink" data-submit="' + r.id + '">提交发布</span>'
+            : '') +
         '</div></td></tr>';
     });
     h += '</tbody></table></div>' +
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
       title: '新增日计划', width: 'min(460px,92vw)',
       html: '<div class="form-grid">' +
         '<div class="field"><label>计划日期 <i>*</i></label><input type="date" id="nDate" value="' + D.fmtDate(d) + '"></div>' +
-        '<div class="field"><label>作业组（选填）</label><select id="nTeam"><option value="">默认作业组</option>' +
+        '<div class="field"><label>作业组 <i>*</i></label><select id="nTeam"><option value="">请选择作业组</option>' +
           GROUPS.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('') +
         '</select></div></div>',
       footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="nOk">确定</button>',
@@ -192,7 +192,8 @@ document.addEventListener('DOMContentLoaded', function () {
           var v = root.querySelector('#nDate').value;
           var team = root.querySelector('#nTeam').value;
           if (!v) return CJ.toast('请选择日期');
-          location.href = '日计划详情.html?d=' + v + '&mode=edit&new=1' + (team ? '&team=' + encodeURIComponent(team) : '');
+          if (!team) return CJ.toast('请选择作业组');
+          location.href = '日计划详情.html?d=' + v + '&mode=edit&new=1&team=' + encodeURIComponent(team);
         };
       }
     });

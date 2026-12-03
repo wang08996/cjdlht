@@ -132,7 +132,8 @@ document.addEventListener('DOMContentLoaded', function () {
         '<span class="back" id="back">← 返回日完工</span><span class="v-line"></span>' +
         '<div class="dt-main"><div class="dt-title">' + dateStr + ' ' + D.WD[dObj.getDay()] + ' · ' + gName(group) + ' 日完工' +
           '<span class="tag ' + meta.cls + '">' + meta.t + '</span></div>' +
-          '<div class="dt-sub">填报人 ' + D.esc(rec.owner) + ' · ' + D.esc(rec.dept) +
+          '<div class="dt-sub">填表人 ' + D.esc(rec.owner) + ' · ' + D.esc(rec.dept) +
+          (rec.filled ? ' · 填报 ' + D.esc(String(rec.filled).replace(/^\d{4}-/, '')) : '') +
           (rec.submitted ? ' · 提交 ' + D.esc(rec.submitted) : '') + (rec.audit ? ' · 审核 ' + D.esc(rec.audit) : '') + '</div></div>' +
         actionButtons() +
       '</div>';
@@ -426,6 +427,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!rec.data.photos) return CJ.toast('请先上传现场整体照片');
       CJ.confirm('提交后进入项目部审核，确认提交？', function () {
         rec.status = 'wait'; rec.data.status = 'wait';
+        if (!rec.filled) rec.filled = D.fmtStamp(new Date());
         rec.submitted = D.fmtStamp(new Date()); rec.audit = '';
         D.saveDayDoneRecords(); render(); CJ.toast('日完工已提交，等待审核');
       }, '提交');

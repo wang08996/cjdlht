@@ -67,16 +67,16 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="f-item"><label>日期</label><input type="date" id="fDate" value="' + q.date + '"></div>' +
         '<div class="f-item"><label>作业组</label><select id="fGroup"><option value="">全部</option>' + groupOpts + '</select></div>' +
         '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' + statusOpts + '</select></div>' +
-        '<div class="f-item"><label>关键词</label><input id="fKw" placeholder="项目 / 填报人" value="' + D.esc(q.kw) + '"></div>' +
+        '<div class="f-item"><label>关键词</label><input id="fKw" placeholder="项目 / 填表人" value="' + D.esc(q.kw) + '"></div>' +
       '</div>' +
       '<div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
         '<button class="btn" id="btnReset">重置</button>' +
         '<button class="btn btn-primary" id="btnNew">+ 新增日完工</button></div></div>' +
       '<div class="table-wrap"><table class="table">' +
-      '<colgroup><col style="width:4%"><col style="width:10%"><col style="width:9%"><col style="width:13%"><col style="width:9%"><col style="width:20%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"><col style="width:12%"></colgroup>' +
-      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th class="center">作业组</th><th class="center">部门</th><th class="center">填报人</th><th>涉及项目</th><th class="center">上场人数</th><th class="center">人天</th><th class="center">外协金额</th><th class="center">完成产值</th><th class="center">状态 / 操作</th></tr></thead><tbody>';
+      '<colgroup><col style="width:4%"><col style="width:9%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:15%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:10%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th class="center">日期</th><th class="center">作业组</th><th class="center">部门</th><th class="center">填表人</th><th class="center">填报时间</th><th>涉及项目</th><th class="center">上场人数</th><th class="center">人天</th><th class="center">外协金额</th><th class="center">完成产值</th><th class="center">状态 / 操作</th></tr></thead><tbody>';
 
-    if (!list.length) h += '<tr><td colspan="11" class="table-empty">没有符合条件的日完工记录</td></tr>';
+    if (!list.length) h += '<tr><td colspan="12" class="table-empty">没有符合条件的日完工记录</td></tr>';
     list.forEach(function (r, i) {
       var t = D.doneTotals(r.data);
       var projs = D.doneProjectSet(r.data).join('、') || '—';
@@ -92,6 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="center">' + D.esc(groupName(r.group)) + '</td>' +
         '<td class="center">' + D.esc(r.dept) + '</td>' +
         '<td class="center">' + D.esc(r.owner) + '</td>' +
+        '<td class="center num">' + D.esc(shortStamp(r.filled || r.submitted)) + '</td>' +
         '<td>' + D.esc(projs) + '</td>' +
         '<td class="center num">' + t.head + '</td>' +
         '<td class="center num">' + D.trimNum(t.days) + '</td>' +
@@ -106,6 +107,12 @@ document.addEventListener('DOMContentLoaded', function () {
       '<span style="margin-left:auto" class="hint-text">每页 10 条 / 第 1 页</span></div></div>';
     content.innerHTML = h;
     bind();
+  }
+
+  function shortStamp(s) {
+    if (!s) return '—';
+    var m = String(s).match(/^\d{4}-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/);
+    return m ? m[1] + '-' + m[2] + ' ' + m[3] : String(s);
   }
 
   function groupName(id) {

@@ -119,8 +119,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var PCOL = ['#1a70d6', '#0f9d8f', '#d98a1f', '#c0392b', '#5b8c3a', '#7a63d6', '#2c7be5', '#e07b39'];
 
   function editable() { return PLAN.status === 'draft' && mode === 'edit'; }
-  function stText(s) { return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : s === 'published' ? '已发布' : '已归档'; }
-  function stCls(s) { return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : s === 'published' ? 'tag-green' : 'tag-plain'; }
+  function stText(s) { return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : '已发布'; }
+  function stCls(s) { return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : 'tag-green'; }
 
   function projColor(name) {
     var i = -1;

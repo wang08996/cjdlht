@@ -47,10 +47,10 @@ document.addEventListener('DOMContentLoaded', function () {
   var q = { name: '', week: '', dept: '', team: '', status: '' };
 
   function stText(s) {
-    return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : s === 'published' ? '已发布' : '已归档';
+    return s === 'draft' ? '草稿' : s === 'review' ? '待审核' : '已发布';
   }
   function stCls(s) {
-    return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : s === 'published' ? 'tag-green' : 'tag-plain';
+    return s === 'draft' ? 'tag-gray' : s === 'review' ? 'tag-orange' : 'tag-green';
   }
   function taskCount(w) { return w.tasks.length; }
   function md(s) { return s.slice(5).replace('-', '/'); }
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<div class="f-item"><label>作业组</label><select id="fTeam"><option value="">全部</option>' +
           GROUPS.map(function (g) { return '<option value="' + g + '"' + (q.team === g ? ' selected' : '') + '>' + g + '</option>'; }).join("") + '</select></div>' +
         '<div class="f-item"><label>状态</label><select id="fStatus"><option value="">全部</option>' +
-          [['draft', '草稿'], ['review', '待审核'], ['published', '已发布'], ['archived', '已归档']].map(function (s) {
+          [['draft', '草稿'], ['review', '待审核'], ['published', '已发布']].map(function (s) {
             return '<option value="' + s[0] + '"' + (q.status === s[0] ? ' selected' : '') + '>' + s[1] + '</option>';
           }).join("") + '</select></div>' +
       '</div>' +

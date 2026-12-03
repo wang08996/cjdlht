@@ -22,6 +22,17 @@
   .tl-item .tm{font-size:11.5px;color:#8795a8;font-family:var(--mono);margin-left:8px;}
   .tl-item .td{font-size:12px;color:#4d5c70;margin-top:3px;line-height:1.7;}
   .photo-box{width:120px;height:86px;border-radius:3px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#8394a8;}
+  .over-tag{display:inline-block;margin-left:6px;font-size:11px;color:#b23b3b;background:#fff1f0;border:1px solid #f5cbc6;border-radius:9px;padding:1px 8px;line-height:16px;vertical-align:middle;}
+  .reply-box{background:#f4fbf6;border:1px solid #d5eddd;border-radius:5px;padding:11px 13px;font-size:12.5px;color:#39594a;line-height:1.8;}
+  .reply-box .rh{font-size:11.5px;color:#7ba28c;margin-bottom:4px;}
+  .reply-box .rf{margin-top:9px;font-weight:600;}
+  .reply-box .rf.wait{color:#b87512;}
+  .reply-box .rf.ok{color:#118a4b;}
+  .wait-box{background:#fafbfc;border:1px solid #edf1f6;border-radius:5px;padding:11px 13px;font-size:12.5px;color:#8795a8;line-height:1.8;}
+  .rp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+  .rp-thumb{position:relative;height:64px;border-radius:4px;background:#eef2f7;border:1px solid #dfe6f0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#8394a8;}
+  .rp-del{position:absolute;top:-6px;right:-6px;width:16px;height:16px;line-height:16px;border-radius:50%;background:#e5484d;color:#fff;font-size:10px;text-align:center;cursor:pointer;}
+  .rp-add{height:64px;border:1px dashed #c9d6e6;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#5f7fa6;font-size:18px;cursor:pointer;background:#fff;}
 </style>
 </head>
 <body>
@@ -36,30 +47,51 @@ document.addEventListener('DOMContentLoaded', function () {
   var no = qs.get('no') || '';
   var mode = qs.get('mode') || (no ? 'view' : 'new');
   var rec = no ? D.fixByNo(no) : null;
-  var form = rec ? JSON.parse(JSON.stringify(rec)) : {
-    no: 'ZG-' + D.fmtDate(D.dayOf(0)).replace(/-/g, '') + '-00' + (D.FIX_ORDERS.length + 1),
-    type: '安全整改', proj: D.PROJECTS[2].name, place: '', issue: '', req: '',
-    due: D.fmtDate(D.dayOf(2)), fixer: '', level: '一般', photos: 0, state: 'fixing',
-    source: '现场录入', steps: []
-  };
-  if (mode === 'new') form.steps = [];
+  var TODAY = D.fmtDate(D.dayOf(0));
 
-  var ST = { fixing: ['待整改', 'tag-red'], checking: ['待验收', 'tag-orange'], closed: ['已闭环', 'tag-green'] };
+  function newRecord() {
+    return {
+      no: 'ZG-' + TODAY.replace(/-/g, '') + '-' + ('00' + (D.FIX_ORDERS.length + 1)).slice(-3),
+      type: '安全整改', proj: D.PROJECTS[2].name, place: '', issue: '', req: '',
+      due: D.fmtDate(D.dayOf(2)), fixer: '', reporter: D.ME, level: '一般',
+      photos: 0, state: 'fixing', source: '现场录入', reply: null, steps: []
+    };
+  }
+  var isView = mode === 'view';
+  var isEdit = mode === 'edit';
+  var form = isView && rec ? rec : (rec ? JSON.parse(JSON.stringify(rec)) : newRecord());
+  if (!form.reply) form.reply = null;
+  if (!form.steps) form.steps = [];
+
+  var ST = {
+    fixing: ['待整改', 'tag-red'], checking: ['已回复·待确认', 'tag-orange'], closed: ['已闭环', 'tag-green']
+  };
+  function isOverdue(f) { return f.state !== 'closed' && f.due && f.due < TODAY; }
+  function isReporter() { return form.reporter === D.ME; }
+  function isFixer() { return (form.fixer || '') === D.ME; }
+  function canReply() { return isView && form.state === 'fixing' && !form.reply && (isFixer() || !form.fixer); }
+  function canConfirm() { return isView && form.state === 'checking' && !!form.reply && isReporter(); }
+  function canEdit() { return isView && isReporter() && form.state === 'fixing' && !form.reply; }
+
+  function photoBox(txt) { return '<div class="photo-box">' + txt + '</div>'; }
+  function photoBoxes(n, label) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += photoBox(label + (n > 1 ? ' ' + (i + 1) : ''));
+    return s;
+  }
 
   function render() {
     var st = ST[form.state] || ST.fixing;
-    var view = mode === 'view';
+    var over = isOverdue(form);
     var h = '<div class="card flush">' +
       '<div class="dt-bar">' +
         '<span class="back" id="back">← 返回整改单</span><span class="v-line"></span>' +
-        '<div class="dt-main"><div class="dt-title">' + (view ? '整改单 ' + form.no : '新建整改单') +
-          ' <span class="tag ' + st[1] + '">' + st[0] + '</span></div>' +
-          '<div class="dt-sub">' + form.proj + ' · 来源 ' + form.source + ' · 填报人 ' + D.ME + '</div></div>' +
-        (view
-          ? (form.state === 'fixing' ? '<button class="btn" id="toCheck">整改完成 · 提验收</button>' : '') +
-            (form.state === 'checking' ? '<button class="btn btn-primary" id="toClose">验收闭环</button>' : '') +
-            '<button class="btn" id="print">导出整改单</button>'
-          : '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submit">提交整改单</button>') +
+        '<div class="dt-main"><div class="dt-title">' + (isView ? '整改单 ' + D.esc(form.no) : (isEdit ? '编辑整改单 ' + D.esc(form.no) : '新建整改单')) +
+          ' <span class="tag ' + st[1] + '">' + st[0] + '</span>' +
+          (over ? '<span class="over-tag">已超期</span>' : '') + '</div>' +
+          '<div class="dt-sub">' + D.esc(form.proj) + ' · 部位 ' + D.esc(form.place || '未填') + ' · 来源 ' + D.esc(form.source || '现场录入') +
+          ' · 发起人 ' + D.esc(form.reporter || D.ME) + '</div></div>' +
+        headerBtns() +
       '</div>';
 
     /* 类型 */
@@ -71,49 +103,79 @@ document.addEventListener('DOMContentLoaded', function () {
     /* 基本信息 */
     h += '<div class="dt-sec"><div class="dt-sec-title">基本信息</div><div class="form-grid">' +
       '<div class="field span2"><label>所属项目 <i>*</i></label>' +
-        (view ? '<input value="' + D.esc(form.proj) + '" disabled>'
+        (isView ? '<input value="' + D.esc(form.proj) + '" disabled>'
           : '<select id="zProj">' + D.PROJECTS.map(function (p) { return '<option value="' + D.esc(p.name) + '"' + (p.name === form.proj ? ' selected' : '') + '>' + p.name + '（' + p.code + '）</option>'; }).join('') + '</select>') + '</div>' +
-      '<div class="field"><label>部位 / 地点</label><input id="zPlace" value="' + D.esc(form.place) + '" placeholder="如：3# 检查井 / 屋面西侧"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>部位 / 地点</label><input id="zPlace" value="' + D.esc(form.place) + '" placeholder="如：3# 检查井 / 屋面西侧"' + (isView ? ' disabled' : '') + '></div>' +
       '<div class="field"><label>问题等级</label>' +
-        (view ? '<div>' + form.level + '</div>'
+        (isView ? '<div>' + form.level + '</div>'
           : '<select id="zLevel">' + ['一般', '较大', '重大'].map(function (l) { return '<option' + (l === form.level ? ' selected' : '') + '>' + l + '</option>'; }).join('') + '</select>') + '</div>' +
-      '<div class="field"><label>整改人</label><div class="pickone" id="zFixer">' + (form.fixer || '<span class="muted">不填则由班组长指派</span>') + '</div></div>' +
-      '<div class="field"><label>要求整改日期</label><input id="zDue" type="date" value="' + form.due + '"' + (view ? ' disabled' : '') + '></div>' +
+      '<div class="field"><label>整改人</label><div class="pickone" id="zFixer">' + (D.esc(form.fixer) || '<span class="muted">不填则由班组长指派</span>') + '</div></div>' +
+      '<div class="field"><label>要求整改日期</label><input id="zDue" type="date" value="' + form.due + '"' + (isView ? ' disabled' : '') + '></div>' +
       '</div></div>';
 
     /* 问题 */
     h += '<div class="dt-sec"><div class="dt-sec-title">问题内容 <span style="color:#e5484d">*</span></div>' +
-      (view ? '<div style="font-size:12.5px;color:#4d5c70;line-height:1.9">' + (form.issue || '—') + '</div>'
+      (isView ? '<div style="font-size:12.5px;color:#4d5c70;line-height:1.9">' + (D.esc(form.issue) || '—') + '</div>'
         : '<textarea id="zIssue" style="width:100%;min-height:76px;border:1px solid #dbe4ef;border-radius:4px;padding:8px 10px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit" placeholder="描述问题事实、部位与风险">' + D.esc(form.issue) + '</textarea>') + '</div>';
 
     /* 整改要求 */
     h += '<div class="dt-sec"><div class="dt-sec-title">整改要求</div>' +
-      (view ? '<div style="font-size:12.5px;color:#4d5c70;line-height:1.9">' + (form.req || '—') + '</div>'
+      (isView ? '<div style="font-size:12.5px;color:#4d5c70;line-height:1.9">' + (D.esc(form.req) || '—') + '</div>'
         : '<textarea id="zReq" style="width:100%;min-height:68px;border:1px solid #dbe4ef;border-radius:4px;padding:8px 10px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit" placeholder="明确整改措施、标准与完成时限">' + D.esc(form.req) + '</textarea>') + '</div>';
 
-    /* 照片 */
+    /* 问题照片 */
     h += '<div class="dt-sec"><div class="dt-sec-title">问题照片（' + (form.photos || 0) + '/6）<span style="font-size:11.5px;color:#8795a8;font-weight:400;margin-left:8px">必填，作为整改前后对比依据</span></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-      new Array((form.photos || 0) + 1).join('x').split('x').map(function () { return '<div class="photo-box">照片</div>'; }).join('') +
-      (view ? '' : '<div class="photo-box" id="addPhoto" style="cursor:pointer;border-style:dashed">+ 拍照</div>') + '</div></div>';
+      photoBoxes(form.photos || 0, '问题照片') +
+      (isView ? '' : '<div class="photo-box" id="addPhoto" style="cursor:pointer;border-style:dashed">+ 拍照</div>') + '</div></div>';
+
+    /* 整改回复 */
+    h += '<div class="dt-sec"><div class="dt-sec-title">整改回复</div>';
+    if (form.reply) {
+      h += '<div class="reply-box"><div class="rh">' + D.esc(form.reply.by) + ' 于 ' + D.esc(form.reply.at) + ' 提交 · 整改后照片 ' + (form.reply.photos || 0) + ' 张</div>' +
+        D.esc(form.reply.note) +
+        '<div class="rf ' + (form.state === 'closed' ? 'ok' : 'wait') + '">' +
+        (form.state === 'closed'
+          ? '已由 ' + D.esc(form.confirmedBy || form.reporter) + ' 确认完成（' + D.esc(form.confirmedAt || '') + '）'
+          : '等待发起人 ' + D.esc(form.reporter) + ' 确认') + '</div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">' +
+        photoBoxes(form.reply.photos || 0, '整改照片') +
+        '</div>';
+    } else {
+      h += '<div class="wait-box">整改人尚未提交整改回复' + (form.fixer ? '，' + D.esc(form.fixer) + ' 提交后需由发起人 ' + D.esc(form.reporter) + ' 确认闭环' : '，当前待指派整改人') + '。</div>';
+    }
+    h += '</div>';
 
     /* 流程 */
     h += '<div class="dt-sec"><div class="dt-sec-title">整改流程</div><div class="tl">' +
       (form.steps.length ? form.steps.map(function (s) {
-        return '<div class="tl-item"><span class="tn">' + s.name + '</span><span class="tm">' + s.time + '</span>' +
-          '<div class="td">' + s.by + ' · ' + (s.note || '') + '</div></div>';
-      }).join('') : '<div class="hint-text">提交后生成流程记录：填报 → 整改完成 → 验收闭环</div>') +
+        return '<div class="tl-item"><span class="tn">' + D.esc(s.name) + '</span><span class="tm">' + D.esc(s.time) + '</span>' +
+          '<div class="td">' + D.esc(s.by) + ' · ' + D.esc(s.note || '') + '</div></div>';
+      }).join('') : '<div class="hint-text">提交后生成流程记录：填报 → 提交整改回复 → 确认闭环</div>') +
       '</div></div></div>';
 
     content.innerHTML = h;
     bind();
   }
 
+  function headerBtns() {
+    if (isView) {
+      var b = '';
+      if (canEdit()) b += '<button class="btn" id="toEdit">编辑</button><button class="btn" id="toDel" style="color:#b23b3b;border-color:#f0cfca">删除</button>';
+      if (canReply()) b += '<button class="btn btn-primary" id="toReply">提交整改回复</button>';
+      if (canConfirm()) b += '<button class="btn btn-primary" id="toClose">确认闭环</button>';
+      b += '<button class="btn" id="print">导出整改单</button>';
+      return b;
+    }
+    if (isEdit) return '<button class="btn" id="saveDraft">保存修改</button><button class="btn" id="cancelEdit">取消编辑</button>';
+    return '<button class="btn" id="saveDraft">保存草稿</button><button class="btn btn-primary" id="submit">提交整改单</button>';
+  }
+
   function bind() {
     document.getElementById('back').onclick = function () { location.href = '整改单.html'; };
     document.querySelectorAll('.tcard').forEach(function (c) {
       c.onclick = function () {
-        if (mode === 'view') return;
+        if (isView) return;
         form.type = c.dataset.t; render();
       };
     });
@@ -126,46 +188,130 @@ document.addEventListener('DOMContentLoaded', function () {
       };
     });
     var zf = document.getElementById('zFixer');
-    if (zf && mode !== 'view') zf.onclick = function () {
-      D.pickWorker(function (n) { form.fixer = n; zf.textContent = n; }, '选择整改人');
+    if (zf && !isView) zf.onclick = function () {
+      D.pickWorker(function (n) { form.fixer = n; render(); }, '选择整改人');
     };
     var ap = document.getElementById('addPhoto');
     if (ap) ap.onclick = function () {
       if (form.photos >= 6) return CJ.toast('照片最多 6 张');
       form.photos++; render(); CJ.toast('已拍照（演示）');
     };
+
     var sd = document.getElementById('saveDraft');
-    if (sd) sd.onclick = function () { CJ.toast('已保存草稿'); };
+    if (sd) sd.onclick = function () {
+      if (isEdit) return saveEdit();
+      CJ.toast('已保存草稿（演示）：草稿不进台账，提交后生成整改单');
+    };
     var sb = document.getElementById('submit');
-    if (sb) sb.onclick = function () {
-      if (!form.issue.trim()) return CJ.toast('请填写问题内容');
-      if (!form.photos) return CJ.toast('请至少上传 1 张问题照片');
-      form.steps.push({ name: '填报', time: D.fmtStamp(new Date()), by: D.ME, note: '现场填报' });
-      form.state = 'fixing';
-      CJ.confirm('提交后由整改人接收并在期限内完成，确认提交？', function () {
-        CJ.toast('整改单已提交');
-        D.FIX_ORDERS.unshift(form);
-        location.href = '整改单.html';
-      }, '提交');
-    };
-    var tc = document.getElementById('toCheck');
-    if (tc) tc.onclick = function () {
-      CJ.confirm('整改完成提交验收？验收人将现场复查。', function () {
-        form.state = 'checking';
-        form.steps.push({ name: '整改完成', time: D.fmtStamp(new Date()), by: form.fixer || D.ME, note: '已按要求整改，附照片' });
-        render(); CJ.toast('已提交验收');
-      }, '提交');
-    };
-    var tcl = document.getElementById('toClose');
-    if (tcl) tcl.onclick = function () {
-      CJ.confirm('现场复查合格，确认闭环？', function () {
-        form.state = 'closed';
-        form.steps.push({ name: '验收闭环', time: D.fmtStamp(new Date()), by: '监理 李国强', note: '现场复查合格' });
-        render(); CJ.toast('整改单已闭环');
-      }, '闭环');
-    };
+    if (sb) sb.onclick = submitNew;
+    var ce = document.getElementById('cancelEdit');
+    if (ce) ce.onclick = function () { location.href = '整改单详情.html?no=' + encodeURIComponent(form.no) + '&mode=view'; };
+
+    var te = document.getElementById('toEdit');
+    if (te) te.onclick = function () { location.href = '整改单详情.html?no=' + encodeURIComponent(form.no) + '&mode=edit'; };
+    var td = document.getElementById('toDel');
+    if (td) td.onclick = deleteRecord;
+    var tr = document.getElementById('toReply');
+    if (tr) tr.onclick = openReply;
+    var tc = document.getElementById('toClose');
+    if (tc) tc.onclick = confirmClose;
     var pr = document.getElementById('print');
     if (pr) pr.onclick = function () { CJ.toast('演示环境：导出为占位'); };
+  }
+
+  function submitNew() {
+    if (!form.type) return CJ.toast('请选择整改类型');
+    if (!form.proj) return CJ.toast('请选择所属项目');
+    if (!(form.issue || '').trim()) return CJ.toast('请填写问题内容');
+    if (!form.photos) return CJ.toast('请至少上传 1 张问题照片');
+    form.issue = form.issue.trim();
+    form.reporter = D.ME;
+    form.state = 'fixing';
+    form.no = 'ZG-' + TODAY.replace(/-/g, '') + '-' + ('00' + (D.FIX_ORDERS.length + 1)).slice(-3);
+    form.steps = [{ name: '填报', time: D.fmtStamp(new Date()), by: D.ME, note: '现场填报' }];
+    CJ.confirm('提交后由整改人接收并在期限内完成，确认提交？', function () {
+      D.FIX_ORDERS.unshift(form);
+      D.saveFixOrders();
+      CJ.toast('整改单已提交');
+      location.href = '整改单.html';
+    }, '提交');
+  }
+
+  function saveEdit() {
+    if (!(form.issue || '').trim()) return CJ.toast('请填写问题内容');
+    if (!form.photos) return CJ.toast('请至少上传 1 张问题照片');
+    if (rec) {
+      ['type', 'proj', 'place', 'level', 'fixer', 'due', 'issue', 'req', 'photos'].forEach(function (k) { rec[k] = form[k]; });
+      D.saveFixOrders();
+    }
+    CJ.toast('整改单已更新');
+    location.href = '整改单详情.html?no=' + encodeURIComponent(form.no) + '&mode=view';
+  }
+
+  function openReply() {
+    var photos = 0, note = '';
+    CJ.openModal({
+      title: '提交整改回复', width: 'min(600px,94vw)',
+      html: '<div style="font-size:12.5px;color:#4d5c70;line-height:1.8;margin-bottom:10px">' +
+        '<b>' + D.esc(form.no) + '</b> · ' + D.esc(form.proj) + '<br>' + D.esc(form.issue) + '</div>' +
+        '<div class="field"><label>整改说明 <i>*</i></label>' +
+        '<textarea id="rpNote" style="width:100%;min-height:86px;border:1px solid #dbe4ef;border-radius:4px;padding:8px 10px;font-size:12.5px;line-height:1.8;resize:vertical;font-family:inherit" placeholder="写清整改措施、整改结果、复测数据（如支护高度、紧固力矩）"></textarea></div>' +
+        '<div style="margin-top:12px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">' +
+        '<span style="font-size:12.5px;color:#4d5c70">整改后照片 <i style="color:#e5484d;font-style:normal">*</i> <span style="color:#8795a8;font-size:11.5px">至少 1 张，最多 6 张</span></span>' +
+        '<span id="rpCnt" style="font-size:11.5px;color:#8795a8">0/6 张</span></div>' +
+        '<div class="rp-grid" id="rpGrid"></div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="rpOk">提交</button>',
+      onMount: function (root, close) {
+        function paint() {
+          var g = root.querySelector('#rpGrid');
+          var s = '';
+          for (var i = 0; i < photos; i++) s += '<div class="rp-thumb">整改照片 ' + (i + 1) + '<span class="rp-del" data-del="' + i + '">✕</span></div>';
+          if (photos < 6) s += '<div class="rp-add" id="rpAdd">+</div>';
+          g.innerHTML = s;
+          root.querySelector('#rpCnt').textContent = photos + '/6 张';
+          var add = root.querySelector('#rpAdd');
+          if (add) add.onclick = function () { photos++; paint(); };
+          root.querySelectorAll('.rp-del').forEach(function (d) {
+            d.onclick = function (e) { e.stopPropagation(); photos = Math.max(0, photos - 1); paint(); };
+          });
+        }
+        paint();
+        root.querySelector('#rpOk').onclick = function () {
+          note = (root.querySelector('#rpNote').value || '').trim();
+          if (!note) return CJ.toast('请填写整改说明');
+          if (photos < 1) return CJ.toast('请至少上传 1 张整改后照片');
+          form.reply = { by: D.ME, at: D.fmtStamp(new Date()), note: note, photos: photos };
+          form.state = 'checking';
+          form.steps.push({ name: '提交整改回复', time: form.reply.at, by: D.ME, note: note.slice(0, 30) });
+          D.saveFixOrders();
+          close();
+          render();
+          CJ.toast('整改回复已提交，等待发起人确认');
+        };
+      }
+    });
+  }
+
+  function confirmClose() {
+    CJ.confirm('确认 ' + (form.fixer || '整改人') + ' 对「' + form.proj + '」问题已完成整改？确认后状态变为已闭环，不可再编辑或删除。', function () {
+      form.state = 'closed';
+      form.confirmedAt = D.fmtStamp(new Date());
+      form.confirmedBy = D.ME;
+      form.steps.push({ name: '确认闭环', time: form.confirmedAt, by: D.ME, note: '现场复查合格' });
+      D.saveFixOrders();
+      render();
+      CJ.toast('已确认完成，整改单闭环');
+    }, '确认完成');
+  }
+
+  function deleteRecord() {
+    CJ.confirm('确定删除整改单 ' + form.no + '？删除后不可恢复。', function () {
+      var i = D.FIX_ORDERS.indexOf(rec);
+      if (i > -1) D.FIX_ORDERS.splice(i, 1);
+      D.saveFixOrders();
+      CJ.toast('整改单已删除');
+      location.href = '整改单.html';
+    }, '删除');
   }
 
   render();
