@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 月计划详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  .mp-bar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .mp-main{flex:1;min-width:0;}
+  .mp-title{font-size:16px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.35;}
+  .mp-sub{font-size:12px;color:#8795a8;margin-top:4px;}
+  .mp-info{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;padding:10px 18px 12px;border-bottom:1px solid var(--line);}
+  .mp-cell{display:flex;align-items:center;gap:10px;min-height:38px;border-bottom:1px dashed #eef2f7;}
+  .mp-cell:last-child{border-bottom:none;}
+  .mp-cell label{flex:0 0 74px;font-size:12.5px;color:#6b7a8f;}
+  .mp-cell .val{flex:1;font-size:12.5px;color:#1d2733;min-width:0;}
+  .mp-cell input,.mp-cell select,.mp-cell textarea{width:100%;height:30px;border:1px solid #dbe4ef;border-radius:4px;padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;font-family:inherit;}
+  .mp-cell textarea{height:58px;padding:6px 9px;line-height:1.6;resize:vertical;}
+  .mp-cell.span2{grid-column:span 2;}
+  .mp-cell input:disabled,.mp-cell textarea:disabled,.mp-cell select:disabled{background:#f6f8fb;color:#7d8ca0;}
+  .mp-tool{display:flex;align-items:center;gap:12px;padding:14px 18px 10px;}
+  .mp-tool .ttl{font-size:13.5px;font-weight:700;color:#12233a;}
+  .mp-tool .spacer{flex:1;}
+  .mp-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .mp-table th{background:#f7f9fc;font-size:12px;color:#6b7a8f;font-weight:600;padding:9px 10px;border-top:1px solid #eef2f7;border-bottom:1px solid #eef2f7;text-align:left;}
+  .mp-table td{padding:10px;border-bottom:1px solid #f2f5fa;font-size:12.5px;color:#31445c;vertical-align:middle;}
+  .mp-table td.center,.mp-table th.center{text-align:center;}
+  .mp-table .it-title{font-weight:600;color:#1d2733;}
+  .mp-table .it-note{font-size:11.5px;color:#8795a8;margin-top:3px;line-height:1.5;}
+  .mp-table .proj{color:#1a62c4;}
+  .mp-table .mono{font-family:var(--mono);}
+  .mp-empty{padding:36px;text-align:center;color:#a9b5c4;font-size:12.5px;}
+  .mp-sum{display:flex;justify-content:flex-end;gap:16px;padding:12px 18px;border-top:1px solid #eef2f7;font-size:12.5px;color:#5b6a7d;}
+  .mp-sum b{color:#d1495b;font-weight:700;}
+  .mp-logs{padding:6px 18px 16px;}
+  .tl-item{position:relative;padding:0 0 14px 16px;}
+  .tl-item::before{content:"";position:absolute;left:0;top:5px;width:7px;height:7px;border-radius:50%;background:#b9c6d8;}
+  .tl-item:not(:last-child)::after{content:"";position:absolute;left:3px;top:14px;bottom:0;width:1px;background:#e3e9f2;}
+  .tl-item .tn{font-size:12.5px;font-weight:600;color:#1d2733;}
+  .tl-item .tm{font-size:11.5px;color:#8795a8;font-family:var(--mono);margin-left:8px;}
+  .rej-bar{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12.5px;border-radius:5px;padding:9px 12px;line-height:1.6;margin:12px 18px 0;}
+  .qty-tbl{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .qty-tbl th{background:#f7f9fc;color:#6b7a8f;font-weight:600;font-size:12px;padding:8px;text-align:left;border-bottom:1px solid #eef2f7;}
+  .qty-tbl td{padding:8px;border-bottom:1px solid #f2f5fa;}
+  .qty-tbl td.center,.qty-tbl th.center{text-align:center;}
+  .qty-tbl input{width:82px;height:28px;border:1px solid #dbe4ef;border-radius:4px;text-align:right;padding:0 7px;font-size:12.5px;font-family:inherit;}
+  .qty-tbl .amt{color:#d1495b;font-weight:600;}
+  .mp-note-hint{font-size:11.5px;color:#8795a8;padding:0 18px 10px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '现场管理', page: '月计划' });
+  var D = CJS;
+  var id = decodeURIComponent((location.search.match(/id=([^&]+)/) || [])[1] || '');
+  var mode = (location.search.match(/mode=(\w+)/) || [])[1] || 'view';
+  var TODAY = D.fmtDate(D.dayOf(0));
+
+  var isNew = !id;
+
+  function nextMonthFor(dept) {
+    var thisYm = TODAY.slice(0, 7), months = [];
+    for (var i = -1; i < 12; i++) {
+      var d = new Date((thisYm + '-01').replace(/-/g, '/'));
+      d.setMonth(d.getMonth() + i);
+      months.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2));
+    }
+    var occ = D.MONTH_PLANS.filter(function (p) { return p.dept === dept; }).map(function (p) { return p.month; });
+    var def = months[0];
+    var sorted = occ.slice().sort();
+    if (sorted.length) {
+      var last = sorted[sorted.length - 1];
+      var y = +last.slice(0, 4), m = +last.slice(5, 7);
+      def = m === 12 ? (y + 1) + '-01' : y + '-' + ('0' + (m + 1)).slice(-2);
+      if (months.indexOf(def) < 0) def = months[0];
+    }
+    if (occ.indexOf(def) > -1) {
+      var free = months.filter(function (x) { return occ.indexOf(x) < 0; });
+      def = free.length ? free[0] : months[0];
+    }
+    return def;
+  }
+
+  var PLAN = id ? D.monthPlanById(id) : null;
+  if (!PLAN) {
+    var ym = isNew ? nextMonthFor(D.DEPT) : TODAY.slice(0, 7);
+    PLAN = {
+      id: '', month: ym, dept: D.DEPT, owner: D.ME,
+      auditor: '王敏', status: 'draft', name: D.monthPlanName(ym, D.DEPT), note: '',
+      items: [], updated: TODAY, logs: []
+    };
+  }
+  if (!PLAN.items) PLAN.items = [];
+  if (!PLAN.logs) PLAN.logs = [];
+
+  var editable = mode === 'edit' && (isNew || PLAN.status === 'draft' || PLAN.status === 'rej');
+  if (mode === 'edit' && !editable) mode = 'view';
+
+  function stText(s) { return s === 'draft' ? '草稿' : s === 'wait' ? '待审核' : s === 'pass' ? '已通过' : '已驳回'; }
+  function stCls(s) { return s === 'draft' ? 'tag-gray' : s === 'wait' ? 'tag-orange' : s === 'pass' ? 'tag-green' : 'tag-red'; }
+  function prioText(p) { return p === 'high' ? '高' : p === 'low' ? '低' : '中'; }
+  function prioCls(p) { return p === 'high' ? 'tag-red' : p === 'low' ? 'tag-gray' : 'tag-orange'; }
+  function itemOut(it) { return (it.workItems || []).reduce(function (a, w) { return a + (w.price || 0) * (w.qty || 0); }, 0); }
+  function planOut() { return (PLAN.items || []).reduce(function (a, it) { return a + itemOut(it); }, 0); }
+  function esc(n) { return D.esc(n); }
+  function money(n) { return (Math.round(+n || 0)).toLocaleString(); }
+  function trimNum(n) { return (Math.round((+n || 0) * 1000) / 1000).toString(); }
+
+  function monthDays(month) {
+    var y = +month.slice(0, 4), m = +month.slice(5, 7);
+    return new Date(y, m, 0).getDate();
+  }
+  function monthBounds(month) {
+    return { min: month + '-01', max: month + '-' + ('0' + monthDays(month)).slice(-2) };
+  }
+  function monthOptions(cur) {
+    var list = [], base = new Date((TODAY.slice(0, 7) + '-01').replace(/-/g, '/'));
+    for (var i = -1; i < 12; i++) {
+      var d = new Date(base.getTime()); d.setMonth(d.getMonth() + i);
+      list.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2));
+    }
+    if (list.indexOf(cur) < 0) list.push(cur);
+    list.sort();
+    return list;
+  }
+  function occupiedByOther(month) {
+    return D.MONTH_PLANS.some(function (p) { return p.id !== PLAN.id && p.dept === PLAN.dept && p.month === month; });
+  }
+  /* 已完成量：从日完工产值的同名工程量累计 */
+  function doneQty(proj, name) {
+    var sum = 0;
+    (D.DONE_RECORDS || []).forEach(function (r) {
+      ((r.data && r.data.output) || []).forEach(function (o) {
+        if (o.proj === proj && (o.item || o.name) === name) sum += (+o.qty || 0);
+      });
+    });
+    return sum;
+  }
+
+  function render() {
+    var h = '<div class="card flush">' +
+      '<div class="mp-bar">' +
+        '<button class="btn" id="backList">‹ 返回列表</button>' +
+        '<div class="mp-main">' +
+          '<div class="mp-title">' + esc(PLAN.name || D.monthPlanName(PLAN.month, PLAN.dept)) +
+            ' <span class="tag ' + stCls(PLAN.status) + '">' + stText(PLAN.status) + '</span>' +
+            '<span class="tag tag-blue">' + PLAN.month.replace('-', '.') + '</span>' +
+            (editable ? '<span class="tag tag-plain">编辑中</span>' : '') + '</div>' +
+          '<div class="mp-sub">' + esc(PLAN.dept) + ' · 申请人 ' + esc(PLAN.owner) +
+            ' · 更新 ' + esc(PLAN.updated || '—') + '</div>' +
+        '</div>' +
+        headerBtns() +
+      '</div>' +
+      (PLAN.status === 'rej' && PLAN.rejectReason ? '<div class="rej-bar">驳回原因：' + esc(PLAN.rejectReason) + '</div>' : '') +
+      infoHtml() +
+      '</div>';
+
+    h += '<div class="card flush" style="margin-top:12px">' +
+      '<div class="mp-tool"><span class="ttl">计划明细（' + PLAN.items.length + ' 条）</span>' +
+        '<span class="hint-text" style="margin-left:2px">明细事项须落在计划月份内</span>' +
+        '<span class="spacer"></span>' +
+        (editable ? '<button class="btn btn-primary" id="addItem">+ 添加明细</button>' : '') + '</div>' +
+      itemsHtml() +
+      '<div class="mp-sum"><span>预计产值合计</span><b style="font-size:14px">¥' + money(planOut()) + '</b></div>' +
+      '</div>';
+
+    h += '<div class="card flush" style="margin-top:12px"><div class="mp-tool"><span class="ttl">审核记录</span></div>' +
+      '<div class="mp-logs">' + (PLAN.logs.length ? PLAN.logs.map(function (l) {
+        return '<div class="tl-item"><span class="tn">' + esc(l.t) + '</span><span class="tm">' + esc(l.s) + '</span></div>';
+      }).join('') : '<div class="hint-text">暂无审核记录</div>') + '</div></div>';
+
+    content.innerHTML = h;
+    bind();
+  }
+
+  function headerBtns() {
+    if (editable) {
+      return '<button class="btn" id="saveDraft">保存草稿</button>' +
+        '<button class="btn btn-primary" id="submitPlan">' + (PLAN.status === 'rej' ? '保存并重新提交' : '提交审核') + '</button>';
+    }
+    var b = '';
+    if (PLAN.status === 'draft') {
+      b += '<button class="btn" id="toEdit">修改</button>' +
+        '<button class="btn btn-primary" id="submitPlan">提交审核</button>';
+    } else if (PLAN.status === 'rej') {
+      b += '<button class="btn btn-primary" id="toEdit">修改重提</button>';
+    } else if (PLAN.status === 'wait' && PLAN.owner === D.ME) {
+      b += '<button class="btn" id="withdraw">撤回</button>';
+    }
+    return b;
+  }
+
+  function infoHtml() {
+    var b = monthBounds(PLAN.month);
+    var deptOpts = monthOptions(PLAN.month).map(function (m) {
+      var dis = occupiedByOther(m);
+      return '<option value="' + m + '"' + (m === PLAN.month ? ' selected' : '') + (dis ? ' disabled' : '') + '>' +
+        m.replace('-', '.') + (dis ? '（已有计划）' : '') + '</option>';
+    }).join('');
+
+    var h = '<div class="mp-info">';
+    h += '<div class="mp-cell"><label>月份</label><div class="val">' +
+      (editable
+        ? '<select id="mpMonth" style="max-width:220px">' + deptOpts + '</select>'
+        : '<span class="tag tag-blue">' + PLAN.month.replace('-', '.') + '</span>') + '</div></div>';
+    h += '<div class="mp-cell"><label>所属部门</label><div class="val">' + esc(PLAN.dept) + '</div></div>';
+    h += '<div class="mp-cell"><label>申请人</label><div class="val">' + esc(PLAN.owner) + '</div></div>';
+    h += '<div class="mp-cell"><label>计划名称</label><div class="val">' +
+      (editable ? '<input id="mpName" value="' + esc(PLAN.name) + '" maxlength="60">' : esc(PLAN.name)) + '</div></div>';
+    h += '<div class="mp-cell span2"><label>备注</label><div class="val">' +
+      (editable
+        ? '<textarea id="mpNote" maxlength="140" placeholder="选填，如本月重点、停电计划、注意事项">' + esc(PLAN.note || '') + '</textarea>'
+        : (esc(PLAN.note) || '<span class="hint-text">—</span>')) + '</div></div>';
+    h += '</div>';
+    if (editable) h += '<div class="mp-note-hint">同一部门同一月份只能有一份月计划；计划名称按“月份 + 区域_部门_月度计划”自动生成，可手动修改。</div>';
+    return h;
+  }
+
+  function itemsHtml() {
+    if (!PLAN.items.length) {
+      return '<div class="mp-empty">还没有计划明细' + (editable ? '，点右上角「+ 添加明细」开始填写' : '') + '</div>';
+    }
+    var h = '<table class="mp-table"><colgroup><col style="width:5%"><col style="width:24%"><col style="width:18%"><col style="width:7%"><col style="width:14%"><col style="width:12%"><col style="width:11%"><col style="width:9%"></colgroup>' +
+      '<thead><tr><th class="center">序号</th><th>事项</th><th>涉及项目</th><th class="center">优先级</th><th>人员安排</th><th class="center">时间范围</th><th class="center">预计产值</th><th class="center">操作</th></tr></thead><tbody>';
+    PLAN.items.forEach(function (it, i) {
+      var names = (it.workItems || []).map(function (w) { return w.name; }).join('、');
+      h += '<tr>' +
+        '<td class="center num">' + (i + 1) + '</td>' +
+        '<td><div class="it-title">' + esc(it.title || '（未填事项）') + '</div>' +
+          (it.note ? '<div class="it-note">' + esc(it.note) + '</div>' : '') + '</td>' +
+        '<td>' + (it.project ? '<div class="proj">' + esc(it.project) + '</div><div class="hint-text">' + esc(it.projectCode || '') + '</div>' : '<span class="hint-text">不涉及项目</span>') + '</td>' +
+        '<td class="center"><span class="tag ' + prioCls(it.prio) + '">' + prioText(it.prio) + '</span></td>' +
+        '<td>' + (esc(it.staff) || '<span class="hint-text">—</span>') + '</td>' +
+        '<td class="center mono" style="white-space:nowrap">' + (it.start && it.end ? (it.start.slice(5).replace('-', '/') + ' ~ ' + it.end.slice(5).replace('-', '/')) : '<span class="hint-text">未设置</span>') + '</td>' +
+        '<td class="center"' + (names ? ' title="' + esc(names) + '"' : '') + '>' + (itemOut(it) ? '<b style="color:#d1495b">¥' + money(itemOut(it)) + '</b>' + (it.workItems.length ? '<div class="hint-text">' + it.workItems.length + ' 项工程量</div>' : '') : '<span class="hint-text">—</span>') + '</td>' +
+        '<td class="center">' + (editable ? '<div class="ops"><span class="link" data-edit-item="' + i + '">编辑</span><span class="link danger" data-del-item="' + i + '">删除</span></div>' : '<span class="link" data-view-item="' + i + '">查看</span>') + '</td>' +
+        '</tr>';
+    });
+    return h + '</tbody></table>';
+  }
+
+  function bind() {
+    document.querySelector('#backList').onclick = function () { location.href = '月计划.html'; };
+    var te = document.querySelector('#toEdit');
+    if (te) te.onclick = function () { location.href = '月计划详情.html?id=' + encodeURIComponent(PLAN.id) + '&mode=edit'; };
+
+    var sd = document.querySelector('#saveDraft');
+    if (sd) sd.onclick = function () { savePlan('draft', false); };
+    var sp = document.querySelector('#submitPlan');
+    if (sp) sp.onclick = function () { savePlan('wait', true); };
+    var wd = document.querySelector('#withdraw');
+    if (wd) wd.onclick = function () {
+      CJ.confirm('撤回后回到草稿状态，可继续修改，确认撤回？', function () {
+        PLAN.status = 'draft'; PLAN.updated = TODAY;
+        PLAN.logs.push({ t: '撤回', s: D.ME + ' · ' + D.fmtStamp(new Date()) });
+        D.saveMonthPlans(); location.href = '月计划详情.html?id=' + encodeURIComponent(PLAN.id) + '&mode=view';
+      }, '撤回');
+    };
+
+    var mi = document.querySelector('#mpMonth');
+    if (mi) mi.onchange = function () {
+      var oldAuto = D.monthPlanName(PLAN.month, PLAN.dept);
+      var nameEl = document.querySelector('#mpName');
+      var noteEl = document.querySelector('#mpNote');
+      if (nameEl) PLAN.name = nameEl.value.trim() || oldAuto;
+      if (noteEl) PLAN.note = noteEl.value;
+      PLAN.month = this.value;
+      if (nameEl && nameEl.value.trim() === oldAuto) PLAN.name = D.monthPlanName(PLAN.month, PLAN.dept);
+      render(); CJ.toast('已切换月份，明细日期请确认在 ' + PLAN.month + ' 内');
+    };
+
+    document.querySelectorAll('[data-edit-item]').forEach(function (b) {
+      b.onclick = function () { openItem(+b.dataset.editItem); };
+    });
+    document.querySelectorAll('[data-del-item]').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.dataset.delItem;
+        CJ.confirm('确定删除「' + (PLAN.items[i].title || '该明细') + '」？', function () {
+          PLAN.items.splice(i, 1); render(); CJ.toast('明细已删除');
+        }, '删除');
+      };
+    });
+    document.querySelectorAll('[data-view-item]').forEach(function (b) {
+      b.onclick = function () { openItem(+b.dataset.viewItem, true); };
+    });
+    var ai = document.querySelector('#addItem');
+    if (ai) ai.onclick = function () { openItem(null); };
+  }
+
+  function collectInfo() {
+    var nameEl = document.querySelector('#mpName');
+    var noteEl = document.querySelector('#mpNote');
+    var monEl = document.querySelector('#mpMonth');
+    if (monEl) PLAN.month = monEl.value;
+    if (nameEl) PLAN.name = nameEl.value.trim() || D.monthPlanName(PLAN.month, PLAN.dept);
+    if (noteEl) PLAN.note = noteEl.value.trim();
+  }
+
+  function newPlanId(month) {
+    var pre = 'MP-' + month.replace('-', '') + '-', n = 1;
+    while (D.MONTH_PLANS.some(function (p) { return p.id === pre + ('0' + n).slice(-2); })) n++;
+    return pre + ('0' + n).slice(-2);
+  }
+
+  function savePlan(status, needSubmit) {
+    if (editable) collectInfo();
+    if (status === 'wait') {
+      if (!PLAN.month) return CJ.toast('请选择月份');
+      if (!PLAN.items.length) return CJ.toast('至少添加一条明细');
+      for (var i = 0; i < PLAN.items.length; i++) {
+        if (!(PLAN.items[i].title || '').trim()) return CJ.toast('请填写明细 ' + (i + 1) + ' 的事项');
+      }
+    }
+    if (occupiedByOther(PLAN.month)) return CJ.toast('该月份本部门已有月计划');
+    var doIt = function () {
+      if (isNew) {
+        PLAN.id = newPlanId(PLAN.month);
+        D.MONTH_PLANS.unshift(PLAN);
+        isNew = false;
+      }
+      PLAN.status = status;
+      PLAN.updated = TODAY;
+      if (status === 'wait') {
+        PLAN.logs.push({ t: '提交审核', s: D.ME + ' · ' + D.fmtStamp(new Date()) });
+        PLAN.rejectReason = '';
+        D.saveMonthPlans();
+        location.href = '月计划详情.html?id=' + encodeURIComponent(PLAN.id) + '&mode=view';
+        CJ.toast('已提交审核');
+      } else {
+        D.saveMonthPlans();
+        location.href = '月计划详情.html?id=' + encodeURIComponent(PLAN.id) + '&mode=view';
+        CJ.toast('已保存草稿');
+      }
+    };
+    if (status === 'wait') {
+      var msg = PLAN.status === 'rej' ? '修改后重新提交，提交后由分公司经理审核。确认提交？' : '提交后由分公司经理审核，审核期间不可修改。确认提交「' + PLAN.name + '」？';
+      CJ.confirm(msg, doIt, '提交审核');
+    } else {
+      doIt();
+    }
+  }
+
+  /* ---------- 明细弹窗 ---------- */
+  function openItem(index, readonly) {
+    var isNew = index === null || index === undefined;
+    var it = isNew ? { title: '', project: '', projectCode: '', workItems: [], note: '', prio: 'mid', staff: '', start: '', end: '' }
+      : JSON.parse(JSON.stringify(PLAN.items[index]));
+    var b = monthBounds(PLAN.month);
+    var target = isNew ? null : index;
+    var ro = !!readonly;
+
+    function outText() {
+      return it.workItems && it.workItems.length ? '¥' + money(itemOut(it)) + '（' + it.workItems.length + ' 项工程量）' : '';
+    }
+
+    CJ.openModal({
+      title: (ro ? '查看明细' : (isNew ? '添加明细' : '编辑明细')) + ' · ' + PLAN.month,
+      width: 'min(780px,94vw)',
+      html: '<div class="form-grid">' +
+        '<div class="field span3"><label>事项 <i>*</i></label><input id="itTitle" maxlength="50" value="' + esc(it.title) + '" placeholder="如 园垄线 9#—14# 杆塔组立"' + (ro ? ' disabled' : '') + '></div>' +
+        '<div class="field span2"><label>涉及项目</label><select id="itProj"' + (ro ? ' disabled' : '') + '><option value="">不涉及项目</option>' +
+          D.PROJECTS.map(function (p) { return '<option value="' + esc(p.name) + '"' + (p.name === it.project ? ' selected' : '') + '>' + esc(p.name) + '（' + p.code + '）</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>优先级</label><select id="itPrio"' + (ro ? ' disabled' : '') + '>' +
+          [['high', '高'], ['mid', '中'], ['low', '低']].map(function (p) { return '<option value="' + p[0] + '"' + ((it.prio || 'mid') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field span2"><label>预计产值</label><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+          '<span id="itOut" style="font-size:12.5px;color:#d1495b;font-weight:600;min-width:120px">' + outText() + '</span>' +
+          (ro ? '' : '<button type="button" class="btn btn-sm" id="pickQty">选择工作量</button><span class="link" id="clearQty" style="font-size:12px">清空</span>') +
+          '<span class="hint-text">选填，按项目立项工程量清单计算</span></div></div>' +
+        '<div class="field"><label>人员安排</label><input id="itStaff" maxlength="40" value="' + esc(it.staff) + '" placeholder="如 技工 3 人、副工 2 人、吊车 1 台"' + (ro ? ' disabled' : '') + '></div>' +
+        '<div class="field span2"><label>时间范围</label><div style="display:flex;align-items:center;gap:6px;white-space:nowrap">' +
+          '<input id="itStart" type="date" min="' + b.min + '" max="' + b.max + '" value="' + (it.start || '') + '"' + (ro ? ' disabled' : '') + '>' +
+          '<span style="font-size:12px;color:#8795a8">至</span>' +
+          '<input id="itEnd" type="date" min="' + b.min + '" max="' + b.max + '" value="' + (it.end || '') + '"' + (ro ? ' disabled' : '') + '></div></div>' +
+        '<div class="field span3"><label>注意事项</label><textarea id="itNote" maxlength="100" placeholder="选填，如安全要点、配合要求、停电窗口"' + (ro ? ' disabled' : '') + '>' + esc(it.note) + '</textarea></div>' +
+        '</div>' + (ro ? '' : '<div class="hint-text" style="padding-top:6px">起止日期须在 ' + PLAN.month + ' 内；预计产值 = 数量 × 单价。</div>'),
+      footer: ro
+        ? '<button class="btn" data-close="1">关闭</button>'
+        : '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="itSave">保存明细</button>',
+      onMount: function (root, close) {
+        function sync() {
+          it.title = root.querySelector('#itTitle').value;
+          it.project = root.querySelector('#itProj').value;
+          var p = D.PROJECTS.filter(function (x) { return x.name === it.project; })[0];
+          it.projectCode = p ? p.code : '';
+          it.prio = root.querySelector('#itPrio').value;
+          it.staff = root.querySelector('#itStaff').value;
+          it.start = root.querySelector('#itStart').value;
+          it.end = root.querySelector('#itEnd').value;
+          it.note = root.querySelector('#itNote').value;
+        }
+        root.querySelector('#itProj').onchange = function () {
+          if (it.project !== this.value) { it.workItems = []; root.querySelector('#itOut').textContent = ''; }
+          sync();
+        };
+        var pq = root.querySelector('#pickQty');
+        if (pq) pq.onclick = function () {
+          sync();
+          if (!it.project) return CJ.toast('请先选择涉及项目');
+          openQty(root, it, function () { root.querySelector('#itOut').textContent = outText(); });
+        };
+        var cq = root.querySelector('#clearQty');
+        if (cq) cq.onclick = function () { it.workItems = []; root.querySelector('#itOut').textContent = ''; };
+        var sv = root.querySelector('#itSave');
+        if (sv) sv.onclick = function () {
+          sync();
+          if (!(it.title || '').trim()) return CJ.toast('请填写事项');
+          if (it.start && it.end && it.end < it.start) return CJ.toast('结束日期不能早于开始日期');
+          if ((it.start && (it.start < b.min || it.start > b.max)) || (it.end && (it.end < b.min || it.end > b.max))) return CJ.toast('日期须在 ' + PLAN.month + ' 内');
+          it.title = it.title.trim();
+          if (target === null) PLAN.items.push(it); else PLAN.items[target] = it;
+          PLAN.updated = TODAY;
+          close(); render(); CJ.toast('明细已保存，记得点「保存草稿」或「提交审核」');
+        };
+      }
+    });
+  }
+
+  /* ---------- 选择工作量（嵌套弹窗） ---------- */
+  function openQty(parentRoot, it, onDone) {
+    var lib = D.DONE_QTY_LIB.filter(function (q) { return q.proj === it.project; });
+    if (!lib.length) return CJ.toast('该项目还没有立项工程量清单');
+    var vals = {};
+    (it.workItems || []).forEach(function (w) { vals[w.qid] = w.qty; });
+    function total() {
+      return lib.reduce(function (a, q) { return a + (vals[q.qid] || 0) * q.price; }, 0);
+    }
+
+    CJ.openModal({
+      title: '选择工作量 · ' + it.project,
+      width: 'min(860px,96vw)',
+      html: '<div class="hint-text" style="padding-bottom:8px">填写本月计划完成量，预计产值 = 数量 × 单价；已完成量为日完工累计（演示）。</div>' +
+        '<table class="qty-tbl"><thead><tr><th>工程量名称</th><th class="center">单位</th><th class="center">单价</th><th class="center">合同量</th><th class="center">已完成</th><th class="center">本次数量</th><th class="center">金额</th></tr></thead><tbody>' +
+        lib.map(function (q) {
+          var done = doneQty(q.proj, q.name);
+          return '<tr><td>' + esc(q.name) + '</td>' +
+            '<td class="center">' + esc(q.unit) + '</td>' +
+            '<td class="center mono">¥' + money(q.price) + '</td>' +
+            '<td class="center mono">' + trimNum(q.totalQty) + '</td>' +
+            '<td class="center mono">' + trimNum(done) + '</td>' +
+            '<td class="center"><input class="qty-in" data-qid="' + q.qid + '" inputmode="decimal" value="' + (vals[q.qid] ? vals[q.qid] : '') + '" placeholder="0"></td>' +
+            '<td class="center amt" data-amt="' + q.qid + '">¥' + money((vals[q.qid] || 0) * q.price) + '</td></tr>';
+        }).join('') +
+        '</tbody></table>' +
+        '<div class="mp-sum" style="border-top:none;padding:12px 0 0"><span>本次合计</span><b id="qtySum" style="font-size:14px">¥' + money(total()) + '</b></div>',
+      footer: '<button class="btn" id="qtyClear">清空</button><button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="qtyOk">确定</button>',
+      onMount: function (root, close) {
+        function sum() {
+          return lib.reduce(function (a, q) { return a + (vals[q.qid] || 0) * q.price; }, 0);
+        }
+        root.querySelectorAll('.qty-in').forEach(function (inp) {
+          inp.oninput = function () {
+            var q = lib.filter(function (x) { return x.qid === inp.dataset.qid; })[0];
+            var v = parseFloat(inp.value);
+            if (isNaN(v) || v <= 0) delete vals[q.qid]; else vals[q.qid] = v;
+            var cell = root.querySelector('[data-amt="' + q.qid + '"]');
+            if (cell) cell.textContent = '¥' + money((isNaN(v) ? 0 : v) * q.price);
+            root.querySelector('#qtySum').textContent = '¥' + money(sum());
+          };
+        });
+        root.querySelector('#qtyClear').onclick = function () {
+          vals = {};
+          root.querySelectorAll('.qty-in').forEach(function (i) { i.value = ''; });
+          root.querySelectorAll('[data-amt]').forEach(function (c) { c.textContent = '¥0'; });
+          root.querySelector('#qtySum').textContent = '¥0';
+        };
+        root.querySelector('#qtyOk').onclick = function () {
+          var ids = Object.keys(vals);
+          it.workItems = ids.map(function (qid) {
+            var q = lib.filter(function (x) { return x.qid === qid; })[0];
+            return { qid: qid, name: q.name, unit: q.unit, price: q.price, qty: vals[qid] };
+          });
+          close();
+          if (onDone) onDone();
+          CJ.toast(ids.length ? '已选 ' + ids.length + ' 项工程量' : '已清空工作量');
+        };
+      }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>
