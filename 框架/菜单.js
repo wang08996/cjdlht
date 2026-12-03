@@ -71,7 +71,8 @@ window.CJ_MENU = [
       { name: "日点工查询", file: "日点工查询.html", folder: "日点工查询", built: true },
       { name: "考勤表查询", file: "考勤表查询.html", folder: "考勤表查询", built: true },
       { name: "项目工时查询", file: "项目工时查询.html", folder: "项目工时查询", built: true },
-      { name: "自营队工资查询", file: "自营队工资查询.html", folder: "自营队工资查询", built: true }
+      { name: "自营队工资查询", file: "自营队工资查询.html", folder: "自营队工资查询", built: true },
+      { name: "机械租赁查询", file: "机械租赁查询.html", folder: "机械租赁查询", built: true }
     ]
   },
   {

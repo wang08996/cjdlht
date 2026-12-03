@@ -91,7 +91,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var group = qs.get('g') || 'pw';
   var mode = qs.get('mode') === 'edit' ? 'edit' : 'view';
   var isNew = qs.get('new') === '1';
-  var curTab = 'point';
+  var tabParam = qs.get('tab');
+  var curTab = ['point', 'machine', 'sub', 'output', 'hidden'].indexOf(tabParam) >= 0 ? tabParam : 'point';
   var ARR = { point: 'workLog', machine: 'machLog', sub: 'subLog', output: 'output', hidden: 'hideLog' };
 
   var rec = D.doneRecordOf(dateStr, group, mode === 'edit' || isNew);
@@ -785,6 +786,7 @@ document.addEventListener('DOMContentLoaded', function () {
         fld('实际工时（小时）', inp('k7', x.hours || 8)) +
         fld('单价（元/台班）', inp('k8', x.price || 1500)) +
         fld('来源', inp('k9', x.from || '临时补录'), 'span2') +
+        fld('备注', inp('k12', x.remark, '如：含司机、燃油另计'), 'span3') +
         fld('附件', attachControl(), 'span3') + '</div>';
     } else if (kind === 'sub') {
       body = '<div class="form-grid">' +
@@ -913,7 +915,7 @@ document.addEventListener('DOMContentLoaded', function () {
               });
             }
           } else if (kind === 'machine') {
-            var obj = { proj: proj, type: v('k2'), plate: v('k3'), rental: v('k4'), start: v('k5'), end: v('k6'), hours: parseFloat(v('k7')) || 0, price: parseFloat(v('k8')) || 0, from: v('k9') || '临时补录', files: draftFiles.slice(), photos: draftFiles.length };
+            var obj = { proj: proj, type: v('k2'), plate: v('k3'), rental: v('k4'), start: v('k5'), end: v('k6'), hours: parseFloat(v('k7')) || 0, price: parseFloat(v('k8')) || 0, from: v('k9') || '临时补录', remark: v('k12'), files: draftFiles.slice(), photos: draftFiles.length };
             if (!obj.type) return CJ.toast('请选择机械类型');
             if (i < 0) list.push(obj); else list[i] = obj;
           } else if (kind === 'sub') {

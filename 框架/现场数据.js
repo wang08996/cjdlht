@@ -454,6 +454,45 @@ window.CJS = (function () {
     { proj: "湘南物流园屋顶分布式光伏及充电桩项目", qid: "Q4-02", name: "屋面预埋件安装", unit: "套", totalQty: 30, price: 260 }
   ];
 
+  /* 旧版日完工记录没有租赁公司/备注字段，按来源申请单补齐演示口径 */
+  var LEGACY_MACH_META = {
+    "机械申请 JX-20261118-001": { rental: "郴州宏基机械租赁", remark: "含司机、燃油另计" },
+    "机械申请 JX-20261118-002": { rental: "郴州三和机械", remark: "含破碎锤" },
+    "机械申请 JX-20261117-004": { rental: "郴州宏基机械租赁", remark: "含司机" },
+    "机械申请 JX-20261117-005": { rental: "郴州三和机械", remark: "含破碎锤" },
+    "机械申请 JX-20261116-003": { rental: "郴州宏基机械租赁", remark: "含司机" },
+    "机械申请 JX-20261201-003": { rental: "顺丰设备租赁有限公司", remark: "含顶管设备及操作手" }
+  };
+
+  function legacyRentalOf(m) {
+    var meta = LEGACY_MACH_META[m && m.from] || {};
+    return (m && m.rental) || meta.rental || "";
+  }
+  function legacyRemarkOf(m) {
+    var meta = LEGACY_MACH_META[m && m.from] || {};
+    return (m && m.remark !== undefined && m.remark !== null) ? m.remark : (meta.remark || "");
+  }
+  function normalizeDoneMachLog(data) {
+    (data && data.machLog || []).forEach(function (m) {
+      if (!m.rental) m.rental = legacyRentalOf(m);
+      if (m.remark === undefined || m.remark === null) m.remark = legacyRemarkOf(m);
+    });
+  }
+
+  var DEMO_MACH_FILE = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="420">' +
+    '<rect width="720" height="420" fill="#ffffff"/>' +
+    '<text x="32" y="58" font-size="26" font-family="Microsoft YaHei" fill="#16283c">机械台班签认单</text>' +
+    '<text x="32" y="104" font-size="18" font-family="Microsoft YaHei" fill="#333333">项目：珠东线配电自动化改造</text>' +
+    '<text x="32" y="140" font-size="18" font-family="Microsoft YaHei" fill="#333333">机械：顶管机 湘L·T5678</text>' +
+    '<text x="32" y="176" font-size="18" font-family="Microsoft YaHei" fill="#333333">租赁公司：顺丰设备租赁有限公司</text>' +
+    '<text x="32" y="212" font-size="18" font-family="Microsoft YaHei" fill="#333333">工时：6 小时</text>' +
+    '<text x="32" y="290" font-size="16" font-family="Microsoft YaHei" fill="#555555">施工负责人：________________</text>' +
+    '<text x="360" y="290" font-size="16" font-family="Microsoft YaHei" fill="#555555">机械方：________________</text>' +
+    '</svg>'
+  );
+
+
   function emptyDoneData() {
     return {
       status: "draft", photos: 0, note: "",
@@ -469,7 +508,7 @@ window.CJS = (function () {
       return { name: x.name, proj: x.proj, days: +x.days || 0, ot: +x.ot || 0, remark: x.note || "" };
     });
     data.machLog = (d.machine || []).map(function (x) {
-      return { proj: x.proj, type: x.machine, plate: x.plate || "", rental: "", start: x.start || "", end: x.end || "", hours: +x.hours || 0, price: +x.price || 0, from: x.from || "临时补录" };
+      return { proj: x.proj, type: x.machine, plate: x.plate || "", rental: legacyRentalOf(x), start: x.start || "", end: x.end || "", hours: +x.hours || 0, price: +x.price || 0, from: x.from || "临时补录", remark: legacyRemarkOf(x) };
     });
     data.subLog = (d.sub || []).map(function (x) {
       return { proj: x.proj, vendor: x.unit, qty: +x.qty || 0, unit: x.unitName || "项", amount: +x.amount || 0, note: x.note || "" };
@@ -564,6 +603,7 @@ window.CJS = (function () {
       DONE_RECORDS = stored;
       DONE_RECORDS.forEach(function (r) {
         if (!r.filled) r.filled = r.submitted || (r.date + " 16:20");
+        normalizeDoneMachLog(r.data);
       });
       return;
     }
@@ -596,7 +636,7 @@ window.CJS = (function () {
             { name: "黄勇", proj: "珠东线配电自动化改造", days: 1, ot: 1, remark: "夜间看护" },
             { name: "刘海", proj: "珠东线配电自动化改造", days: 1, ot: 0, remark: "" }
           ],
-          machLog: [{ proj: "珠东线配电自动化改造", type: "顶管机", plate: "湘L·T5678", rental: "顺丰设备租赁有限公司", start: "08:30", end: "15:30", hours: 6, price: 1200, from: "机械申请 JX-20261201-003" }],
+          machLog: [{ proj: "珠东线配电自动化改造", type: "顶管机", plate: "湘L·T5678", rental: "顺丰设备租赁有限公司", start: "08:30", end: "15:30", hours: 6, price: 1200, from: "机械申请 JX-20261201-003", remark: "含顶管设备及操作手", files: [{ name: "机械台班签认单.svg", size: 486, type: "image/svg+xml", data: DEMO_MACH_FILE }] }],
           subLog: [{ proj: "珠东线配电自动化改造", vendor: "城东机械租赁站", qty: 3, unit: "人天", amount: 1800, note: "沟槽配合回填" }],
           output: [{ proj: "珠东线配电自动化改造", name: "配电自动化终端安装调试", unit: "台", qty: 2, price: 9800 }],
           hideLog: []
