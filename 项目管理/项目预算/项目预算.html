@@ -72,21 +72,30 @@
 document.addEventListener('DOMContentLoaded', function () {
   var content = CJ.init({ module: '项目管理', sub: '项目实施准备', page: '实施成本编制' });
 
-  var state = { kw: '', adv: false, fProject: '', fStatus: '', fStart: '', fEnd: '', page: 1, pageSize: 20, selected: [] };
+  var state = { kw: '', adv: true, fProject: '', fCode: '', fOwner: '', fStatus: '', fStart: '', fEnd: '', page: 1, pageSize: 20, selected: [] };
 
   var STATUS_CLS = { '草稿': 'tag-gray', '待审批': 'tag-orange', '审批中': 'tag-blue', '审批通过': 'tag-green', '已驳回': 'tag-red', '已撤销': 'tag-gray' };
 
   function filtered() {
+    var kw = state.kw.trim().toLowerCase();
+    var fProject = state.fProject.trim().toLowerCase();
+    var fCode = state.fCode.trim().toLowerCase();
+    var fOwner = state.fOwner.trim().toLowerCase();
     return YS.BUDGETS.filter(function (b) {
-      var kw = state.kw.trim();
-      if (kw && (b.project.indexOf(kw) === -1 && b.id.indexOf(kw) === -1 && b.projectCode.indexOf(kw) === -1 && b.creator.indexOf(kw) === -1)) return false;
-      if (state.fProject && b.project !== state.fProject) return false;
+      if (kw && (String(b.project || '').toLowerCase().indexOf(kw) === -1 &&
+        String(b.projectCode || '').toLowerCase().indexOf(kw) === -1 &&
+        String(b.owner || '').toLowerCase().indexOf(kw) === -1 &&
+        String(b.creator || '').toLowerCase().indexOf(kw) === -1 &&
+        String(b.id || '').toLowerCase().indexOf(kw) === -1)) return false;
+      if (fProject && String(b.project || '').toLowerCase().indexOf(fProject) === -1) return false;
+      if (fCode && String(b.projectCode || '').toLowerCase().indexOf(fCode) === -1) return false;
+      if (fOwner && String(b.owner || '').toLowerCase().indexOf(fOwner) === -1) return false;
       if (state.fStatus && b.status !== state.fStatus) return false;
-      var d = b.createdAt.slice(0, 10);
+      var d = String(b.createdAt || '').slice(0, 10);
       if (state.fStart && d < state.fStart) return false;
       if (state.fEnd && d > state.fEnd) return false;
       return true;
-    }).slice().sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); });
+    }).slice().sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
   }
 
   function sumRow(list) {
@@ -100,6 +109,16 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function statusTag(s) { return '<span class="tag ' + (STATUS_CLS[s] || 'tag-gray') + '">' + s + '</span>'; }
+
+  function attr(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  function statusOptions() {
+    return '<option value="">全部状态</option>' + Object.keys(YS.STATUS).map(function (s) {
+      return '<option value="' + attr(s) + '"' + (state.fStatus === s ? ' selected' : '') + '>' + s + '</option>';
+    }).join('');
+  }
 
   function head() {
     return '<div class="pg-head"><div class="t">' +
@@ -173,10 +192,17 @@ document.addEventListener('DOMContentLoaded', function () {
     content.innerHTML = head() +
       '<div class="card flush">' +
       '<div class="search-row">' +
-        '<div class="kw-box"><input id="kw" placeholder="请输入关键字进行搜索" value="' + state.kw + '"></div>' +
+        '<div class="kw-box"><input id="kw" placeholder="请输入关键字进行搜索" value="' + attr(state.kw) + '"></div>' +
         '<button class="btn btn-sm" id="btnSearch">搜索</button>' +
+        '<button class="btn btn-sm" id="btnReset">重置</button>' +
         '<span style="flex:1"></span>' +
         '<span style="font-size:12px;color:var(--muted)">共 <b style="color:var(--text)">' + list.length + '</b> 条</span>' +
+      '</div>' +
+      '<div class="adv-bar show">' +
+        '<div class="adv-item"><span>项目名称</span><input id="fProject" placeholder="输入项目名称" value="' + attr(state.fProject) + '"></div>' +
+        '<div class="adv-item"><span>项目编号</span><input id="fCode" placeholder="输入项目编号" value="' + attr(state.fCode) + '"></div>' +
+        '<div class="adv-item"><span>业主名称</span><input id="fOwner" placeholder="输入业主名称" value="' + attr(state.fOwner) + '"></div>' +
+        '<div class="adv-item"><span>审核状态</span><select id="fStatus">' + statusOptions() + '</select></div>' +
       '</div>' +
       table(list) +
       '</div>';
@@ -184,9 +210,37 @@ document.addEventListener('DOMContentLoaded', function () {
     bind();
   }
 
+  function applySearch() {
+    state.kw = document.getElementById('kw').value;
+    state.fProject = document.getElementById('fProject').value;
+    state.fCode = document.getElementById('fCode').value;
+    state.fOwner = document.getElementById('fOwner').value;
+    state.fStatus = document.getElementById('fStatus').value;
+    state.page = 1;
+    render();
+  }
+
+  function resetFilters() {
+    state.kw = '';
+    state.fProject = '';
+    state.fCode = '';
+    state.fOwner = '';
+    state.fStatus = '';
+    state.fStart = '';
+    state.fEnd = '';
+    state.page = 1;
+    render();
+  }
+
   function bind() {
-    document.getElementById('kw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { state.kw = this.value; state.page = 1; render(); } });
-    document.getElementById('btnSearch').onclick = function () { state.kw = document.getElementById('kw').value; state.page = 1; render(); };
+    ['kw', 'fProject', 'fCode', 'fOwner'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.addEventListener('keydown', function (e) { if (e.key === 'Enter') applySearch(); });
+    });
+    var status = document.getElementById('fStatus');
+    if (status) status.onchange = applySearch;
+    document.getElementById('btnSearch').onclick = applySearch;
+    document.getElementById('btnReset').onclick = resetFilters;
     document.getElementById('btnAdd').onclick = function () { location.href = '预算编制.html?mode=new'; };
 
     var all = document.getElementById('cbAll');

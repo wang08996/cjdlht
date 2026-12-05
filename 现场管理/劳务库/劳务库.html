@@ -94,6 +94,40 @@
     .lw-node{border:1px solid #e6edf6;border-radius:3px;padding:0 9px;height:30px;}
     .lw-node.child{padding-left:9px;}
   }
+  /* ============ 导入 Excel ============ */
+  .lwimp{font-size:12.5px;color:#1d2733;line-height:1.55;}
+  .lwimp-steps{display:flex;gap:8px;margin-bottom:13px;}
+  .lwimp-steps .st{flex:1;display:flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #e6edf6;border-radius:4px;background:#fafcff;color:#7b8899;}
+  .lwimp-steps .st i{width:19px;height:19px;border-radius:50%;background:#e8eef7;color:#7b8899;font-style:normal;font-size:11.5px;display:flex;align-items:center;justify-content:center;flex:0 0 19px;}
+  .lwimp-steps .st.on{border-color:var(--primary-line);background:var(--primary-soft);color:var(--primary);font-weight:600;}
+  .lwimp-steps .st.on i{background:var(--primary);color:#fff;}
+  .lwimp-steps .st.done i{background:var(--success);color:#fff;}
+  .lwimp-tpl{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid #e6edf6;border-radius:4px;background:#fafcff;}
+  .lwimp-tpl .nm{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .lwimp-tpl .nm em{font-style:normal;font-size:11px;font-weight:400;color:#1f7a48;background:#eef9f2;border:1px solid #cdebd9;border-radius:3px;padding:0 5px;}
+  .lwimp-tpl .sub{font-size:11.5px;color:#8b97a8;margin-top:4px;}
+  .lwimp-drop{margin-top:12px;border:1px dashed #c8d6e8;border-radius:6px;background:#fbfdff;padding:22px 16px;text-align:center;cursor:pointer;transition:.15s;}
+  .lwimp-drop:hover,.lwimp-drop.over{border-color:var(--primary);background:#f4f9ff;}
+  .lwimp-drop .ic{font-size:22px;color:var(--primary);line-height:1;font-weight:300;}
+  .lwimp-drop .t{margin-top:7px;font-size:13px;}
+  .lwimp-drop .s{margin-top:4px;font-size:11.5px;color:#98a2b3;}
+  .lwimp-file{margin-top:10px;padding:8px 11px;border:1px solid #dbeadf;background:#f6fcf8;border-radius:4px;display:flex;align-items:center;gap:8px;font-size:12px;color:#1f7a48;}
+  .lwimp-sum{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0 9px;font-size:12.5px;}
+  .lwimp-sum span{padding:4px 9px;border-radius:3px;background:#f4f7fb;color:#5b6b80;}
+  .lwimp-sum b{font-family:var(--mono);margin-right:2px;}
+  .lwimp-sum .ok{background:#eef9f2;color:#1f7a48;}
+  .lwimp-sum .bad{background:#fdeff1;color:#b23b3b;}
+  .lwimp-prev{max-height:264px;overflow:auto;border:1px solid #eef2f8;border-radius:4px;}
+  .lwimp-prev table{min-width:1130px;width:100%;}
+  .lwimp-prev th,.lwimp-prev td{padding:6px 7px;font-size:11.5px;white-space:nowrap;}
+  .lwimp-prev thead th{position:sticky;top:0;z-index:1;background:#f7f9fc;}
+  .lwimp-prev th:last-child,.lwimp-prev td:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(23,54,92,.18);}
+  .lwimp-prev th:last-child{background:#f7f9fc;z-index:2;}
+  .lwimp-prev tr.bad td{background:#fff7f8;}
+  .lwimp-prev tr.bad td:last-child{background:#fff7f8;}
+  .lwimp-err{color:#b23b3b;white-space:normal;min-width:200px;max-width:250px;line-height:1.5;word-break:break-all;}
+  .lwimp-ok{color:#1f7a48;}
+  .lwimp-none{padding:26px 10px;text-align:center;color:#a7b2c1;font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -101,6 +135,8 @@
 <script src="../../框架/框架.js"></script>
 <script src="../../框架/现场数据.js"></script>
 <script src="劳务库数据.js"></script>
+<script src="../../框架/lib/xlsx-js-style.min.js"></script>
+<script src="劳务导入.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var content = CJ.init({ module: '现场管理', page: '劳务库' });
@@ -198,6 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
       '<button class="btn btn-primary" id="btnSearch">查询</button>' +
       '<button class="btn" id="btnReset">重置</button>' +
       '<span class="grow"></span>' +
+      '<button class="btn" id="btnImport">导入 Excel</button>' +
       '<button class="btn btn-primary" id="btnNew">+ 新增劳务人员</button>' +
       '</div>';
     return h;
@@ -388,6 +425,159 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  function openImport() {
+    var html = '<div class="lwimp">' +
+      '<div class="lwimp-steps">' +
+        '<div class="st on" data-step="1"><i>1</i>下载并填写模板</div>' +
+        '<div class="st" data-step="2"><i>2</i>上传 Excel 文件</div>' +
+        '<div class="st" data-step="3"><i>3</i>核对后确认导入</div>' +
+      '</div>' +
+      '<div class="lwimp-tpl">' +
+        '<div style="flex:1"><div class="nm">劳务人员导入模板.xlsx <em>下拉选择</em></div>' +
+        '<div class="sub">17 列，与「+ 新增劳务人员」字段一致；归属部门 / 工种 / 类型 / 用工周期 / 所属施工队 / 国网准入 / 是否综合岗 / 状态 已内置下拉选项，选择即可，不用手工输入。</div></div>' +
+        '<button class="btn btn-primary" id="impTpl">下载模板</button>' +
+      '</div>' +
+      '<div class="lwimp-drop" id="impDrop">' +
+        '<input type="file" id="impFile" accept=".xlsx,.xls" style="display:none">' +
+        '<div class="ic">＋</div>' +
+        '<div class="t">点击选择文件，或把 Excel 拖到这里</div>' +
+        '<div class="s">支持 .xlsx / .xls，单次最多 500 行；表头列不要改动</div>' +
+      '</div>' +
+      '<div id="impResult"></div>' +
+      '<div class="lw-note">导入人员的来源记为「Excel导入」，入库后可直接查看 / 修改工价 / 补办保险 / 封存；身份证与库内重复、下拉值不合法、必填项为空的行会被拦截，不写入库。</div>' +
+      '</div>';
+
+    CJ.openModal({
+      title: '导入劳务人员',
+      width: '1180px',
+      html: html,
+      footer: '<button class="btn" data-close="1">取消</button>' +
+        '<button class="btn btn-primary" id="impConfirm" disabled>确认导入</button>',
+      onMount: function (root, close) {
+        var drop = root.querySelector('#impDrop');
+        var file = root.querySelector('#impFile');
+        var resultBox = root.querySelector('#impResult');
+        var okBtn = root.querySelector('#impConfirm');
+        var steps = root.querySelectorAll('.lwimp-steps .st');
+        var parsed = null;
+
+        function setStep(n) {
+          steps.forEach(function (s, i) {
+            s.classList.toggle('on', i === n - 1);
+            s.classList.toggle('done', i < n - 1);
+          });
+        }
+
+        root.querySelector('#impTpl').onclick = function () {
+          try {
+            LWIMP.downloadTemplate();
+            CJ.toast('模板已开始下载，请按表头填写');
+            setStep(2);
+          } catch (e) {
+            CJ.toast('模板生成失败：' + (e && e.message ? e.message : '浏览器不支持'));
+          }
+        };
+
+        drop.onclick = function () { file.click(); };
+        drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+        drop.ondragleave = function () { drop.classList.remove('over'); };
+        drop.ondrop = function (e) {
+          e.preventDefault();
+          drop.classList.remove('over');
+          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) readFile(f);
+        };
+        file.onchange = function () { if (file.files && file.files[0]) readFile(file.files[0]); };
+
+        function readFile(f) {
+          if (!/\.(xlsx|xls)$/i.test(f.name)) { CJ.toast('请选择 .xlsx / .xls 格式的 Excel 文件'); return; }
+          if (f.size > 8 * 1024 * 1024) { CJ.toast('文件超过 8MB，请精简数据后再导入'); return; }
+          var fr = new FileReader();
+          fr.onload = function () {
+            var res = LWIMP.parse(fr.result, LIST);
+            parsed = res;
+            if (!res.ok) {
+              setStep(2);
+              resultBox.innerHTML = '<div class="lwimp-sum"><span class="bad"><b>!</b>' + LW.esc(res.message) + '</span></div>';
+              okBtn.disabled = true;
+              return;
+            }
+            setStep(3);
+            renderPreview(res, f.name);
+          };
+          fr.onerror = function () { CJ.toast('文件读取失败，请重试'); };
+          fr.readAsArrayBuffer(f);
+        }
+
+        function renderPreview(res, fileName) {
+          var h = '<div class="lwimp-sum">' +
+            '<span class="ok"><b>' + res.okCount + '</b>行可导入</span>' +
+            (res.errorCount ? '<span class="bad"><b>' + res.errorCount + '</b>行有问题（不导入）</span>' : '') +
+            '<span>共读取 <b>' + res.total + '</b> 行</span>' +
+            (res.blank ? '<span>跳过空行 <b>' + res.blank + '</b> 行</span>' : '') +
+            '</div>';
+          h += '<div class="lwimp-file">已读取：' + LW.esc(fileName) + '（第 ' + (res.headRow + 1) + ' 行为表头）</div>';
+
+          var show = res.rows;
+          var limit = 60;
+          var more = show.length > limit ? show.length - limit : 0;
+          if (more) show = show.slice(0, limit);
+
+          h += '<div class="lwimp-prev"><table class="table"><thead><tr>' +
+            '<th class="center" style="width:40px">行</th><th style="width:58px">姓名</th><th style="width:96px">手机号</th>' +
+            '<th style="width:138px">身份证号</th><th style="width:148px">归属部门</th><th style="width:60px">工种</th>' +
+            '<th class="center" style="width:46px">类型</th><th class="center" style="width:50px">周期</th><th style="width:108px">施工队</th>' +
+            '<th class="center" style="width:58px">国网准入</th><th class="center" style="width:46px">综合岗</th>' +
+            '<th class="center" style="width:46px">状态</th><th class="right" style="width:54px">工价</th><th style="min-width:190px">校验结果</th>' +
+            '</tr></thead><tbody>';
+          show.forEach(function (x) {
+            var d = x.data;
+            var wage = d.wage !== '' ? d.wage : '260.00';
+            h += '<tr' + (x.errors.length ? ' class="bad"' : '') + '>' +
+              '<td class="center num">' + x.excelRow + '</td>' +
+              '<td>' + LW.esc(d.name || '—') + '</td>' +
+              '<td class="num">' + LW.esc(d.phone || '—') + '</td>' +
+              '<td class="num">' + LW.esc(d.idCard || '—') + '</td>' +
+              '<td><div class="lw-sub" style="max-width:150px" title="' + LW.esc(d.dept) + '">' + LW.esc(d.dept || '—') + '</div></td>' +
+              '<td>' + LW.esc(d.trade || '—') + '</td>' +
+              '<td class="center">' + LW.esc(d.type || '—') + '</td>' +
+              '<td class="center">' + LW.esc(d.cycle || (d.type === '临时' ? '临时工' : '长期工')) + '</td>' +
+              '<td><div class="lw-sub" style="max-width:110px" title="' + LW.esc(d.team) + '">' + LW.esc(d.team || '—') + '</div></td>' +
+              '<td class="center">' + LW.esc(d.accessStatus || '—') + '</td>' +
+              '<td class="center">' + LW.esc(d.comprehensive || '否') + '</td>' +
+              '<td class="center">' + LW.esc(d.status || '—') + '</td>' +
+              '<td class="right num">' + wage + '</td>' +
+              '<td>' + (x.errors.length
+                ? '<div class="lwimp-err">' + x.errors.map(LW.esc).join('；') + '</div>'
+                : '<span class="lwimp-ok">可导入</span>') + '</td>' +
+              '</tr>';
+          });
+          h += '</tbody></table></div>';
+          if (more) h += '<div class="lw-note">仅展示前 ' + limit + ' 行，其余 ' + more + ' 行按同样规则校验，确认导入时一并处理。</div>';
+          if (!res.okCount) h += '<div class="lw-note" style="color:#b23b3b">没有可导入的行，请按「校验结果」修正后重新上传。</div>';
+
+          resultBox.innerHTML = h;
+          okBtn.disabled = !res.okCount;
+          okBtn.textContent = res.okCount ? '确认导入 ' + res.okCount + ' 人' : '确认导入';
+        }
+
+        okBtn.onclick = function () {
+          if (!parsed || !parsed.ok || !parsed.okCount) return;
+          var recs = LWIMP.buildRecords(parsed.rows, LW.nextId(LIST));
+          var keepTab = recs.some(function (x) { return x.staffType === state.tab; });
+          LIST.unshift.apply(LIST, recs);
+          LW.save(LIST);
+          if (!keepTab) state.tab = recs[0].staffType;
+          state.org = '';
+          state.page = 1;
+          close();
+          render();
+          CJ.toast('已导入 ' + recs.length + ' 名劳务人员' + (parsed.errorCount ? '，另有 ' + parsed.errorCount + ' 行未导入' : ''));
+        };
+      }
+    });
+  }
+
   function bind() {
     document.querySelectorAll('[data-tab]').forEach(function (b) {
       b.onclick = function () {
@@ -419,6 +609,7 @@ document.addEventListener('DOMContentLoaded', function () {
       render();
     };
     document.querySelector('#btnNew').onclick = function () { location.href = '劳务人员.html?mode=new'; };
+    document.querySelector('#btnImport').onclick = openImport;
     var emptyNew = document.querySelector('#emptyNew');
     if (emptyNew) emptyNew.onclick = function () { location.href = '劳务人员.html?mode=new'; };
     ['fName', 'fIdCard', 'fPhone'].forEach(function (id) {
