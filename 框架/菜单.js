@@ -107,8 +107,12 @@ window.CJ_MENU = [
     name: "供应商管理", icon: "supplier", built: false, children: [{ name: "供应商管理" }]
   },
   {
-    name: "综合管理", icon: "general", built: false,
-    children: [{ name: "发起流程" }, { name: "用车申请" }, { name: "车辆管理" }]
+    name: "综合管理", icon: "general", built: true, folder: "综合管理",
+    children: [
+      { name: "发起流程" },
+      { name: "用车申请" },
+      { name: "车辆管理", file: "车辆管理/车辆管理.html", built: true, children: [] }
+    ]
   },
   {
     name: "财务管理", icon: "finance", built: false,

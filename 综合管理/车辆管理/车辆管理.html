@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 车辆管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  /* ---- 车辆管理专用 ---- */
+  .vm-head .subtabs{gap:28px;}
+  .vm-head .subtab{height:46px;font-size:13.5px;}
+  .vm-filter .f-item label{min-width:62px;}
+  .vm-filter .f-item input{width:160px;}
+  .vm-filter .f-item input.vm-w-lg{width:190px;}
+  .vm-filter .f-item select{width:160px;}
+  .vm-dash{color:#a6b2c2;margin:0 2px;}
+  .vm-filter .f-actions{padding-top:14px;}
+
+  .vm-btn-soft{color:var(--primary);border-color:#b9d7f8;background:#f2f8ff;}
+  .vm-btn-soft:hover{color:var(--primary);border-color:var(--primary);background:#e8f3ff;}
+  .vm-btn-green{color:#12a05c;border-color:#c5e9d7;background:#fff;}
+  .vm-btn-green:hover{color:#0d8a4d;border-color:#9ed8ba;background:#f3fbf7;}
+  .vm-btn-orange{color:#d9822b;border-color:#f0cfae;background:#fff;}
+  .vm-btn-orange:hover{color:#c47320;border-color:#e8bb8c;background:#fff9f2;}
+  .vm-btn-danger{color:var(--danger);border-color:#f2cdcd;background:#fff;}
+  .vm-btn-danger:hover{background:var(--danger-soft);border-color:#e9b4b4;}
+  .vm-btn-danger[disabled]{color:#c9b4b4;border-color:#f0dede;background:#fff;opacity:.7;cursor:not-allowed;}
+
+  .vm-table{table-layout:auto;min-width:100%;}
+  .vm-table th,.vm-table td{padding:10px 12px;white-space:nowrap;}
+  .vm-table th{font-weight:500;}
+  .vm-table .vm-who{line-height:1.5;}
+  .vm-table .vm-time{color:var(--muted);font-size:11.5px;line-height:1.4;}
+  .vm-table .vm-ellipsis{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .vm-table .vm-money{font-family:var(--mono);font-size:12.5px;}
+  .vm-table .vm-money.red{color:var(--danger);font-weight:600;}
+  .vm-table .vm-op{display:flex;gap:9px;align-items:center;white-space:nowrap;}
+  .vm-table .vm-op .plink{font-weight:400;}
+  .vm-table .vm-op .plink.danger{color:var(--danger);}
+  .vm-table tbody tr.sel{background:#eef5ff;}
+
+  /* 窄窗口下不再让整页横向溢出，表格在自身容器内横向滚动，操作列贴住可视区右侧 */
+  .app{min-width:0;}
+  .vm-table thead tr > th:last-child,
+  .vm-table tbody tr > td:last-child:not([colspan]){
+    position:sticky;right:0;z-index:2;background:#fff;
+    border-left:1px solid var(--line);
+    box-shadow:-10px 0 12px -12px rgba(16,36,64,.55);
+  }
+  .vm-table thead tr > th:last-child{background:#f7f9fc;z-index:3;}
+  .vm-table tbody tr:hover > td:last-child{background:#f8fbff;}
+  .vm-table tbody tr.sel > td:last-child{background:#eef5ff;}
+
+
+  .vm-pager{border-top:1px solid #f0f3f8;padding:12px 16px;gap:9px;}
+  .vm-pager .pg.on{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .vm-pager .pg[data-disabled]{color:#c4ccd8;cursor:not-allowed;border-color:#e8edf4;}
+  .vm-jump{display:inline-flex;align-items:center;gap:6px;margin-left:4px;color:var(--muted);font-size:12.5px;}
+  .vm-jump input{width:46px;height:26px;border:1px solid var(--line-strong);border-radius:3px;text-align:center;outline:none;}
+  .vm-jump input:focus{border-color:var(--primary);}
+
+  /* 表单 */
+  .modal{max-width:92vw;}
+  .vm-form{padding:2px 2px 4px;}
+  .vm-sec{color:var(--primary);font-size:12.5px;font-weight:600;letter-spacing:.2px;
+    padding:6px 0 7px;margin:8px 0 8px;border-bottom:1px solid #eef2f7;display:flex;align-items:center;gap:8px;}
+  .vm-sec::before{content:"";width:3px;height:12px;background:var(--primary);border-radius:2px;}
+  .vm-sec:first-child{margin-top:0;}
+  .vm-form .form-grid{gap:2px 20px;}
+  .vm-form .form-grid.cols2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .vm-form .field{padding:7px 0;}
+  .vm-form .field label{font-size:12.5px;color:#4d5c70;}
+  .vm-form .field input,.vm-form .field select,.vm-form .field textarea{font-size:13px;}
+  .vm-form .field input[disabled],.vm-form .field select[disabled],.vm-form .field textarea[disabled]{background:#f7f9fc;color:#5b6a7d;}
+  .vm-form .hint{color:#a3afbe;font-size:11.5px;line-height:1.5;}
+  .vm-form .field .unit{position:relative;}
+  .vm-form .field .unit input{padding-right:44px;}
+  .vm-form .field .unit em{position:absolute;right:10px;top:9px;font-style:normal;color:#9aa7b8;font-size:12px;}
+  .vm-checkline{display:flex;align-items:center;gap:18px;height:32px;font-size:12.5px;color:#4d5c70;}
+  .vm-checkline label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+  .vm-upload{border:1px dashed #dbe4ef;border-radius:4px;padding:10px 12px;background:#fbfcfe;}
+  .vm-upload .vm-file-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .vm-upload .hint{font-size:11.5px;color:#a3afbe;margin-top:6px;line-height:1.6;}
+  .vm-files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .vm-file{display:inline-flex;align-items:center;gap:6px;background:#eef5ff;color:#3c5d84;border-radius:3px;padding:3px 8px;font-size:11.5px;}
+  .vm-file b{font-weight:400;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .vm-file i{font-style:normal;cursor:pointer;color:#8fa2b8;}
+  .vm-file i:hover{color:var(--danger);}
+
+  /* 年检规则说明 */
+  .vm-rule-box{background:#f4f9ff;border:1px solid #d6e6fb;border-radius:4px;padding:10px 12px;
+    color:#3c5d84;font-size:12px;line-height:1.85;}
+  .vm-rule-box b{color:#1a70d6;}
+  .vm-rule-box .warn{color:#d9822b;}
+  .vm-rule-box .muted{color:#8fa2b8;}
+  .vm-rule-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;}
+  .vm-rule-table th,.vm-rule-table td{border:1px solid #e5ebf4;padding:8px 10px;text-align:left;vertical-align:top;line-height:1.7;}
+  .vm-rule-table th{background:#f7f9fc;color:#4d5c70;font-weight:500;}
+  .vm-rule-table td:first-child{width:210px;color:#1d2733;}
+
+  /* 油卡更多菜单 */
+  .vm-menu{position:fixed;z-index:120;min-width:96px;background:#fff;border:1px solid #e5ebf4;border-radius:4px;
+    box-shadow:0 6px 18px rgba(16,32,60,.14);padding:4px 0;}
+  .vm-menu div{padding:7px 14px;font-size:12.5px;color:#3c4a5c;cursor:pointer;white-space:nowrap;}
+  .vm-menu div:hover{background:#f4f8ff;color:var(--primary);}
+  .vm-menu div.danger{color:var(--danger);}
+  .vm-menu div.danger:hover{background:#fdf1f1;color:var(--danger);}
+
+  /* 导入 */
+  .vm-import-note{background:#f7f9fc;border:1px solid #eef2f7;border-radius:4px;padding:12px 14px;color:#4d5c70;font-size:12.5px;line-height:1.9;}
+  .vm-import-note b{color:#1d2733;}
+  .vm-import-note ul{margin:2px 0 0;padding-left:16px;list-style:disc;}
+  .vm-drop{border:1px dashed #cfd9e6;border-radius:6px;background:#fbfcfe;padding:26px 18px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;}
+  .vm-drop:hover{border-color:#9dc2ee;background:#f6faff;}
+  .vm-drop .ico{width:34px;height:34px;margin:0 auto 8px;color:#a7b5c8;}
+  .vm-drop .t1{color:#4d5c70;font-size:13px;}
+  .vm-drop .t1 em{font-style:normal;color:var(--primary);}
+  .vm-drop .t2{color:#a3afbe;font-size:11.5px;margin-top:6px;}
+  .vm-preview{margin-top:12px;}
+  .vm-preview table{width:100%;border-collapse:collapse;font-size:11.5px;}
+  .vm-preview th,.vm-preview td{border:1px solid #eef2f7;padding:5px 8px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;}
+  .vm-preview th{background:#f7f9fc;color:#7b8798;font-weight:500;}
+  .vm-import-stat{display:flex;gap:16px;padding:8px 0 0;font-size:12px;color:#7b8798;}
+  .vm-import-stat b{color:var(--success);}
+  .vm-import-stat .err{color:var(--danger);}
+  .vm-foot-note{padding:6px 2px 0;color:#a3afbe;font-size:11.5px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/lib/xlsx.full.min.js"></script>
+<script src="车辆数据.js"></script>
+<script src="车辆管理.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '综合管理', page: '车辆管理' });
+  VM.mount(content);
+});
+</script>
+</body>
+</html>
