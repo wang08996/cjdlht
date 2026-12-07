@@ -10,6 +10,8 @@
   .money-cell{font-family:var(--mono);font-size:12.5px;color:#1b2c43;}
   .sub2{display:block;font-size:11.5px;color:#8795a8;margin-top:2px;}
   .rej-reason{color:#d9534f;font-size:11.5px;margin-top:3px;line-height:1.5;}
+  .plink.danger{color:var(--danger);}
+  .ops{gap:8px;flex-wrap:nowrap;}
 </style>
 </head>
 <body>
@@ -73,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<button class="btn" id="btnReset">重置</button>' +
         '<button class="btn btn-primary" id="btnNew">+ 新增日完工</button></div></div>' +
       '<div class="table-wrap"><table class="table">' +
-      '<colgroup><col style="width:4%"><col style="width:9%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:10%"><col style="width:15%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:10%"></colgroup>' +
+      '<colgroup><col style="width:4%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:8%"><col style="width:9%"><col style="width:13%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:10%"></colgroup>' +
       '<thead><tr><th class="center">序号</th><th class="center">日期</th><th class="center">作业组</th><th class="center">部门</th><th class="center">填表人</th><th class="center">填报时间</th><th>涉及项目</th><th class="center">上场人数</th><th class="center">人天</th><th class="center">外协金额</th><th class="center">完成产值</th><th class="center">状态 / 操作</th></tr></thead><tbody>';
 
     if (!list.length) h += '<tr><td colspan="12" class="table-empty">没有符合条件的日完工记录</td></tr>';
@@ -85,6 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<span class="plink" data-view="' + r.date + '|' + r.group + '">查看</span>' +
         (editable ? '<span class="plink" data-edit="' + r.date + '|' + r.group + '">修改</span>' : '') +
         (r.status === 'wait' ? '<span class="plink" data-withdraw="' + r.id + '">撤回</span>' : '') +
+        (r.status === 'draft' ? '<span class="plink danger" data-del="' + r.id + '">删除</span>' : '') +
         '</div>';
       h += '<tr>' +
         '<td class="center num">' + (i + 1) + '</td>' +
@@ -148,6 +151,25 @@ document.addEventListener('DOMContentLoaded', function () {
           D.saveDayDoneRecords();
           render(); CJ.toast('已撤回为草稿');
         }, '撤回');
+      };
+    });
+
+    // 删除草稿：只有草稿态可删，删除后该日期 + 作业组可重新填报
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.dataset.del;
+        var rec = D.DONE_RECORDS.filter(function (r) { return r.id === id; })[0];
+        if (!rec) return;
+        if (rec.status !== 'draft') return CJ.toast('已提交的完工单不能删除');
+        var t = D.doneTotals(rec.data);
+        CJ.confirm('删除 ' + rec.date + ' ' + groupName(rec.group) + ' 的草稿？涉及 ' + t.proj +
+          ' 个项目、' + t.head + ' 人、人天 ' + D.trimNum(t.days) + '，删除后不可恢复。', function () {
+          for (var i = 0; i < D.DONE_RECORDS.length; i++) {
+            if (D.DONE_RECORDS[i].id === id) { D.DONE_RECORDS.splice(i, 1); break; }
+          }
+          D.saveDayDoneRecords();
+          render(); CJ.toast('草稿已删除');
+        }, '删除');
       };
     });
   }
