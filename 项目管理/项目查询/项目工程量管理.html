@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 项目工程量管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../框架/框架.css">
+<style>
+  /* ================= 列表 ================= */
+  .lp-card{padding:0;overflow:hidden;}
+  .lp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 22px;padding:16px 18px 2px;}
+  .lp-item{display:flex;align-items:center;gap:8px;min-width:0;}
+  .lp-item label{flex:0 0 76px;text-align:right;font-size:12.5px;color:#4d5c70;white-space:nowrap;}
+  .lp-item input,.lp-item select{flex:1;min-width:0;height:30px;border:1px solid #dbe4ef;border-radius:4px;
+    padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;}
+  .lp-item input::placeholder{color:#aab4c3;}
+  .lp-item input:focus,.lp-item select:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 2px rgba(26,112,214,.07);}
+  .lp-actions{grid-column:3 / span 2;display:flex;align-items:center;gap:10px;padding:6px 0 16px 8px;}
+  .lp-actions .btn{display:inline-flex;align-items:center;gap:5px;}
+  .btn-add{background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary);}
+  .btn-add:hover{background:#e2efff;border-color:var(--primary);color:var(--primary);}
+  .lp-head{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #ebeef5;flex-wrap:wrap;}
+  .lp-title{font-size:14px;font-weight:600;color:var(--primary);display:flex;align-items:center;gap:8px;}
+  .lp-title::before{content:"";width:3px;height:13px;background:var(--primary);border-radius:2px;}
+  .lp-stat{font-size:12.5px;color:#7b8899;}
+  .lp-stat b{font-family:var(--mono);color:#1d2733;margin:0 3px;}
+  .lp-head .grow{flex:1;}
+
+  .tb-wrap{overflow-x:auto;}
+  .tb{width:100%;min-width:1674px;border-collapse:separate;border-spacing:0;table-layout:fixed;}
+  .tb th{background:#fff;color:#909399;font-weight:600;font-size:13px;text-align:center;
+    padding:11px 10px;border-bottom:1px solid #ebeef5;white-space:nowrap;}
+  .tb td{padding:10px;border-bottom:1px solid #ebeef5;font-size:13px;color:#606266;vertical-align:middle;}
+  .tb tbody tr:hover td{background:#f7fafd;}
+  .tb .center{text-align:center;}
+  .tb .right{text-align:right;}
+  .tb .mono{font-family:var(--mono);font-size:12px;color:#5b6a7d;}
+  .tb .cell2{line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tb .tag{height:22px;padding:0 8px;font-size:12px;}
+  .tb th.c-ops,.tb td.c-ops{position:sticky;right:0;background:#fff;box-shadow:-8px 0 12px -10px rgba(0,0,0,.18);}
+  .tb th.c-ops{z-index:3;}
+  .tb td.c-ops{z-index:2;}
+  .tb tbody tr:hover td.c-ops{background:#f7fafd;}
+  .tb .ops{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;white-space:nowrap;}
+  .lnk{color:var(--primary);cursor:pointer;font-size:12px;white-space:nowrap;}
+  .lnk:hover{text-decoration:underline;}
+  .lnk.danger{color:var(--danger);}
+  .lnk.warn{color:var(--warning);}
+  .lnk.disabled{color:#c0c4cc;cursor:not-allowed;text-decoration:none;}
+  .money-cell{color:#e63a3a;font-weight:600;font-family:var(--mono);font-size:12.5px;}
+  .money-cell.sm{font-weight:500;color:#e63a3a;}
+  .pct{display:inline-block;margin-left:8px;color:#6b7787;font-family:var(--mono);font-size:12px;}
+  .pct.over{color:#e54d42;font-weight:700;}
+  .creator{line-height:1.45;}
+  .creator span{display:block;color:#98a2b3;font-size:11px;margin-top:1px;}
+  .lp-foot{display:flex;align-items:center;gap:8px;padding:12px 16px;font-size:12.5px;color:#7b8899;}
+  .lp-foot .grow{flex:1;}
+  .pg{min-width:28px;height:28px;border:1px solid #dbe4ef;border-radius:3px;background:#fff;color:#4d5c70;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12.5px;padding:0 8px;}
+  .pg:hover{border-color:var(--primary-line);color:var(--primary);}
+  .pg.cur{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .pg[disabled]{opacity:.45;cursor:not-allowed;}
+  .lp-foot select{height:28px;border:1px solid #dbe4ef;border-radius:3px;background:#fff;color:#4d5c70;font-size:12.5px;}
+  .lp-foot input{width:44px;height:28px;border:1px solid #dbe4ef;border-radius:3px;text-align:center;font-size:12.5px;color:#4d5c70;}
+
+  /* ================= 详情 ================= */
+  .dt-bar{display:flex;align-items:center;gap:12px;padding:13px 18px;background:#fff;border-bottom:1px solid #ebeef5;}
+  .dt-back{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:#4d5c70;cursor:pointer;
+    padding:4px 9px;border:1px solid #dbe4ef;border-radius:4px;background:#fff;}
+  .dt-back:hover{color:var(--primary);border-color:var(--primary-line);}
+  .dt-title{font-size:16px;font-weight:600;color:#1d2733;}
+  .dt-wrap{padding:14px 18px 22px;}
+  .dinfo{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;}
+  .dinfo th{width:132px;text-align:right;padding:9px 14px;background:#fafbfd;border:1px solid #ebeef5;
+    font-weight:400;font-size:12.5px;color:#606266;}
+  .dinfo td{padding:9px 14px;border:1px solid #ebeef5;font-size:13px;color:#1d2733;word-break:break-all;}
+  .dt-sec{display:flex;align-items:center;gap:10px;margin:18px 0 9px;font-size:13.5px;font-weight:600;color:#1d2733;}
+  .dt-sec::before{content:"";width:3px;height:12px;background:var(--primary);border-radius:2px;}
+  .dt-sec .demo-tip{margin-left:auto;font-weight:400;font-size:11.5px;color:#98a2b3;}
+  .dt-sec .lnk{margin-left:8px;}
+  .dtbl-view{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;}
+  .dtbl-view th{background:#fafbfd;color:#606266;font-weight:600;font-size:12.5px;padding:9px 8px;
+    border:1px solid #ebeef5;text-align:center;}
+  .dtbl-view td{padding:8px;border:1px solid #ebeef5;font-size:12.5px;color:#303133;}
+  .dt-total{text-align:right;padding:10px 6px 0;font-size:13px;color:#606266;}
+  .dt-total b{color:#e63a3a;font-family:var(--mono);font-size:14px;margin-left:6px;}
+  .tl{position:relative;padding:4px 0 0 4px;}
+  .tl-item{display:flex;gap:12px;position:relative;padding-bottom:16px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-dot{width:26px;height:26px;border-radius:50%;flex:0 0 26px;display:flex;align-items:center;
+    justify-content:center;font-size:12px;color:#fff;z-index:1;line-height:1;}
+  .tl-dot.done{background:#00b32a;}
+  .tl-dot.cur{background:#448ef7;}
+  .tl-dot.reject{background:#f56c6c;}
+  .tl-dot.withdraw{background:#e6a23c;}
+  .tl-dot.wait{background:#dcdfe6;color:#fff;}
+  .tl-line{position:absolute;left:12px;top:22px;bottom:-4px;width:2px;background:#dbe2ec;z-index:0;}
+  .tl-body{flex:1;min-width:0;padding-top:2px;}
+  .tl-name{font-size:13px;font-weight:600;color:#1d2733;display:flex;align-items:center;gap:8px;}
+  .tl-name .tag{height:20px;padding:0 7px;font-size:11.5px;}
+  .tl-meta{font-size:12px;color:#909399;margin-top:4px;}
+  .tl-note{margin-top:7px;background:#f7f8fa;border-radius:4px;padding:7px 10px;font-size:12.5px;
+    color:#606266;line-height:1.7;}
+  .tl-empty{padding:14px 4px;color:#909399;font-size:12.5px;}
+
+  /* ================= 新增/修改 ================= */
+  .pm{font-size:13px;}
+  .fg2{display:grid;grid-template-columns:1fr 1fr;gap:2px 26px;}
+  .fg2 .field{padding:6px 0;}
+  .field.span2{grid-column:1 / -1;}
+  .field .ro{background:#f6f8fb;color:#6b7787;}
+  .money-input{color:#e63a3a;font-weight:600;font-family:var(--mono);}
+  .cnt{text-align:right;font-size:11.5px;color:#aab4c3;}
+  .att-box{border:1px solid #e6ebf2;border-radius:5px;padding:9px 11px;background:#fbfcfe;}
+  .att-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .att-list .none{color:#aab4c3;font-size:12px;}
+  .att-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;
+    border-radius:3px;padding:3px 8px;font-size:12px;color:#4d5c70;max-width:320px;}
+  .att-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .att-chip .x{color:#98a2b3;cursor:pointer;font-size:13px;line-height:1;}
+  .att-chip .x:hover{color:var(--danger);}
+  .att-act{display:flex;align-items:center;gap:10px;}
+  .hint{color:#98a2b3;font-size:12px;}
+  .sec-t{display:flex;align-items:center;gap:10px;margin:16px 0 10px;padding-top:14px;
+    border-top:1px dashed #ebeef5;font-size:13px;font-weight:600;color:#1d2733;}
+  .dtl-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .dtbl{width:100%;border-collapse:collapse;table-layout:fixed;}
+  .dtbl th{background:#fafbfd;color:#606266;font-weight:600;font-size:12.5px;padding:8px 6px;
+    border:1px solid #ebeef5;text-align:center;}
+  .dtbl td{border:1px solid #ebeef5;padding:3px 4px;vertical-align:middle;}
+  .dtbl td.center{text-align:center;color:#909399;font-size:12px;}
+  .dtbl input{width:100%;height:28px;border:1px solid transparent;border-radius:3px;padding:0 6px;
+    font-size:12.5px;color:#1d2733;background:transparent;box-sizing:border-box;}
+  .dtbl input:hover{border-color:#e6ebf2;background:#fff;}
+  .dtbl input:focus{border-color:var(--primary);background:#fff;outline:none;box-shadow:0 0 0 2px rgba(26,112,214,.07);}
+  .dtbl input.num{text-align:right;font-family:var(--mono);}
+  .dtbl input.money-input{color:#e63a3a;font-weight:600;}
+  .dtbl-empty{text-align:center;color:#aab4c3;font-size:12.5px;padding:22px 0;}
+  .dtl-total{text-align:right;padding:9px 4px 0;font-size:13px;color:#606266;}
+  .dtl-total b{color:#e63a3a;font-family:var(--mono);font-size:14px;margin-left:6px;}
+
+  /* ================= Excel 导入 ================= */
+  .imp-tip{background:#f8fafc;border:1px solid #ebeef5;border-radius:5px;padding:10px 12px;
+    font-size:12.5px;color:#606266;line-height:1.95;}
+  .imp-red{color:#e63a3a;font-weight:600;}
+  .imp-black{color:#303133;font-weight:600;}
+  .imp-tpl{margin:12px 0 8px;font-size:12.5px;color:#909399;}
+  .imp-drop{border:1px dashed #c9d6e6;border-radius:6px;padding:24px 12px;text-align:center;
+    color:#7b8899;cursor:pointer;background:#fbfcfe;transition:border-color .15s,background .15s;}
+  .imp-drop:hover,.imp-drop.over{border-color:var(--primary);background:#f2f8ff;}
+  .imp-ico{font-size:24px;color:#a9b8ca;line-height:1;margin-bottom:8px;}
+  .imp-drop .t{font-size:12.5px;color:#4d5c70;}
+  .imp-drop .sub{font-size:11.5px;color:#aab4c3;margin-top:6px;}
+
+  /* ================= 提交审核 ================= */
+  .fa-flow{padding:2px 2px 6px;}
+  .fa-node{display:flex;gap:12px;position:relative;padding-bottom:18px;}
+  .fa-node:last-child{padding-bottom:0;}
+  .fa-dot{width:26px;height:26px;border-radius:50%;flex:0 0 26px;display:flex;align-items:center;
+    justify-content:center;font-size:12px;color:#fff;background:#dcdfe6;}
+  .fa-dot.done{background:#00b32a;}
+  .fa-dot.cur{background:#448ef7;}
+  .fa-line{position:absolute;left:12px;top:22px;bottom:-4px;width:2px;background:#dbe2ec;}
+  .fa-body{flex:1;min-width:0;padding-top:3px;}
+  .fa-nm{font-size:13px;font-weight:600;color:#1d2733;}
+  .fa-mt{font-size:12px;color:#909399;margin-top:3px;}
+  .fa-select{margin-top:8px;width:100%;height:30px;border:1px solid #dbe4ef;border-radius:4px;
+    padding:0 9px;font-size:12.5px;color:#1d2733;background:#fff;}
+  .fa-info{margin-top:14px;background:#f8fafc;border:1px solid #ebeef5;border-radius:5px;padding:9px 12px;
+    font-size:12.5px;color:#606266;line-height:2;}
+  .fa-info b{color:#1d2733;font-weight:500;font-family:var(--mono);}
+
+  /* ================= 完成情况 ================= */
+  .dtbl-wrap{overflow-x:auto;}
+  .dtbl-view.wide{min-width:1150px;}
+  .prog{display:flex;align-items:center;gap:6px;justify-content:flex-end;width:auto;white-space:nowrap;}
+  .prog-bar{width:40px;height:6px;border-radius:3px;background:#eef2f7;overflow:hidden;flex:0 0 40px;}
+  .prog-bar i{display:block;height:100%;border-radius:3px;background:#448ef7;}
+  .prog-bar.warn i{background:#e6a23c;}
+  .prog-bar.over i{background:#e54d42;}
+  .prog-bar.full i{background:#00b32a;}
+  .prog-num{font-family:var(--mono);font-size:11.5px;color:#4d5c70;min-width:34px;text-align:right;}
+  .prog-num.over{color:#e54d42;font-weight:700;}
+  .prog-num.full{color:#00994d;font-weight:700;}
+  .done-link{white-space:nowrap;}
+  .dt-total .sep{color:#dde3ec;margin:0 10px;}
+  .dt-total b.ok{color:#00994d;}
+  .dt-total b.over{color:#e54d42;}
+  .cmp-bar{display:flex;align-items:center;gap:18px;background:#f8fafc;border:1px solid #ebeef5;
+    border-radius:5px;padding:9px 12px;margin:0 0 10px;font-size:12.5px;color:#606266;flex-wrap:wrap;}
+  .cmp-bar span b{font-family:var(--mono);color:#1d2733;}
+  .cmp-pend{margin-top:8px;background:#fff8ea;border:1px solid #f5e2b6;border-radius:4px;
+    padding:7px 10px;font-size:12.5px;color:#a26b00;}
+  .cmp-row-pend td{color:#a8b0bd;}
+  .cmp-empty{padding:26px 0;text-align:center;color:#aab4c3;font-size:12.5px;}
+  .cmp-foot{margin-top:10px;font-size:12.5px;color:#606266;}
+  .dt-pct{font-family:var(--mono);font-weight:600;color:#1d2733;}
+  .dt-pct.over{color:#e54d42;}
+  .dt-pct.full{color:#00994d;}
+  .dt-left{color:#909399;font-size:12px;margin-left:10px;}
+</style>
+</head>
+<body>
+<script src="../../框架/菜单.js"></script>
+<script src="../../框架/框架.js"></script>
+<script src="../../框架/现场数据.js"></script>
+<script src="../../框架/lib/xlsx-js-style.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var content = CJ.init({ module: '项目管理', sub: '项目查询', page: '项目工程量管理' });
+
+  /* ==================== 基础主数据 ==================== */
+  var COMPS = ['集团总部', '郴州公司', '常德公司', '长沙公司'];
+  var DEPTS = ['电网建设运维管理中心', '新能源管理中心', '设计管理中心', '工程管理中心', '综合管理中心', '经营管理中心'];
+  var APPROVERS = ['张君彦', '刘洋', '高诗琼', '王建国', '黄曦'];
+
+  var PROJECTS = [
+    { id: 36, name: '郴州市冠达石油有限公司176kW分布式光伏发电项目', code: 'XM20260927000002', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '郴州市冠达石油有限公司176kW分布式光伏发电项目合同', camt: 500000, parent: '' },
+    { id: 47, name: '郴州市林邑大厦新能源项目1023', code: 'CJXNY-2026-12', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '郴州市林邑大厦新能源项目合同', camt: 200000, parent: '' },
+    { id: 50, name: '测试项目1029', code: 'test1029', branch: '郴州公司', dept: '电网建设运维管理中心', owner: '国网湖南省电力有限公司安仁县供电分公司', cname: '测试项目1029合同', camt: 100000, parent: '' },
+    { id: 52, name: '1207测试项目', code: '1207', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '1207测试项目合同', camt: 100000, parent: '' },
+    { id: 41, name: '电网项目102', code: '103', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州瑞福电力小水电发展有限责任公司', cname: '国网资兴配电项目合同', camt: 800000, parent: '' },
+    { id: 31, name: '项目数据权限-电网建设运维管理', code: '092400003', branch: '郴州公司', dept: '电网建设运维管理中心', owner: '国网湖南省电力有限公司安仁县供电分公司', cname: '电网项目合同924', camt: 28000, parent: '' },
+    { id: 42, name: '测试项目1010', code: '092266', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '测试项目1010承包合同', camt: 1000000, parent: '' },
+    { id: 35, name: '国网0927', code: '09270001', branch: '郴州公司', dept: '电网建设运维管理中心', owner: '国网湖南省电力有限公司安仁县供电分公司', cname: '国网0927合同', camt: 100000, parent: '' },
+    { id: 51, name: '1223344', code: '122', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '123654', camt: 5999, parent: '' },
+    { id: 49, name: '测试项目1026', code: '369564596', branch: '郴州公司', dept: '新能源管理中心', owner: '郴州市新能源科技集团有限公司', cname: '', camt: 0, parent: '' },
+    { id: 25, name: '澄迈、美兰服务区0.7MWp分布式光储项目设计采购施工总承包(EPC)', code: 'CJSG-JT-2026-jy24', branch: '集团总部', dept: '经营管理中心', owner: '海南省交投商业集团有限公司', cname: '澄迈、美兰服务区0.7MWp分布式光储项目EPC合同', camt: 2380000, parent: '' },
+    { id: 37, name: '新能源项目0928', code: '09280001', branch: '郴州公司', dept: '新能源管理中心', owner: '国网湖南省电力有限公司安仁县供电分公司', cname: '新能源项目0928合同', camt: 100000, parent: '' },
+    { id: 61, name: '常德西洞庭工业园屋顶分布式光伏项目', code: 'CJXNY-2026-31', branch: '常德公司', dept: '新能源管理中心', owner: '常德西洞庭工业园区管理委员会', cname: '常德西洞庭屋顶分布式光伏EPC合同', camt: 1680000, parent: '' },
+    { id: 62, name: '长沙望城配网改造工程', code: 'CJDW-2026-22', branch: '长沙公司', dept: '电网建设运维管理中心', owner: '国网湖南省电力有限公司望城区供电分公司', cname: '长沙望城配网改造施工合同', camt: 920000, parent: '' }
+  ];
+
+  var ST = {
+    DRAFT: { label: '待提交审核', tag: 'tag-gray' },
+    SUBMITTED: { label: '已提交待审核', tag: 'tag-orange' },
+    REVIEWING: { label: '审核中', tag: 'tag-orange' },
+    REJECTED: { label: '已驳回', tag: 'tag-red' },
+    COMPLETED: { label: '已完成', tag: 'tag-green' }
+  };
+
+  var STORE_KEY = 'cjdl_project_quantity_v1';
+
+  /* ==================== 工具 ==================== */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function pad(n, w) {
+    var s = String(n);
+    while (s.length < (w || 2)) s = '0' + s;
+    return s;
+  }
+  function num(v) {
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    var s = String(v == null ? '' : v).replace(/,/g, '').trim();
+    if (!s) return 0;
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function r2(v) { return Math.round(num(v) * 100) / 100; }
+  function m0(v) {
+    return num(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtQ(v) {
+    if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '';
+    return Number(v).toFixed(2);
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o || null)); }
+  function findProj(id) {
+    for (var i = 0; i < PROJECTS.length; i++) if (String(PROJECTS[i].id) === String(id)) return PROJECTS[i];
+    return null;
+  }
+  function fmtDT(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function nowText() { return fmtDT(new Date()); }
+  function parseTime(s) {
+    if (!s) return null;
+    var p = String(s).split(' '), d = (p[0] || '').split('-'), t = (p[1] || '00:00:00').split(':');
+    if (d.length < 3) return null;
+    return new Date(+d[0], +d[1] - 1, +d[2], +(t[0] || 0), +(t[1] || 0), +(t[2] || 0));
+  }
+  function addMin(s, n) {
+    var d = parseTime(s);
+    if (!d) return '';
+    d.setMinutes(d.getMinutes() + n);
+    return fmtDT(d);
+  }
+  function shortTime(s) { return String(s || '').slice(0, 16); }
+
+  /* ==================== 数据 ==================== */
+  var SEEDS = [
+    {
+      no: 'GCL202611240001', pid: 36, status: 'COMPLETED', creator: '刘洋', ctime: '2026-11-24 09:12:36',
+      approver: '张君彦', pct: 0.7, remark: '按屋面实际排布调整组件数量，已与业主确认。',
+      items: [
+        ['光伏组件安装', '块', 320, 85], ['组件支架安装', '套', 1, 18600],
+        ['组串式逆变器安装', '台', 2, 4200], ['直流电缆敷设（PV1-F 4mm²）', '米', 1800, 6.5],
+        ['交流电缆敷设（YJV-4×25）', '米', 620, 18], ['并网配电箱安装', '台', 1, 5600],
+        ['接地系统施工', '项', 1, 4800], ['系统调试及并网验收', '项', 1, 9000]
+      ]
+    },
+    {
+      no: 'GCL202611260002', pid: 47, status: 'REVIEWING', creator: '王春海', ctime: '2026-11-26 14:20:08',
+      approver: '张君彦', pct: 0, remark: '林邑大厦屋面光伏工程量，含防水恢复。',
+      items: [
+        ['屋面防水处理', '平方米', 420, 45], ['光伏支架基础制作', '个', 96, 120],
+        ['光伏组件安装', '块', 168, 80], ['组串式逆变器安装', '台', 1, 3800],
+        ['电缆桥架安装', '米', 210, 42], ['并网调试', '项', 1, 6500]
+      ]
+    },
+    {
+      no: 'GCL202612070001', pid: 52, status: 'COMPLETED', creator: '郴江管理员2', ctime: '2026-12-07 10:05:12',
+      approver: '刘洋', pct: 0, remark: '',
+      items: [['工程1开挖', '方', 10, 600], ['工程2立杠', '根', 2, 500], ['工程3挖机', '台班', 1, 800]]
+    },
+    {
+      no: 'GCL202612070002', pid: 50, status: 'COMPLETED', creator: '郴江管理员2', ctime: '2026-12-07 10:07:59',
+      approver: '刘洋', pct: 0, remark: '12',
+      items: [['工程量1开挖', '方', 10, 500], ['工程量2整地基', '平方', 15, 100], ['工程里3立杠', '根', 80, 20]]
+    },
+    {
+      no: 'GCL202611200003', pid: 41, status: 'COMPLETED', creator: '黄曦', ctime: '2026-11-20 08:41:22',
+      approver: '高诗琼', pct: 0.6, remark: '资兴片区10kV线路及台变工程量，按现场签证计量。',
+      items: [
+        ['10kV架空线路架设', '千米', 3.2, 42000], ['电杆组立（Φ190×12m）', '基', 68, 850],
+        ['拉线制作安装', '组', 24, 320], ['柱上开关安装', '台', 6, 4200],
+        ['电缆敷设（YJV22-3×240）', '米', 480, 96], ['配电变压器安装（S13-M-200kVA）', '台', 2, 12800]
+      ]
+    },
+    {
+      no: 'GCL202611180004', pid: 31, status: 'COMPLETED', creator: '王春海', ctime: '2026-11-18 16:05:40',
+      approver: '王建国', pct: 1, remark: '低压整改及户表更换，已全部完工。',
+      items: [
+        ['低压线路整改', '米', 1200, 12], ['电能表更换', '只', 320, 18],
+        ['表箱安装', '个', 36, 90], ['户表接线及调试', '户', 320, 8]
+      ]
+    },
+    {
+      no: 'GCL202612010005', pid: 42, status: 'SUBMITTED', creator: '刘洋', ctime: '2026-12-01 11:30:15',
+      approver: '高诗琼', pct: 0, remark: '测试项目1010主体工程量，含升压站设备安装。',
+      items: [
+        ['土建基础施工', '项', 1, 86000], ['钢结构支架安装', '吨', 42, 9800],
+        ['光伏组件安装', '块', 1260, 82], ['集中式逆变器安装', '台', 4, 26000],
+        ['35kV升压站设备安装', '项', 1, 128000], ['高压电缆敷设', '米', 860, 128]
+      ]
+    },
+    {
+      no: 'GCL202612030006', pid: 35, status: 'DRAFT', creator: '王春海', ctime: '2026-12-03 09:26:51',
+      pct: 0, remark: '台区改造工程量，待补充现场照片后提交。',
+      items: [['台区低压改造', '个', 3, 8600], ['电缆分支箱安装', '台', 4, 3200], ['低压电缆敷设', '米', 900, 26]]
+    },
+    {
+      no: 'GCL202611280007', pid: 51, status: 'REJECTED', creator: '郴江管理员2', ctime: '2026-11-28 15:02:33',
+      approver: '张君彦', pct: 0, reason: '工程量金额超出合同金额（5,999.00），请核实后重新提交',
+      remark: '临时增加配电箱更换。',
+      items: [['配电箱更换', '台', 2, 1600], ['线路检修', '米', 300, 12]]
+    },
+    {
+      no: 'GCL202612060008', pid: 49, status: 'DRAFT', creator: '王春海', ctime: '2026-12-06 17:08:20',
+      pct: 0, remark: '',
+      items: [['临时用电线路敷设', '米', 260, 22], ['配电柜安装', '台', 1, 3800], ['现场勘查及方案编制', '项', 1, 2600]]
+    },
+    {
+      no: 'GCL202611300009', pid: 25, status: 'SUBMITTED', creator: '刘洋', ctime: '2026-11-30 10:15:44',
+      approver: '王建国', pct: 0, remark: 'EPC总承包工程量清单，含储能及升压变。',
+      items: [
+        ['光伏组件安装', '块', 1240, 88], ['支架及基础', '套', 2, 68000],
+        ['储能柜安装（215kWh）', '台', 4, 96000], ['变流器（PCS）安装', '台', 4, 42000],
+        ['中压电缆敷设', '米', 1600, 135], ['升压变安装', '台', 2, 86000],
+        ['监控系统安装调试', '项', 1, 68000], ['土建及道路恢复', '项', 1, 92000]
+      ]
+    },
+    {
+      no: 'GCL202612040010', pid: 37, status: 'COMPLETED', creator: '张君彦', ctime: '2026-12-04 13:47:05',
+      approver: '高诗琼', pct: 0.3, remark: '',
+      items: [['0.4kV线路架设', '米', 800, 28], ['计量装置安装', '套', 1, 3600], ['电缆头制作', '个', 12, 260]]
+    },
+    {
+      no: 'GCL202611150011', pid: 61, status: 'COMPLETED', creator: '黄曦', ctime: '2026-11-15 09:03:11',
+      approver: '张君彦', pct: 0.45, remark: '常德西洞庭园区屋顶光伏，分两个屋面实施。',
+      items: [
+        ['屋面光伏组件安装', '块', 2860, 84], ['铝合金支架安装', '套', 1, 156000],
+        ['组串逆变器安装', '台', 18, 8600], ['直流侧电缆敷设', '米', 6800, 5.8],
+        ['交流侧电缆敷设', '米', 1200, 42], ['并网柜安装', '台', 4, 18600],
+        ['防雷接地', '项', 1, 26000], ['系统调试及并网', '项', 1, 46000]
+      ]
+    },
+    {
+      no: 'GCL202612050012', pid: 62, status: 'REVIEWING', creator: '王春海', ctime: '2026-12-05 10:31:29',
+      approver: '王建国', pct: 0, remark: '望城配网改造，含环网柜及自动化终端。',
+      items: [
+        ['10kV电缆敷设', '米', 2600, 108], ['环网柜安装', '台', 6, 32000],
+        ['电缆终端制作', '套', 18, 1600], ['土建排管施工', '米', 1800, 96],
+        ['配电自动化终端安装', '套', 12, 8600]
+      ]
+    }
+  ];
+
+  function buildFlow(rec, s) {
+    if (rec.status === 'DRAFT') return [];
+    var nodes = [{ name: '发起人', type: 'start', user: rec.creator, time: rec.createTime, status: 'done', note: '' }];
+    if (rec.status === 'COMPLETED') {
+      nodes.push({ name: '审批人', type: 'approve', user: s.approver || '张君彦', time: addMin(rec.createTime, 35), status: 'done', note: '审批意见：同意，工程量清单与现场实际相符' });
+      nodes.push({ name: '结束', type: 'end', user: '', time: addMin(rec.createTime, 36), status: 'done', note: '' });
+    } else if (rec.status === 'REJECTED') {
+      nodes.push({ name: '审批人', type: 'approve', user: s.approver || '张君彦', time: addMin(rec.createTime, 120), status: 'reject', note: '审批意见：' + (s.reason || '请核实后重新提交') });
+      nodes.push({ name: '结束', type: 'end', user: '', time: addMin(rec.createTime, 121), status: 'done', note: '流程结束（驳回）' });
+    } else {
+      nodes.push({ name: '审批人', type: 'approve', user: s.approver || '', time: '', status: 'cur', note: '' });
+      nodes.push({ name: '结束', type: 'end', user: '', time: '', status: 'wait', note: '' });
+    }
+    return nodes;
+  }
+
+  function buildSeed() {
+    var out = [];
+    SEEDS.forEach(function (s, idx) {
+      var p = findProj(s.pid);
+      var items = s.items.map(function (t, i) {
+        var q = num(t[2]), up = num(t[3]);
+        return { qid: s.no + '-' + pad(i + 1, 2), constructionName: t[0], unit: t[1], quantity: q, unitPrice: up, amount: r2(q * up), remark: t[4] || '' };
+      });
+      var qamt = r2(items.reduce(function (a, b) { return a + num(b.amount); }, 0));
+      var done = r2(qamt * (s.pct || 0));
+      var rec = {
+        id: idx + 1, quantityNo: s.no,
+        projectId: p.id, projectName: p.name, projectCode: p.code, parentProjectName: p.parent || '',
+        contractName: p.cname || '', contractAmount: p.camt || 0,
+        branchDeptName: p.branch, ownerDeptName: p.dept, ownerUnit: p.owner,
+        quantityAmount: qamt, completedAmount: done,
+        progress: qamt ? r2(done / qamt * 100) : 0,
+        status: s.status,
+        currentApprovalNode: s.status === 'COMPLETED' ? '审批通过'
+          : ((s.status === 'SUBMITTED' || s.status === 'REVIEWING') ? (s.approver || '') : ''),
+        creator: s.creator, createTime: s.ctime, remark: s.remark || '',
+        attachments: [], items: items, approver: s.approver || '', reason: s.reason || '',
+        canCancel: (s.status === 'SUBMITTED' || s.status === 'REVIEWING')
+      };
+      rec.flow = buildFlow(rec, s);
+      out.push(rec);
+    });
+    return out;
+  }
+
+  var DATA = loadStore();
+
+  /* ==================== 完成情况（唯一来源：现场管理·日完工） ==================== */
+  var CJS = window.CJS || null;
+  var CMP_SEED_KEY = 'cjdl_pq_cmp_seed_v1';
+
+  function qidOfItem(rec, it, i) {
+    return it.qid || ((rec.quantityNo || 'GCL') + '-' + pad(i + 1, 2));
+  }
+  function ensureQids() {
+    var changed = false;
+    DATA.forEach(function (rec) {
+      (rec.items || []).forEach(function (it, i) {
+        if (!it.qid) { it.qid = qidOfItem(rec, it, i); changed = true; }
+      });
+    });
+    if (changed) writeStore();
+  }
+  function groupName(g) { return g === 'yx' ? '营销组' : '配网组'; }
+
+  function cmpRows(qid) {
+    var rows = [];
+    if (!CJS || !qid) return rows;
+    (CJS.DONE_RECORDS || []).forEach(function (dr) {
+      ((dr.data && dr.data.output) || []).forEach(function (o) {
+        if (String(o.qid || '') !== String(qid)) return;
+        var q = num(o.qty), p = num(o.price);
+        var st = (CJS.DONE_STATUS || {})[dr.status] || {};
+        rows.push({
+          date: dr.date, group: dr.group, groupName: groupName(dr.group),
+          qty: q, price: p, amount: r2(q * p),
+          status: dr.status, statusText: st.t || dr.status, tag: st.cls || 'tag-gray',
+          owner: dr.owner || '', audit: dr.audit || ''
+        });
+      });
+    });
+    rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    return rows;
+  }
+
+  function itemStat(rec, it, i) {
+    var qid = qidOfItem(rec, it, i);
+    var rows = cmpRows(qid);
+    var ok = rows.filter(function (r) { return r.status === 'pass'; });
+    var qty = r2(ok.reduce(function (a, r) { return a + r.qty; }, 0));
+    var amount = r2(ok.reduce(function (a, r) { return a + r.qty * num(it.unitPrice); }, 0));
+    var pct = num(it.amount) ? r2(amount / num(it.amount) * 100)
+      : (num(it.quantity) ? r2(qty / num(it.quantity) * 100) : 0);
+    var pend = rows.filter(function (r) { return r.status !== 'pass'; });
+    return {
+      qid: qid, rows: rows, okRows: ok, qty: qty, amount: amount, pct: pct,
+      pending: pend.length,
+      pendingAmount: r2(pend.reduce(function (a, r) { return a + r.qty * num(it.unitPrice); }, 0))
+    };
+  }
+
+  function recStat(rec) {
+    var amount = 0;
+    (rec.items || []).forEach(function (it, i) { amount += itemStat(rec, it, i).amount; });
+    amount = r2(amount);
+    var pct = num(rec.quantityAmount) ? r2(amount / num(rec.quantityAmount) * 100) : 0;
+    return { amount: amount, pct: pct, left: r2(num(rec.quantityAmount) - amount) };
+  }
+
+  function pctHtml(p) {
+    var over = p > 100.05, full = !over && p >= 99.995;
+    var cls = over ? 'over' : (full ? 'full' : '');
+    var bar = over ? 'over' : (full ? 'full' : '');
+    var w = Math.max(0, Math.min(100, p));
+    return '<div class="prog"><span class="prog-bar ' + bar + '"><i style="width:' + w.toFixed(1) + '%"></i></span>' +
+      '<span class="prog-num ' + cls + '">' + pctText(p) + '</span></div>';
+  }
+  function pctText(p) { return Math.round(num(p)) + '%'; }
+
+  /* 演示：把几条清单的完成量写成日完工记录（仅首次进入铺一次，不覆盖已有单据） */
+  function seedDemoCompletions() {
+    if (!CJS) return;
+    try { if (localStorage.getItem(CMP_SEED_KEY) === '1') return; } catch (e) { }
+    var plans = [
+      { no: 'GCL202611240001', date: '2026-11-28', group: 'pw', qty: [224, 1, 1, 1260, 434, 1, 0, 0] },
+      { no: 'GCL202611180004', date: '2026-11-30', group: 'pw', qty: [1200, 320, 36, 320] },
+      { no: 'GCL202612040010', date: '2026-12-03', group: 'pw', qty: [240, 0, 3] },
+      { no: 'GCL202612070002', date: '2026-12-08', group: 'pw', qty: [6, 15, 20] },
+      { no: 'GCL202612070002', date: '2026-12-09', group: 'pw', qty: [0, 0, 10], status: 'wait' }
+    ];
+    var added = false;
+    plans.forEach(function (pl) {
+      var rec = null;
+      DATA.forEach(function (r) { if (r.quantityNo === pl.no) rec = r; });
+      if (!rec) return;
+      if ((CJS.DONE_RECORDS || []).some(function (r) { return r.date === pl.date && r.group === pl.group; })) return;
+      var output = [];
+      (rec.items || []).forEach(function (it, i) {
+        var q = pl.qty[i] || 0;
+        if (q <= 0) return;
+        output.push({ proj: rec.projectName, qid: qidOfItem(rec, it, i), name: it.constructionName, unit: it.unit, qty: q, price: num(it.unitPrice) });
+      });
+      if (!output.length) return;
+      var pass = (pl.status || 'pass') === 'pass';
+      CJS.DONE_RECORDS.unshift({
+        id: pl.date + '-' + pl.group, date: pl.date, group: pl.group,
+        status: pass ? 'pass' : 'wait', owner: '王春海', dept: rec.ownerDeptName || '郴州公司/项目一部', reject: '',
+        filled: pl.date + ' 16:20', submitted: pass ? (pl.date + ' 17:05') : '',
+        audit: pass ? ('王敏 ' + pl.date.slice(5) + ' 18:02') : '',
+        data: {
+          photos: 1, note: '日完工录入完成工程量（演示数据）',
+          workLog: [
+            { name: '黄志远', proj: rec.projectName, days: 1, ot: 0, remark: '' },
+            { name: '刘建国', proj: rec.projectName, days: 1, ot: 0, remark: '' }
+          ],
+          machLog: [], subLog: [], output: output, hideLog: []
+        }
+      });
+      added = true;
+    });
+    if (added) CJS.saveDayDoneRecords();
+    try { localStorage.setItem(CMP_SEED_KEY, '1'); } catch (e) { }
+  }
+
+  ensureQids();
+  seedDemoCompletions();
+
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (arr && arr.length) return arr;
+      }
+    } catch (e) { }
+    var seed = buildSeed();
+    writeStore(seed);
+    return seed;
+  }
+  function writeStore(d) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(d || DATA)); } catch (e) { }
+  }
+  function getRec(id) {
+    for (var i = 0; i < DATA.length; i++) if (String(DATA[i].id) === String(id)) return DATA[i];
+    return null;
+  }
+
+  /* ==================== 状态 ==================== */
+  var state = {
+    view: 'list', id: null, page: 1, size: 10,
+    q: { no: '', projectId: '', contract: '', branch: '', dept: '', status: '' }
+  };
+
+  function deptText(r) {
+    var a = [r.branchDeptName, r.ownerDeptName].filter(function (x) { return !!x; });
+    return a.length ? a.join(' · ') : '-';
+  }
+  function revText(r) {
+    if (r.status === 'COMPLETED') return '审批通过';
+    return r.currentApprovalNode || '-';
+  }
+  function filtered() {
+    var q = state.q;
+    var list = DATA.slice().sort(function (a, b) {
+      return String(b.createTime || '').localeCompare(String(a.createTime || ''));
+    });
+    return list.filter(function (r) {
+      if (q.no && String(r.quantityNo || '').toLowerCase().indexOf(q.no.toLowerCase()) < 0) return false;
+      if (q.projectId && String(r.projectId) !== String(q.projectId)) return false;
+      if (q.contract && String(r.contractName || '').toLowerCase().indexOf(q.contract.toLowerCase()) < 0) return false;
+      if (q.branch && r.branchDeptName !== q.branch) return false;
+      if (q.dept && r.ownerDeptName !== q.dept) return false;
+      if (q.status && r.status !== q.status) return false;
+      return true;
+    });
+  }
+
+  /* ==================== 列表 ==================== */
+  function optAll(v) { return '<option value=""' + (v ? '' : ' selected') + '>全部</option>'; }
+  function item(label, ctrl) {
+    return '<div class="lp-item"><label>' + label + '</label>' + ctrl + '</div>';
+  }
+  function filterHtml() {
+    var h = '<div class="lp-grid">';
+    h += item('工程量单号', '<input id="qNo" placeholder="请输入工程量单号" value="' + esc(state.q.no) + '">');
+    h += item('关联项目', '<select id="qProject">' + optAll(state.q.projectId) +
+      PROJECTS.map(function (p) {
+        return '<option value="' + p.id + '"' + (String(state.q.projectId) === String(p.id) ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+      }).join('') + '</select>');
+    h += item('合同名称', '<input id="qContract" placeholder="请输入合同名称" value="' + esc(state.q.contract) + '">');
+    h += item('区域公司', '<select id="qBranch">' + optAll(state.q.branch) +
+      COMPS.map(function (c) { return '<option' + (state.q.branch === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>');
+    h += item('归属科室', '<select id="qDept">' + optAll(state.q.dept) +
+      DEPTS.map(function (c) { return '<option' + (state.q.dept === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>');
+    h += item('状态', '<select id="qStatus">' + optAll(state.q.status) +
+      Object.keys(ST).map(function (k) {
+        return '<option value="' + k + '"' + (state.q.status === k ? ' selected' : '') + '>' + ST[k].label + '</option>';
+      }).join('') + '</select>');
+    h += '<div class="lp-actions">' +
+      '<button class="btn btn-primary" id="btnSearch">搜索</button>' +
+      '<button class="btn" id="btnReset">重置</button>' +
+      '<button class="btn btn-add" id="btnNew">新增</button>' +
+      '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function opsHtml(r) {
+    var o = '<span class="lnk" data-view="' + r.id + '">查看</span>';
+    if (r.status === 'DRAFT' || r.status === 'REJECTED') {
+      o += '<span class="lnk" data-submit="' + r.id + '">提交审核</span>';
+      o += '<span class="lnk" data-edit="' + r.id + '">修改</span>';
+      o += '<span class="lnk danger" data-del="' + r.id + '">删除</span>';
+    } else if ((r.status === 'SUBMITTED' || r.status === 'REVIEWING') && r.canCancel) {
+      o += '<span class="lnk warn" data-withdraw="' + r.id + '">撤回审核</span>';
+    }
+    return '<div class="ops">' + o + '</div>';
+  }
+
+  function listRow(r, no) {
+    var st = recStat(r);
+    return '<tr>' +
+      '<td class="center">' + no + '</td>' +
+      '<td class="center"><span class="lnk mono" data-view="' + r.id + '">' + esc(r.quantityNo) + '</span></td>' +
+      '<td class="cell2" title="' + esc(deptText(r)) + '">' + esc(deptText(r)) + '</td>' +
+      '<td class="cell2" title="' + esc(r.projectName || '') + '">' + esc(r.projectName || '-') + '</td>' +
+      '<td class="cell2">' + esc(r.parentProjectName || '-') + '</td>' +
+      '<td class="cell2" title="' + esc(r.contractName || '') + '">' + esc(r.contractName || '-') + '</td>' +
+      '<td class="right"><span class="money-cell">' + m0(r.quantityAmount) + '</span></td>' +
+      '<td class="right"><span class="money-cell sm">' + m0(st.amount) + '</span><span class="pct' + (st.pct > 100.05 ? ' over' : '') + '">' + pctText(st.pct) + '</span></td>' +
+      '<td class="center">' + esc(revText(r)) + '</td>' +
+      '<td class="center"><span class="tag ' + ST[r.status].tag + '">' + ST[r.status].label + '</span></td>' +
+      '<td class="center"><div class="creator">' + esc(r.creator || '-') + '<span>' + esc(shortTime(r.createTime)) + '</span></div></td>' +
+      '<td class="c-ops center">' + opsHtml(r) + '</td>' +
+      '</tr>';
+  }
+
+  function footHtml(total, pages) {
+    var h = '<div class="lp-foot"><span>共 ' + total + ' 条</span>' +
+      '<select id="pageSize">' +
+      [10, 20, 50].map(function (n) { return '<option value="' + n + '"' + (state.size === n ? ' selected' : '') + '>' + n + '条/页</option>'; }).join('') +
+      '</select><span class="grow"></span>' +
+      '<button class="pg" data-pg="prev"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    for (var n = 1; n <= pages; n++) {
+      h += '<button class="pg' + (n === state.page ? ' cur' : '') + '" data-pg="' + n + '">' + n + '</button>';
+    }
+    h += '<button class="pg" data-pg="next"' + (state.page >= pages ? ' disabled' : '') + '>下一页</button>' +
+      '<span style="margin-left:6px">前往</span><input id="pgGo" value="' + state.page + '"><span>页</span></div>';
+    return h;
+  }
+
+  function renderList() {
+    state.view = 'list';
+    state.id = null;
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / state.size));
+    if (state.page > pages) state.page = pages;
+    var rows = list.slice((state.page - 1) * state.size, state.page * state.size);
+    var h = '<div class="card lp-card">' + filterHtml() + '</div>';
+    h += '<div class="card lp-card">' +
+      '<div class="lp-head"><span class="lp-title">工程量清单</span>' +
+      '<span class="lp-stat">共 <b>' + list.length + '</b> 条</span><span class="grow"></span>' +
+      '<button class="btn btn-sm" id="btnExport">导出</button></div>' +
+      '<div class="tb-wrap"><table class="tb">' +
+      '<colgroup><col style="width:52px"><col style="width:150px"><col style="width:148px">' +
+      '<col style="width:188px"><col style="width:158px"><col style="width:148px">' +
+      '<col style="width:120px"><col style="width:148px"><col style="width:120px">' +
+      '<col style="width:102px"><col style="width:120px"><col style="width:220px"></colgroup>' +
+      '<thead><tr><th>序</th><th>工程量单号</th><th>归属部门</th><th>项目名称</th><th>父级项目</th>' +
+      '<th>合同名称</th><th>工程量金额</th><th>完成进度</th><th>审核人</th><th>状态</th><th>创建人</th>' +
+      '<th class="c-ops">操作</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (r, i) { return listRow(r, (state.page - 1) * state.size + i + 1); }).join('')
+        : '<tr><td colspan="12" class="table-empty">暂无项目工程量</td></tr>') +
+      '</tbody></table></div>' + footHtml(list.length, pages) + '</div>';
+
+    var sy = window.scrollY;
+    content.innerHTML = h;
+    bindList();
+    window.scrollTo(0, sy);
+  }
+
+  function readFilters() {
+    var el = function (id) { return document.getElementById(id); };
+    state.q = {
+      no: el('qNo').value.trim(),
+      projectId: el('qProject').value,
+      contract: el('qContract').value.trim(),
+      branch: el('qBranch').value,
+      dept: el('qDept').value,
+      status: el('qStatus').value
+    };
+  }
+
+  function bindList() {
+    document.getElementById('btnSearch').onclick = function () {
+      readFilters();
+      state.page = 1;
+      renderList();
+      CJ.toast('查询完成，共 ' + filtered().length + ' 条');
+    };
+    document.getElementById('btnReset').onclick = function () {
+      state.q = { no: '', projectId: '', contract: '', branch: '', dept: '', status: '' };
+      state.page = 1;
+      renderList();
+    };
+    document.getElementById('btnNew').onclick = function () { openForm(null); };
+    document.getElementById('btnExport').onclick = exportList;
+    ['qNo', 'qContract'].forEach(function (id) {
+      document.getElementById(id).onkeydown = function (e) {
+        if (e.key === 'Enter') {
+          readFilters(); state.page = 1; renderList();
+          CJ.toast('查询完成，共 ' + filtered().length + ' 条');
+        }
+      };
+    });
+    ['qProject', 'qBranch', 'qDept', 'qStatus'].forEach(function (id) {
+      document.getElementById(id).onchange = function () { readFilters(); state.page = 1; renderList(); };
+    });
+    document.getElementById('pageSize').onchange = function () {
+      state.size = +this.value; state.page = 1; renderList();
+    };
+    var pages = Math.max(1, Math.ceil(filtered().length / state.size));
+    document.querySelectorAll('[data-pg]').forEach(function (b) {
+      b.onclick = function () {
+        var v = this.dataset.pg;
+        if (v === 'prev') state.page = Math.max(1, state.page - 1);
+        else if (v === 'next') state.page = Math.min(pages, state.page + 1);
+        else state.page = Math.min(pages, +v);
+        renderList();
+      };
+    });
+    document.getElementById('pgGo').onkeydown = function (e) {
+      if (e.key !== 'Enter') return;
+      var pg = Math.max(1, Math.ceil(filtered().length / state.size));
+      state.page = Math.max(1, Math.min(pg, +this.value || 1));
+      renderList();
+    };
+
+    content.onclick = function (e) {
+      var t = e.target.closest('[data-view],[data-submit],[data-edit],[data-del],[data-withdraw]');
+      if (!t) return;
+      var id = t.dataset.view || t.dataset.submit || t.dataset.edit || t.dataset.del || t.dataset.withdraw;
+      if (t.dataset.view) renderDetail(t.dataset.view);
+      else if (t.dataset.submit) openSubmit(id);
+      else if (t.dataset.edit) openForm(id);
+      else if (t.dataset.del) delRecord(id);
+      else if (t.dataset.withdraw) openWithdraw(id);
+    };
+  }
+
+  function delRecord(id) {
+    var r = getRec(id);
+    if (!r) return;
+    CJ.confirm('确认删除「' + esc(r.quantityNo) + '」？删除后不可恢复。', function () {
+      for (var i = 0; i < DATA.length; i++) {
+        if (String(DATA[i].id) === String(id)) { DATA.splice(i, 1); break; }
+      }
+      writeStore();
+      renderList();
+      CJ.toast('删除成功');
+    }, '确认删除');
+  }
+
+  /* ==================== 详情 ==================== */
+  function tagHtml(r) {
+    return '<span class="tag ' + ST[r.status].tag + '">' + ST[r.status].label + '</span>';
+  }
+  function moneySpan(v) { return '<span class="money-cell">' + m0(v) + '</span>'; }
+  function attHtml(r) {
+    var list = r.attachments || [];
+    if (!list.length) return '<span style="color:#aab4c3">暂无附件</span>';
+    return list.map(function (n) { return '<span class="tag tag-plain" style="margin-right:6px">' + esc(n) + '</span>'; }).join('');
+  }
+  function nodeHtml(r) {
+    if (r.status === 'COMPLETED') return '<span class="tag tag-green">流程已完成</span>';
+    return esc(r.currentApprovalNode || '-');
+  }
+
+  function infoTable(r) {
+    var st = recStat(r);
+    function tr(k1, v1, k2, v2) {
+      return '<tr><th>' + k1 + '</th><td>' + v1 + '</td><th>' + k2 + '</th><td>' + v2 + '</td></tr>';
+    }
+    var pCls = st.pct > 100.05 ? 'over' : (st.pct >= 99.995 ? 'full' : '');
+    return '<table class="dinfo"><colgroup><col style="width:132px"><col><col style="width:132px"><col></colgroup><tbody>' +
+      tr('工程量单号', esc(r.quantityNo), '状态', tagHtml(r)) +
+      tr('关联项目', esc(r.projectName || '-'), '项目编号', esc(r.projectCode || '-')) +
+      tr('父级项目', esc(r.parentProjectName || '-'), '区域公司', esc(r.branchDeptName || '-')) +
+      tr('归属科室', esc(r.ownerDeptName || '-'), '业主', esc(r.ownerUnit || '-')) +
+      tr('合同名称', esc(r.contractName || '-'), '合同金额', r.contractAmount ? m0(r.contractAmount) : '-') +
+      tr('工程量金额', moneySpan(r.quantityAmount), '总完成金额', moneySpan(st.amount)) +
+      tr('完成进度', '<span class="dt-pct ' + pCls + '">' + pctText(st.pct) + '</span>' +
+        '<span class="dt-left">剩余 ' + m0(st.left) + '</span>', '当前审核节点', nodeHtml(r)) +
+      '<tr><th>备注</th><td colspan="3">' + esc(r.remark || '-') + '</td></tr>' +
+      '<tr><th>附件</th><td colspan="3">' + attHtml(r) + '</td></tr>' +
+      '</tbody></table>';
+  }
+
+  function detailItems(r) {
+    var items = r.items || [];
+    if (!items.length) return '<div class="cmp-empty">暂无工程量明细</div>';
+    var sum = r2(items.reduce(function (a, b) { return a + num(b.amount); }, 0));
+    var done = 0, cnt = 0;
+    items.forEach(function (it, i) { var st = itemStat(r, it, i); done += st.amount; cnt += st.rows.length; });
+    done = r2(done);
+    var pct = sum ? r2(done / sum * 100) : 0;
+    var pCls = pct > 100.05 ? 'over' : (pct >= 99.995 ? 'full' : '');
+
+    return '<div class="dtbl-wrap"><table class="dtbl-view wide">' +
+      '<colgroup><col style="width:52px"><col><col style="width:70px">' +
+      '<col style="width:86px"><col style="width:96px"><col style="width:108px">' +
+      '<col style="width:92px"><col style="width:112px"><col style="width:118px">' +
+      '<col style="width:92px"><col style="width:140px"></colgroup>' +
+      '<thead><tr><th>序号</th><th>施工名称</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th>' +
+      '<th>完成数量</th><th>完成金额</th><th>完成进度</th><th>完成详情</th><th>备注</th></tr></thead><tbody>' +
+      items.map(function (it, i) {
+        var st = itemStat(r, it, i);
+        return '<tr><td style="text-align:center;color:#909399">' + (i + 1) + '</td>' +
+          '<td>' + esc(it.constructionName || '-') + '</td>' +
+          '<td style="text-align:center">' + esc(it.unit || '-') + '</td>' +
+          '<td style="text-align:right;font-family:var(--mono)">' + fmtQ(it.quantity) + '</td>' +
+          '<td style="text-align:right;font-family:var(--mono)">' + fmtQ(it.unitPrice) + '</td>' +
+          '<td style="text-align:right"><span class="money-cell">' + m0(it.amount) + '</span></td>' +
+          '<td style="text-align:right;font-family:var(--mono)">' + (st.rows.length ? fmtQ(st.qty) : '-') + '</td>' +
+          '<td style="text-align:right"><span class="money-cell">' + (st.rows.length ? m0(st.amount) : '-') + '</span></td>' +
+          '<td>' + (st.rows.length ? pctHtml(st.pct) : '<span style="color:#c0c4cc">-</span>') + '</td>' +
+          '<td style="text-align:center"><span class="lnk done-link" data-done="' + i + '">查看' + (st.rows.length ? '(' + st.rows.length + ')' : '') + '</span></td>' +
+          '<td>' + esc(it.remark || '-') + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div>' +
+      '<div class="dt-total">合计：<b>' + m0(sum) + '</b><span class="sep">|</span>' +
+      '总完成金额：<b>' + m0(done) + '</b><span class="sep">|</span>' +
+      '完成进度：<b class="' + (pct > 100.05 ? 'over' : (pct >= 99.995 ? 'ok' : '')) + '">' + pctText(pct) + '</b></div>';
+  }
+
+  function demoOps(r) {
+    if (r.status !== 'SUBMITTED' && r.status !== 'REVIEWING') return '';
+    return '<span class="demo-tip">原型演示：</span>' +
+      '<span class="lnk" data-pass="' + r.id + '">审批通过</span>' +
+      '<span class="lnk warn" data-reject="' + r.id + '">审批驳回</span>';
+  }
+
+  function timeline(r) {
+    var flow = r.flow || [];
+    if (!flow.length) return '<div class="tl-empty">单据尚未提交审核，暂无审批节点</div>';
+    return '<div class="tl">' + flow.map(function (n, i) {
+      var cls = n.status || 'wait';
+      var mark = cls === 'done' ? '✓' : cls === 'reject' ? '✕' : cls === 'withdraw' ? '↩' : (cls === 'cur' ? '●' : '');
+      var note = n.note || '';
+      if (note && (n.type === 'approve') && note.indexOf('审批意见') < 0) note = '审批意见：' + note;
+      return '<div class="tl-item">' +
+        '<div class="tl-dot ' + cls + '">' + mark + '</div>' +
+        (i < flow.length - 1 ? '<div class="tl-line"></div>' : '') +
+        '<div class="tl-body"><div class="tl-name">' + esc(n.name) +
+        (cls === 'withdraw' ? '<span class="tag tag-orange">已撤回</span>' : '') + '</div>' +
+        '<div class="tl-meta">' + esc([n.user, n.time].filter(function (x) { return !!x; }).join('　')) + '</div>' +
+        (note ? '<div class="tl-note">' + esc(note) + '</div>' : '') +
+        '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function openDoneDetail(rec, idx) {
+    var it = (rec.items || [])[idx];
+    if (!it) return;
+    var st = itemStat(rec, it, idx);
+    var left = r2(num(it.quantity) - st.qty);
+    var h = '<div class="cmp-bar">' +
+      '<span>清单编号 <b>' + esc(st.qid) + '</b></span>' +
+      '<span>清单数量 <b>' + fmtQ(it.quantity) + ' ' + esc(it.unit || '') + '</b></span>' +
+      '<span>已完成数量 <b>' + fmtQ(st.qty) + '</b></span>' +
+      '<span>剩余数量 <b>' + fmtQ(left) + '</b></span>' +
+      '<span>清单单价 <b>' + m0(it.unitPrice) + '</b></span>' +
+      '</div>';
+    if (!st.rows.length) {
+      h += '<div class="cmp-empty">暂无完成记录，可在「现场管理 → 日完工」录入工程量</div>';
+    } else {
+      h += '<table class="dtbl-view"><colgroup><col style="width:118px"><col style="width:88px">' +
+        '<col style="width:100px"><col style="width:104px"><col style="width:120px">' +
+        '<col style="width:92px"><col style="width:100px"></colgroup>' +
+        '<thead><tr><th>日期</th><th>作业组</th><th>完成数量</th><th>单价</th><th>完成金额</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+        st.rows.map(function (r) {
+          return '<tr class="' + (r.status === 'pass' ? '' : 'cmp-row-pend') + '">' +
+            '<td style="text-align:center;font-family:var(--mono)">' + esc(r.date) + '</td>' +
+            '<td style="text-align:center">' + esc(r.groupName) + '</td>' +
+            '<td style="text-align:right;font-family:var(--mono)">' + fmtQ(r.qty) + '</td>' +
+            '<td style="text-align:right;font-family:var(--mono)">' + fmtQ(r.price) + '</td>' +
+            '<td style="text-align:right"><span class="money-cell">' + m0(r.amount) + '</span></td>' +
+            '<td style="text-align:center"><span class="tag ' + (r.tag || 'tag-gray') + '">' + esc(r.statusText) + '</span></td>' +
+            '<td style="text-align:center"><a class="lnk" target="_blank" href="../../现场管理/日完工/日完工详情.html?d=' +
+            encodeURIComponent(r.date) + '&g=' + encodeURIComponent(r.group) + '">查看日完工</a></td>' +
+            '</tr>';
+        }).join('') +
+        '</tbody></table>' +
+        '<div class="cmp-foot">已审核合计：<b class="money-cell">' + m0(st.amount) + '</b>' +
+        (st.pending ? '<div class="cmp-pend">另有 ' + st.pending + ' 条未审核记录（待审核 / 已驳回），金额 ' +
+          m0(st.pendingAmount) + '，不计入完成进度</div>' : '') + '</div>';
+    }
+    CJ.openModal({
+      title: '完成明细 · ' + (it.constructionName || '工程量明细'),
+      width: 'min(880px,94vw)',
+      html: h,
+      footer: '<button class="btn" data-close="1">关 闭</button>'
+    });
+  }
+
+  function renderDetail(id) {
+    var r = getRec(id);
+    if (!r) { renderList(); return; }
+    state.view = 'detail';
+    state.id = r.id;
+    var h = '<div class="card lp-card" style="padding:0">' +
+      '<div class="dt-bar"><button class="dt-back" id="btnBack">← 返回列表</button>' +
+      '<div class="dt-title">项目工程量详情</div></div>' +
+      '<div class="dt-wrap">' + infoTable(r) +
+      '<div class="dt-sec">工程量明细</div>' + detailItems(r) +
+      '<div class="dt-sec">审批节点' + demoOps(r) + '</div>' + timeline(r) +
+      '</div></div>';
+    content.innerHTML = h;
+    document.getElementById('btnBack').onclick = function () { renderList(); };
+    content.onclick = function (e) {
+      var t = e.target.closest('[data-pass],[data-reject],[data-done]');
+      if (!t) return;
+      if (t.hasAttribute('data-done')) { openDoneDetail(r, +t.getAttribute('data-done')); return; }
+      if (t.dataset.pass) demoPass(t.dataset.pass);
+      else if (t.dataset.reject) demoReject(t.dataset.reject);
+    };
+  }
+
+  /* ==================== 提交 / 撤回 / 演示审批 ==================== */
+  function openSubmit(id) {
+    var r = getRec(id);
+    if (!r) return;
+    CJ.openModal({
+      title: '提交审核 · ' + r.quantityNo,
+      width: '720px',
+      html: '<div class="fa-flow">' +
+        '<div class="fa-node"><div class="fa-dot done">✓</div><div class="fa-line"></div>' +
+        '<div class="fa-body"><div class="fa-nm">发起人</div><div class="fa-mt">' + esc(CJ.user.name) + '　' + nowText() + '</div></div></div>' +
+        '<div class="fa-node"><div class="fa-dot cur">●</div><div class="fa-line"></div>' +
+        '<div class="fa-body"><div class="fa-nm">审批人</div><div class="fa-mt">请选择本次工程量审核的审批人</div>' +
+        '<select class="fa-select" id="faUser">' + APPROVERS.map(function (u) {
+          return '<option value="' + esc(u) + '"' + (u === (r.approver || '') ? ' selected' : '') + '>' + esc(u) + '</option>';
+        }).join('') + '</select></div></div>' +
+        '<div class="fa-node"><div class="fa-dot"></div>' +
+        '<div class="fa-body"><div class="fa-nm">结束</div><div class="fa-mt">审批通过后流程结束，单据状态变更为「已完成」</div></div></div>' +
+        '</div>' +
+        '<div class="fa-info">工程量单号：' + esc(r.quantityNo) + '<br>' +
+        '关联项目：' + esc(r.projectName || '-') + '<br>' +
+        '工程量金额：<b>' + m0(r.quantityAmount) + '</b>　合同金额：' + (r.contractAmount ? m0(r.contractAmount) : '-') + '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="faOk">确 定</button>',
+      onMount: function (root, close) {
+        root.querySelector('#faOk').onclick = function () {
+          var u = root.querySelector('#faUser').value;
+          r.status = 'SUBMITTED';
+          r.approver = u;
+          r.currentApprovalNode = u;
+          r.canCancel = true;
+          r.flow = [
+            { name: '发起人', type: 'start', user: r.creator, time: r.createTime, status: 'done', note: '' },
+            { name: '审批人', type: 'approve', user: u, time: '', status: 'cur', note: '' },
+            { name: '结束', type: 'end', user: '', time: '', status: 'wait', note: '' }
+          ];
+          writeStore();
+          close();
+          if (state.view === 'detail') renderDetail(r.id); else renderList();
+          CJ.toast('提交审核成功，已提交至 ' + u);
+        };
+      }
+    });
+  }
+
+  function openWithdraw(id) {
+    var r = getRec(id);
+    if (!r) return;
+    CJ.openModal({
+      title: '撤回审核 · ' + r.quantityNo,
+      width: '520px',
+      html: '<div class="field"><label>撤回原因</label>' +
+        '<textarea id="wReason" maxlength="200" placeholder="选填，将记录在审批节点中"></textarea>' +
+        '<div class="hint">撤回后单据回到「待提交审核」，可修改后重新提交。</div></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="wOk">确认撤回</button>',
+      onMount: function (root, close) {
+        root.querySelector('#wOk').onclick = function () {
+          var reason = root.querySelector('#wReason').value.trim();
+          r.status = 'DRAFT';
+          r.currentApprovalNode = '';
+          r.canCancel = false;
+          r.flow = [
+            { name: '发起人', type: 'start', user: r.creator, time: r.createTime, status: 'done', note: '' },
+            { name: '审批人', type: 'approve', user: r.approver || '', time: nowText(), status: 'withdraw', note: reason ? ('审批意见：' + reason) : '审批人已撤回审核' },
+            { name: '结束', type: 'end', user: '', time: '', status: 'wait', note: '' }
+          ];
+          writeStore();
+          close();
+          if (state.view === 'detail') renderDetail(r.id); else renderList();
+          CJ.toast('撤回审核成功');
+        };
+      }
+    });
+  }
+
+  function demoPass(id) {
+    var r = getRec(id);
+    if (!r) return;
+    var t = nowText();
+    r.status = 'COMPLETED';
+    r.currentApprovalNode = '审批通过';
+    r.canCancel = false;
+    r.flow = [
+      { name: '发起人', type: 'start', user: r.creator, time: r.createTime, status: 'done', note: '' },
+      { name: '审批人', type: 'approve', user: r.approver || '张君彦', time: t, status: 'done', note: '审批意见：同意，工程量清单与现场实际相符' },
+      { name: '结束', type: 'end', user: '', time: t, status: 'done', note: '' }
+    ];
+    writeStore();
+    renderDetail(r.id);
+    CJ.toast('审批已通过（演示）');
+  }
+
+  function demoReject(id) {
+    var r = getRec(id);
+    if (!r) return;
+    CJ.openModal({
+      title: '审批驳回 · ' + r.quantityNo,
+      width: '520px',
+      html: '<div class="field"><label>驳回原因</label>' +
+        '<textarea id="rjReason" maxlength="200">工程量明细与合同清单不符，请核实后重新提交</textarea></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="rjOk">确认驳回</button>',
+      onMount: function (root, close) {
+        root.querySelector('#rjOk').onclick = function () {
+          var reason = root.querySelector('#rjReason').value.trim() || '请核实后重新提交';
+          var t = nowText();
+          r.status = 'REJECTED';
+          r.currentApprovalNode = '';
+          r.canCancel = false;
+          r.reason = reason;
+          r.flow = [
+            { name: '发起人', type: 'start', user: r.creator, time: r.createTime, status: 'done', note: '' },
+            { name: '审批人', type: 'approve', user: r.approver || '张君彦', time: t, status: 'reject', note: '审批意见：' + reason },
+            { name: '结束', type: 'end', user: '', time: t, status: 'done', note: '流程结束（驳回）' }
+          ];
+          writeStore();
+          close();
+          renderDetail(r.id);
+          CJ.toast('已驳回（演示）');
+        };
+      }
+    });
+  }
+
+  /* ==================== 新增 / 修改 ==================== */
+  function roField(label, id, v, span) {
+    return '<div class="field' + (span ? ' span2' : '') + '"><label>' + label + '</label>' +
+      '<input id="' + id + '" class="ro" readonly value="' + esc(v) + '" tabindex="-1"></div>';
+  }
+
+  function formHtml(f) {
+    var p = f.projectId ? findProj(f.projectId) : null;
+    var qamt = r2((f.items || []).reduce(function (a, b) { return a + num(b.amount); }, 0));
+    var h = '<div class="pm"><div class="fg2">';
+    h += '<div class="field"><label>关联项目<span class="req">*</span></label><select id="fProject">' +
+      '<option value="">请选择关联项目</option>' + PROJECTS.map(function (x) {
+        return '<option value="' + x.id + '"' + (f.projectId && String(f.projectId) === String(x.id) ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+      }).join('') + '</select></div>';
+    h += roField('项目编号', 'fCode', p ? p.code : '-');
+    h += roField('父级项目', 'fParent', p && p.parent ? p.parent : '-');
+    h += roField('合同名称', 'fCName', p && p.cname ? p.cname : '-');
+    h += roField('合同金额', 'fCAmt', p && p.camt ? m0(p.camt) : '-');
+    h += roField('区域公司', 'fBranch', p ? p.branch : '-');
+    h += roField('归属科室', 'fDept', p ? p.dept : '-');
+    h += '<div class="field"><label>工程量金额（¥）</label><input id="fQAmt" class="money-input" value="' + m0(qamt) + '">' +
+      '<span class="hint">由明细合计自动汇总，修改后按明细分摊</span></div>';
+    h += '<div class="field span2"><label>备注</label><textarea id="fRemark" maxlength="1000" placeholder="请输入备注">' + esc(f.remark || '') + '</textarea>' +
+      '<div class="cnt" id="rmCnt">' + (f.remark || '').length + '/1000</div></div>';
+    h += '<div class="field span2"><label>附件</label><div class="att-box"><div class="att-list" id="attList"></div>' +
+      '<div class="att-act"><button class="btn btn-sm" id="attBtn">＋ 选择附件</button>' +
+      '<input type="file" id="attFile" multiple style="display:none">' +
+      '<span class="hint">支持常用文档 / 图纸 / 图片 / 压缩包，单个文件 ≤ 200MB</span></div></div></div>';
+    h += '</div>';
+
+    h += '<div class="sec-t">工程量明细</div>' +
+      '<div class="dtl-bar"><button class="btn btn-sm btn-add" id="btnAddRow">＋ 添加明细</button>' +
+      '<button class="btn btn-sm" id="btnImport">Excel导入</button>' +
+      '<span class="hint">金额按 数量 × 单价 自动计算，可手工调整；合计自动汇总为工程量金额</span></div>' +
+      '<table class="dtbl"><colgroup><col style="width:46px"><col><col style="width:72px"><col style="width:98px">' +
+      '<col style="width:112px"><col style="width:122px"><col style="width:152px"><col style="width:66px"></colgroup>' +
+      '<thead><tr><th>序号</th><th>施工名称</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th><th>备注</th><th>操作</th></tr></thead>' +
+      '<tbody id="dBody"></tbody></table>' +
+      '<div class="dtl-total">合计：<b id="dTotal">' + m0(qamt) + '</b></div>';
+    h += '</div>';
+    return h;
+  }
+
+  function openForm(id) {
+    var src = id != null ? getRec(id) : null;
+    if (id != null && !src) return;
+    var f = {
+      id: src ? src.id : null,
+      no: src ? src.quantityNo : '',
+      projectId: src ? src.projectId : null,
+      remark: src ? (src.remark || '') : '',
+      attachments: src ? (src.attachments || []).slice() : [],
+      items: src ? clone(src.items || []) : []
+    };
+    CJ.openModal({
+      title: id != null ? '修改项目工程量' : '新增项目工程量',
+      width: 'min(1300px, 96vw)',
+      html: formHtml(f),
+      footer: '<button class="btn btn-primary" id="btnSave">保 存</button><button class="btn" data-close="1">返 回</button>',
+      onMount: function (root, close) { bindForm(root, close, f); }
+    });
+  }
+
+  function rowHtml(it, i) {
+    return '<tr>' +
+      '<td class="center">' + (i + 1) + '</td>' +
+      '<td><input data-i="' + i + '" data-f="constructionName" value="' + esc(it.constructionName || '') + '" placeholder="请输入施工名称"></td>' +
+      '<td><input data-i="' + i + '" data-f="unit" value="' + esc(it.unit || '') + '" placeholder="单位"></td>' +
+      '<td><input data-i="' + i + '" data-f="quantity" class="num" value="' + fmtQ(it.quantity) + '" placeholder="0.00"></td>' +
+      '<td><input data-i="' + i + '" data-f="unitPrice" class="num" value="' + fmtQ(it.unitPrice) + '" placeholder="0.00"></td>' +
+      '<td><input data-i="' + i + '" data-f="amount" class="num money-input" value="' + fmtQ(it.amount == null ? 0 : it.amount) + '" placeholder="0.00"></td>' +
+      '<td><input data-i="' + i + '" data-f="remark" value="' + esc(it.remark || '') + '" placeholder="输入备注"></td>' +
+      '<td class="center"><span class="lnk danger" data-rowdel="' + i + '">删除</span></td>' +
+      '</tr>';
+  }
+
+  function renderRows(root, f) {
+    var body = root.querySelector('#dBody');
+    body.innerHTML = (f.items && f.items.length)
+      ? f.items.map(function (it, i) { return rowHtml(it, i); }).join('')
+      : '<tr><td colspan="8" class="dtbl-empty">暂无工程量明细，请点击「添加明细」或使用 Excel 导入</td></tr>';
+    updateTotal(root, f, true);
+  }
+
+  function updateTotal(root, f, force) {
+    var s = r2((f.items || []).reduce(function (a, b) { return a + num(b.amount); }, 0));
+    var t = root.querySelector('#dTotal');
+    if (t) t.textContent = m0(s);
+    var q = root.querySelector('#fQAmt');
+    if (q && (force || document.activeElement !== q)) q.value = m0(s);
+    f.total = s;
+  }
+
+  function renderAtt(root, f) {
+    var box = root.querySelector('#attList');
+    if (!f.attachments.length) {
+      box.innerHTML = '<span class="none">暂无附件</span>';
+      return;
+    }
+    box.innerHTML = f.attachments.map(function (n, i) {
+      return '<span class="att-chip"><span title="' + esc(n) + '">' + esc(n) + '</span>' +
+        '<i class="x" data-attdel="' + i + '">✕</i></span>';
+    }).join('');
+  }
+
+  function syncProj(root, f) {
+    var p = f.projectId ? findProj(f.projectId) : null;
+    root.querySelector('#fCode').value = p ? p.code : '-';
+    root.querySelector('#fParent').value = p && p.parent ? p.parent : '-';
+    root.querySelector('#fCName').value = p && p.cname ? p.cname : '-';
+    root.querySelector('#fCAmt').value = p && p.camt ? m0(p.camt) : '-';
+    root.querySelector('#fBranch').value = p ? p.branch : '-';
+    root.querySelector('#fDept').value = p ? p.dept : '-';
+  }
+
+  function distribute(root, f, total) {
+    total = r2(num(total));
+    var cur = r2((f.items || []).reduce(function (a, b) { return a + num(b.amount); }, 0));
+    var diff = r2(total - cur);
+    if (Math.abs(diff) < 0.005) { updateTotal(root, f, true); return; }
+    var rows = (f.items || []).filter(function (it) { return num(it.amount) > 0; });
+    if (!rows.length) {
+      if (total > 0 && f.items.length) f.items[0].amount = total;
+    } else if (diff > 0) {
+      rows[rows.length - 1].amount = r2(num(rows[rows.length - 1].amount) + diff);
+    } else {
+      var left = -diff;
+      for (var i = 0; i < rows.length && left > 0; i++) {
+        var a = num(rows[i].amount);
+        if (a <= left) { left = r2(left - a); rows[i].amount = 0; }
+        else { rows[i].amount = r2(a - left); left = 0; }
+      }
+    }
+    renderRows(root, f);
+    updateTotal(root, f, true);
+  }
+
+  function bindForm(root, close, f) {
+    renderRows(root, f);
+    renderAtt(root, f);
+
+    root.querySelector('#fProject').onchange = function () {
+      f.projectId = this.value ? Number(this.value) : null;
+      syncProj(root, f);
+    };
+    root.querySelector('#fRemark').oninput = function () {
+      f.remark = this.value;
+      root.querySelector('#rmCnt').textContent = this.value.length + '/1000';
+    };
+
+    root.querySelector('#btnAddRow').onclick = function () {
+      f.items.push({ constructionName: '', unit: '', quantity: null, unitPrice: null, amount: 0, remark: '' });
+      renderRows(root, f);
+      var inputs = root.querySelectorAll('#dBody input[data-f="constructionName"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    };
+    root.querySelector('#btnImport').onclick = function () {
+      openImport(f, function () {
+        renderRows(root, f);
+        CJ.toast('成功导入 ' + f._lastImport + ' 条工程量明细');
+      });
+    };
+    root.querySelector('#btnSave').onclick = function () { saveForm(root, f, close); };
+
+    root.querySelector('#attBtn').onclick = function () { root.querySelector('#attFile').click(); };
+    root.querySelector('#attFile').onchange = function () {
+      Array.prototype.slice.call(this.files || []).forEach(function (file) {
+        if (file.size > 200 * 1024 * 1024) { CJ.toast('「' + file.name + '」超过 200MB，已忽略'); return; }
+        f.attachments.push(file.name);
+      });
+      this.value = '';
+      renderAtt(root, f);
+    };
+    root.querySelector('#attList').onclick = function (e) {
+      var t = e.target.closest('[data-attdel]');
+      if (!t) return;
+      f.attachments.splice(+t.dataset.attdel, 1);
+      renderAtt(root, f);
+    };
+
+    var body = root.querySelector('#dBody');
+    body.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t.dataset || !t.dataset.f) return;
+      var i = +t.dataset.i, it = f.items[i];
+      if (!it) return;
+      var fld = t.dataset.f;
+      if (fld === 'constructionName' || fld === 'unit' || fld === 'remark') { it[fld] = t.value; return; }
+      var v = t.value.trim();
+      if (fld === 'quantity' || fld === 'unitPrice') {
+        it[fld] = v === '' ? null : num(v);
+        it.amount = r2(num(it.quantity) * num(it.unitPrice));
+        var amt = body.querySelector('input[data-i="' + i + '"][data-f="amount"]');
+        if (amt) amt.value = fmtQ(it.amount);
+        updateTotal(root, f);
+        return;
+      }
+      if (fld === 'amount') {
+        it.amount = v === '' ? 0 : num(v);
+        updateTotal(root, f);
+      }
+    });
+    body.addEventListener('focusout', function (e) {
+      var t = e.target;
+      if (!t.dataset || !t.dataset.f) return;
+      var i = +t.dataset.i, it = f.items[i];
+      if (!it) return;
+      var fld = t.dataset.f;
+      if (fld === 'quantity' || fld === 'unitPrice' || fld === 'amount') {
+        t.value = fmtQ(it[fld]);
+      }
+    });
+    body.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-rowdel]');
+      if (!t) return;
+      f.items.splice(+t.dataset.rowdel, 1);
+      renderRows(root, f);
+    });
+
+    var qa = root.querySelector('#fQAmt');
+    qa.onchange = function () { distribute(root, f, this.value); };
+    qa.onblur = function () {
+      if (this.value !== '' && Math.abs(num(this.value) - num(f.total)) < 0.005) this.value = m0(f.total);
+    };
+  }
+
+  function saveForm(root, f, close) {
+    var p = f.projectId ? findProj(f.projectId) : null;
+    if (!p) { CJ.toast('关联项目不能为空'); return; }
+
+    var items = [];
+    for (var i = 0; i < f.items.length; i++) {
+      var it = f.items[i];
+      var name = (it.constructionName || '').trim();
+      var unit = (it.unit || '').trim();
+      var remark = (it.remark || '').trim();
+      var has = name || unit || it.quantity != null || it.unitPrice != null || num(it.amount) !== 0 || remark;
+      if (!has) continue;
+      if (!name || it.quantity == null || it.unitPrice == null) {
+        CJ.toast('明细行的施工名称、数量、单价都要填写');
+        return;
+      }
+      items.push({
+        qid: it.qid || '', constructionName: name, unit: unit, quantity: num(it.quantity),
+        unitPrice: num(it.unitPrice), amount: r2(num(it.amount)), remark: remark
+      });
+    }
+    var qamt = r2(items.reduce(function (a, b) { return a + num(b.amount); }, 0));
+
+    var old = f.id != null ? getRec(f.id) : null;
+    var rec = {
+      id: old ? old.id : (DATA.reduce(function (m, x) { return Math.max(m, num(x.id)); }, 0) + 1),
+      quantityNo: old ? old.quantityNo : nextNo(),
+      projectId: p.id, projectName: p.name, projectCode: p.code, parentProjectName: p.parent || '',
+      contractName: p.cname || '', contractAmount: p.camt || 0,
+      branchDeptName: p.branch, ownerDeptName: p.dept, ownerUnit: p.owner,
+      quantityAmount: qamt,
+      completedAmount: old ? num(old.completedAmount) : 0,
+      progress: old ? num(old.progress) : 0,
+      status: old ? old.status : 'DRAFT',
+      currentApprovalNode: old ? (old.currentApprovalNode || '') : '',
+      creator: old ? old.creator : CJ.user.name,
+      createTime: old ? old.createTime : nowText(),
+      remark: f.remark || '',
+      attachments: f.attachments || [],
+      items: items,
+      approver: old ? (old.approver || '') : '',
+      reason: old ? (old.reason || '') : '',
+      canCancel: old ? !!old.canCancel : false,
+      flow: old ? clone(old.flow || []) : []
+    };
+
+    /* 清单编号：老行保持不变，新行按单号续编 */
+    var maxQ = 0;
+    items.forEach(function (it) {
+      var m = /-(\d{1,3})$/.exec(it.qid || '');
+      if (it.qid && it.qid.indexOf(rec.quantityNo) === 0 && m) maxQ = Math.max(maxQ, +m[1]);
+    });
+    items.forEach(function (it) {
+      if (!it.qid) { maxQ += 1; it.qid = rec.quantityNo + '-' + pad(maxQ, 2); }
+    });
+
+    if (old) {
+      for (var k = 0; k < DATA.length; k++) if (String(DATA[k].id) === String(old.id)) { DATA[k] = rec; break; }
+    } else {
+      DATA.unshift(rec);
+    }
+    writeStore();
+    close();
+    if (state.view === 'detail' && old) renderDetail(rec.id); else { state.page = 1; renderList(); }
+    CJ.toast(old ? '修改成功' : '创建成功');
+  }
+
+  function nextNo() {
+    var d = new Date();
+    var prefix = 'GCL' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+    var max = 0;
+    DATA.forEach(function (r) {
+      var no = String(r.quantityNo || '');
+      if (no.indexOf(prefix) === 0) {
+        var n = parseInt(no.slice(prefix.length), 10);
+        if (!isNaN(n) && n > max) max = n;
+      }
+    });
+    return prefix + pad(max + 1, 4);
+  }
+
+  /* ==================== Excel 导入 ==================== */
+  function openImport(f, done) {
+    var parsed = null;
+    CJ.openModal({
+      title: '导入工程量明细',
+      width: '580px',
+      html: '<div class="imp-tip">支持 .xlsx / .xls 文件导入。<br>' +
+        '表头为<span class="imp-red">红色</span>的是必填项（施工名称 / 数量 / 单价），<span class="imp-black">黑色</span>为选填项（单位 / 备注）。<br>' +
+        '仅导入非空行，空行会自动忽略；金额默认按 <b>数量 × 单价</b> 计算，导入后可在明细里单独调整。</div>' +
+        '<div class="imp-tpl">请先<a class="lnk" id="impTpl">下载模板</a>后再填写导入</div>' +
+        '<div class="imp-drop" id="impDrop"><div class="imp-ico">⇪</div>' +
+        '<div class="t" id="impText">点击选择文件，或将 Excel 拖拽到此处</div>' +
+        '<div class="sub">仅支持 .xlsx / .xls，单个文件不超过 10MB</div></div>' +
+        '<input type="file" id="impFile" accept=".xlsx,.xls" style="display:none">',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="impOk">确认导入</button>',
+      onMount: function (root, close) {
+        var drop = root.querySelector('#impDrop');
+        var file = root.querySelector('#impFile');
+        var text = root.querySelector('#impText');
+
+        root.querySelector('#impTpl').onclick = downloadTemplate;
+        drop.onclick = function () { file.click(); };
+        file.onchange = function () { handle(this.files[0]); this.value = ''; };
+
+        drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+        drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+        drop.addEventListener('drop', function (e) {
+          e.preventDefault();
+          drop.classList.remove('over');
+          var fl = e.dataTransfer.files;
+          if (fl && fl.length) handle(fl[0]);
+        });
+
+        function handle(fileObj) {
+          if (!fileObj) return;
+          if (!/\.(xlsx|xls)$/i.test(fileObj.name)) { CJ.toast('请选择 .xlsx / .xls 格式的 Excel 文件'); return; }
+          if (fileObj.size > 10 * 1024 * 1024) { CJ.toast('单个文件不能超过 10MB'); return; }
+          var fr = new FileReader();
+          fr.onload = function (ev) {
+            try {
+              var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              var ws = wb.Sheets[wb.SheetNames[0]];
+              var rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+              if (!rows.length) { CJ.toast('Excel 文件中没有数据'); return; }
+              var out = [];
+              for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                var name = String(row['施工名称'] != null ? row['施工名称'] : (row['名称'] != null ? row['名称'] : (row['constructionName'] || ''))).trim();
+                var unit = String(row['单位'] != null ? row['单位'] : (row['unit'] || '')).trim();
+                var qv = row['数量'] != null ? row['数量'] : (row['quantity'] != null ? row['quantity'] : '');
+                var pv = row['单价'] != null ? row['单价'] : (row['unitPrice'] != null ? row['unitPrice'] : '');
+                var qty = String(qv).trim() === '' ? null : num(qv);
+                var up = String(pv).trim() === '' ? null : num(pv);
+                var rk = String(row['备注'] != null ? row['备注'] : (row['remark'] || '')).trim();
+                if (!name && !unit && qty == null && up == null && !rk) continue;
+                if (!name || qty == null || up == null) {
+                  CJ.toast('第 ' + (i + 1) + ' 条明细的施工名称、数量、单价不能为空，请按模板填写后再导入');
+                  return;
+                }
+                out.push({ constructionName: name, unit: unit, quantity: qty, unitPrice: up, amount: r2(qty * up), remark: rk });
+              }
+              if (!out.length) { CJ.toast('未解析到有效数据，请检查 Excel 列名是否与模板一致'); return; }
+              parsed = out;
+              text.innerHTML = '已选择：' + esc(fileObj.name) + '，解析到 <b style="color:#1a70d6">' + out.length + '</b> 条有效明细';
+            } catch (err) {
+              CJ.toast('Excel 解析失败，请检查文件格式');
+            }
+          };
+          fr.onerror = function () { CJ.toast('读取 Excel 失败'); };
+          fr.readAsArrayBuffer(fileObj);
+        }
+
+        root.querySelector('#impOk').onclick = function () {
+          if (!parsed || !parsed.length) { CJ.toast('请先选择需要导入的 Excel 文件'); return; }
+          for (var i = 0; i < parsed.length; i++) f.items.push(parsed[i]);
+          f._lastImport = parsed.length;
+          close();
+          if (done) done();
+        };
+      }
+    });
+  }
+
+  function downloadTemplate() {
+    if (!window.XLSX) { CJ.toast('Excel 组件未加载，请检查 框架/lib 目录'); return; }
+    var ws = XLSX.utils.aoa_to_sheet([['施工名称', '单位', '数量', '单价', '备注']]);
+    ws['!cols'] = [{ wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 24 }];
+    ws['!rows'] = [{ hpt: 24 }];
+    ['A1', 'B1', 'C1', 'D1', 'E1'].forEach(function (addr, i) {
+      var required = (i === 0 || i === 2 || i === 3);
+      ws[addr].s = {
+        font: { bold: true, sz: 11, color: { rgb: required ? 'FFFF0000' : 'FF303133' } },
+        fill: { fgColor: { rgb: required ? 'FFFFF2F0' : 'FFF7F9FC' } },
+        alignment: { horizontal: 'center', vertical: 'center' },
+        border: {
+          top: { style: 'thin', color: { rgb: 'FFE6EBF2' } }, bottom: { style: 'thin', color: { rgb: 'FFE6EBF2' } },
+          left: { style: 'thin', color: { rgb: 'FFE6EBF2' } }, right: { style: 'thin', color: { rgb: 'FFE6EBF2' } }
+        }
+      };
+    });
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '工程量明细');
+    XLSX.writeFile(wb, '工程量明细导入模板.xlsx');
+    CJ.toast('模板已下载：工程量明细导入模板.xlsx');
+  }
+
+  /* ==================== 导出 ==================== */
+  function exportList() {
+    if (!window.XLSX) { CJ.toast('Excel 组件未加载，请检查 框架/lib 目录'); return; }
+    var list = filtered();
+    if (!list.length) { CJ.toast('暂无可导出的数据'); return; }
+    var aoa = [['序号', '工程量单号', '归属部门', '项目名称', '父级项目', '合同名称', '工程量金额', '总完成金额', '完成进度(%)', '审核人', '状态', '创建人', '创建时间']];
+    list.forEach(function (r, i) {
+      var st = recStat(r);
+      aoa.push([i + 1, r.quantityNo, deptText(r), r.projectName || '', r.parentProjectName || '',
+        r.contractName || '', num(r.quantityAmount), st.amount, Math.round(st.pct),
+        revText(r), ST[r.status].label, r.creator || '', r.createTime || '']);
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 30 }, { wch: 40 }, { wch: 20 }, { wch: 32 },
+      { wch: 14 }, { wch: 14 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 20 }];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '工程量清单');
+    var d = new Date();
+    XLSX.writeFile(wb, '工程量清单_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.xlsx');
+    CJ.toast('已导出 ' + list.length + ' 条记录');
+  }
+
+  /* ==================== 启动 ==================== */
+  renderList();
+})();
+</script>
+</body>
+</html>
