@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 入职申请</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;letter-spacing:.2px;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;line-height:1.7;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center;padding-top:6px;}
+  .mini-stats{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);background:#fff;}
+  .mini{padding:11px 18px;border-right:1px solid #f0f3f8;cursor:pointer;}
+  .mini:last-child{border-right:none;}
+  .mini:hover{background:#fafcff;}
+  .mini .k{font-size:12.5px;color:#8795a8;}
+  .mini .v{font-size:19px;font-weight:600;font-family:var(--mono);line-height:1.5;}
+  .mini .v.blue{color:var(--primary);}
+  .mini .v.green{color:var(--success);}
+  .mini .v.orange{color:var(--warning);}
+  .mini .v.red{color:var(--danger);}
+  .mini .v small{font-size:12px;font-family:var(--font);color:#8795a8;font-weight:400;margin-left:4px;}
+  .tip-bar{display:flex;align-items:center;gap:8px;padding:8px 18px;background:#fbfdff;border-bottom:1px solid #eef3f9;color:#5b6a7d;font-size:12px;flex-wrap:wrap;}
+  .tip-bar .dot{width:6px;height:6px;border-radius:50%;background:var(--primary);}
+  .tip-bar .warn{color:#a2721f;}
+  .f-item input{width:142px;}
+  .f-item select{width:138px;}
+  .table td{font-size:12.5px;padding:9px 8px;}
+  .table{min-width:1200px;}
+  .name-cell{display:flex;flex-direction:column;gap:2px;}
+  .name-cell .nm{font-weight:600;color:var(--primary);cursor:pointer;font-size:12.5px;}
+  .name-cell .nm:hover{text-decoration:underline;}
+  .name-cell .sub{color:#94a2b5;font-size:11px;font-family:var(--mono);}
+  .dept-cell{line-height:1.35;}
+  .dept-cell .co{display:block;color:#33455c;}
+  .dept-cell .sub{display:block;color:#94a2b5;font-size:10.5px;}
+  .ops{display:flex;gap:4px 8px;justify-content:center;flex-wrap:wrap;font-size:11.5px;}
+  .ops .plink{font-size:11.5px;font-weight:500;}
+  .date-cell{font-family:var(--mono);font-size:11px;white-space:nowrap;}
+  .phone-cell{font-family:var(--mono);font-size:11.5px;}
+  .id-sub{font-family:var(--mono);color:#a7b3c4;font-size:10.5px;}
+  .no-cell{font-family:var(--mono);font-size:11px;color:#4b5b70;white-space:nowrap;}
+  .type-cell{text-align:center;}
+  .st-cell{text-align:center;line-height:1.9;}
+  .st-sub{display:block;color:#9aa7b8;font-size:10.5px;font-family:var(--mono);}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="../人事档案/人事档案数据.js"></script>
+<script src="入职申请数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '入职申请' });
+  var q = { no: '', name: '', phone: '', dept: '', post: '', type: '', status: '', from: '', to: '', monthOnly: false, page: 1, size: 20 };
+
+  function esc(s) { return OB.esc(s); }
+  function tag(t, cls) { return '<span class="tag ' + cls + '">' + esc(t) + '</span>'; }
+  function todayStr() { return OB.fmt(new Date()); }
+  function monthPrefix() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+
+  function filtered() {
+    var no = q.no.trim().toUpperCase(), name = q.name.trim(), phone = q.phone.trim();
+    return OB.OFFERS.filter(function (o) {
+      if (q.monthOnly && String(o.appliedAt || '').indexOf(monthPrefix()) !== 0) return false;
+      if (no && String(o.id).toUpperCase().indexOf(no) < 0) return false;
+      if (name && String(o.name).indexOf(name) < 0) return false;
+      if (phone && String(o.phone).indexOf(phone) < 0) return false;
+      if (q.dept && o.dept !== q.dept) return false;
+      if (q.post && o.post !== q.post) return false;
+      if (q.type && o.empType !== q.type) return false;
+      if (q.status && o.status !== q.status) return false;
+      if (q.from && (!o.hireDate || o.hireDate < q.from)) return false;
+      if (q.to && (!o.hireDate || o.hireDate > q.to)) return false;
+      return true;
+    });
+  }
+
+  /* ---------------- 头部 ---------------- */
+  function head() {
+    return '<div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>入职申请</b></div>' +
+      '<h1>入职申请</h1>' +
+      '<div class="desc">候选人先申请、后建档：审批通过才写入人事档案，档案状态按员工类型落「在职 / 试用期」。</div></div>' +
+      '<div class="acts"><button class="btn btn-primary" id="btnNew">新增申请</button></div></div>';
+  }
+
+  function stats() {
+    var s = OB.stat();
+    return '<div class="mini-stats">' +
+      '<div class="mini" data-jump="month"><div class="k">本月申请</div><div class="v blue">' + s.month + '<small>单</small></div></div>' +
+      '<div class="mini" data-jump="running"><div class="k">审批中</div><div class="v orange">' + (s.running || 0) + '<small>单</small></div></div>' +
+      '<div class="mini" data-jump="approved"><div class="k">已通过 / 已建档</div><div class="v green">' + (s.approved || 0) + '<small>单</small></div></div>' +
+      '<div class="mini" data-jump="draft"><div class="k">草稿</div><div class="v">' + (s.draft || 0) + '<small>单</small></div></div>' +
+      '<div class="mini" data-jump="rejected"><div class="k">已驳回</div><div class="v red">' + (s.rejected || 0) + '<small>单</small></div></div>' +
+      '</div>';
+  }
+
+  function deptOpts() {
+    return '<option value="">全部部门</option>' + HR.deptOptions().map(function (d) {
+      return '<option value="' + esc(d) + '"' + (q.dept === d ? ' selected' : '') + '>' + esc(d.replace('/', ' / ')) + '</option>';
+    }).join('');
+  }
+  function postOpts() {
+    return '<option value="">全部岗位</option>' + HR.POSTS.map(function (p) {
+      return '<option value="' + esc(p) + '"' + (q.post === p ? ' selected' : '') + '>' + esc(p) + '</option>';
+    }).join('');
+  }
+  function typeOpts() {
+    return '<option value="">全部类型</option>' + Object.keys(OB.TYPES).map(function (k) {
+      return '<option value="' + k + '"' + (q.type === k ? ' selected' : '') + '>' + OB.TYPES[k].text + '</option>';
+    }).join('');
+  }
+  function statusOpts() {
+    return '<option value="">全部状态</option>' + Object.keys(OB.STATUS).map(function (k) {
+      return '<option value="' + k + '"' + (q.status === k ? ' selected' : '') + '>' + OB.STATUS[k].text + '</option>';
+    }).join('');
+  }
+
+  function filters() {
+    return '<div class="filter-panel"><div class="f-row">' +
+      '<div class="f-item"><label>申请编号</label><input id="fNo" value="' + esc(q.no) + '" placeholder="RZ-202612-0001"></div>' +
+      '<div class="f-item"><label>姓名</label><input id="fName" value="' + esc(q.name) + '" placeholder="输入姓名"></div>' +
+      '<div class="f-item"><label>手机号</label><input id="fPhone" value="' + esc(q.phone) + '" placeholder="输入手机号"></div>' +
+      '<div class="f-item"><label>用人部门</label><select id="fDept">' + deptOpts() + '</select></div>' +
+      '<div class="f-item"><label>岗位</label><select id="fPost">' + postOpts() + '</select></div>' +
+      '<div class="f-item"><label>员工类型</label><select id="fType">' + typeOpts() + '</select></div>' +
+      '<div class="f-item"><label>状态</label><select id="fStatus">' + statusOpts() + '</select></div>' +
+      '<div class="f-item"><label>拟入职</label><input type="date" id="fFrom" value="' + esc(q.from) + '" style="width:128px">' +
+      '<span class="hint-text" style="padding:0 4px">至</span><input type="date" id="fTo" value="' + esc(q.to) + '" style="width:128px"></div>' +
+      '</div><div class="f-actions"><button class="btn btn-primary" id="btnQuery">查询</button>' +
+      '<button class="btn" id="btnReset">重置</button>' +
+      '<span class="hint-text" style="margin-left:6px" id="scopeHint">' + scopeText() + '</span>' +
+      '</div></div>';
+  }
+
+  function scopeText() {
+    var arr = [];
+    if (q.monthOnly) arr.push('仅看本月申请');
+    if (q.status) arr.push('状态：' + OB.STATUS[q.status].text);
+    if (q.dept) arr.push('部门：' + q.dept);
+    if (q.type) arr.push('类型：' + OB.TYPES[q.type].text);
+    return arr.length ? '当前范围：' + arr.join(' · ') : '当前范围：全部申请';
+  }
+
+  function ops(o) {
+    var h = '<span class="plink" data-view="' + o.id + '">查看</span>';
+    if (o.status === 'draft') {
+      h += '<span class="plink" data-edit="' + o.id + '">编辑</span>' +
+        '<span class="plink" data-submit="' + o.id + '">提交审批</span>' +
+        '<span class="plink" data-del="' + o.id + '" style="color:#d64545">删除</span>';
+    } else if (o.status === 'running') {
+      h += '<span class="plink" data-approve="' + o.id + '">模拟审批</span>' +
+        '<span class="plink" data-withdraw="' + o.id + '">撤回</span>';
+    } else if (o.status === 'approved') {
+      h += '<span class="plink" data-archive="' + o.archiveNo + '">查看档案</span>';
+    } else if (o.status === 'rejected' || o.status === 'withdrawn') {
+      h += '<span class="plink" data-edit="' + o.id + '">编辑</span>' +
+        '<span class="plink" data-submit="' + o.id + '">重新提交</span>';
+    }
+    return h;
+  }
+
+  function rows(list) {
+    if (!list.length) return '<tr><td colspan="11" class="table-empty">没有符合条件的入职申请</td></tr>';
+    return list.map(function (o) {
+      var st = OB.statusOf(o), tp = OB.typeOf(o);
+      return '<tr>' +
+        '<td class="no-cell">' + esc(o.id) + '</td>' +
+        '<td><div class="name-cell"><span class="nm" data-view="' + o.id + '">' + esc(o.name) + '</span>' +
+          '<span class="id-sub">身份证 ' + esc(String(o.idcard || '').slice(-4)) + '</span></div></td>' +
+        '<td><div class="dept-cell"><span class="co">' + esc(HR.leaf(o.dept)) + '</span>' +
+          (HR.leaf(o.dept) !== HR.company(o.dept) ? '<span class="sub">' + esc(HR.company(o.dept)) + '</span>' : '') + '</div></td>' +
+        '<td>' + esc(o.post) + '</td>' +
+        '<td class="type-cell">' + tag(tp.text, tp.cls) + '</td>' +
+        '<td class="date-cell">' + esc(o.hireDate || '—') + '</td>' +
+        '<td>' + esc(o.source) + '</td>' +
+        '<td>' + esc(o.applicant) + '</td>' +
+        '<td class="date-cell">' + esc(o.appliedAt || '—') + '</td>' +
+        '<td class="st-cell">' + tag(st.text, st.cls) + (o.status === 'approved' ? '<span class="st-sub">' + esc(o.archiveNo) + '</span>' : '') + '</td>' +
+        '<td><div class="ops">' + ops(o) + '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function pager(total) {
+    var pages = Math.max(1, Math.ceil(total / q.size));
+    if (q.page > pages) q.page = pages;
+    var nums = [], start = Math.max(1, Math.min(q.page - 2, pages - 4));
+    for (var i = start; i <= Math.min(pages, start + 4); i++) nums.push(i);
+    return '<div class="list-foot"><span class="hint-text">共 ' + total + ' 条</span>' +
+      '<select class="btn btn-sm" id="pgSize" style="height:26px;padding:0 6px">' +
+      [10, 20, 50].map(function (n) { return '<option value="' + n + '"' + (q.size === n ? ' selected' : '') + '>' + n + ' 条/页</option>'; }).join('') +
+      '</select><span style="margin-left:auto"></span>' +
+      '<button class="btn btn-sm" id="pgPrev"' + (q.page <= 1 ? ' disabled' : '') + '>上一页</button>' +
+      nums.map(function (n) {
+        return '<span class="pg' + (n === q.page ? ' cur' : '') + '" data-page="' + n + '" style="min-width:26px;height:26px;border:1px solid var(--line-strong);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;' +
+          (n === q.page ? 'background:var(--primary);border-color:var(--primary);color:#fff' : 'background:#fff;color:#485566') + '">' + n + '</span>';
+      }).join('') +
+      '<button class="btn btn-sm" id="pgNext"' + (q.page >= pages ? ' disabled' : '') + '>下一页</button>' +
+      '<span class="hint-text" style="margin-left:6px">前往</span>' +
+      '<input id="pgJump" value="' + q.page + '" style="width:46px;height:26px;border:1px solid var(--line-strong);border-radius:3px;text-align:center;padding:0 4px">' +
+      '<span class="hint-text">页</span></div>';
+  }
+
+  function render() {
+    var list = filtered();
+    var pages = Math.max(1, Math.ceil(list.length / q.size));
+    if (q.page > pages) q.page = pages;
+    var slice = list.slice((q.page - 1) * q.size, q.page * q.size);
+    content.innerHTML = '<div class="card flush">' + head() + stats() +
+      '<div class="tip-bar"><span class="dot"></span>审批流程由流程中心单独配置，本页只展示审批结果与状态；' +
+      '<span class="warn">薪酬信息仅 HR 与用人部门负责人可见，列表不展示金额</span></div>' +
+      filters() +
+      '<div class="table-wrap"><table class="table">' +
+      '<colgroup><col style="width:11%"><col style="width:9%"><col style="width:12%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:8%"><col style="width:14%"></colgroup>' +
+      '<thead><tr><th class="center">申请编号</th><th class="center">姓名</th><th class="center">用人部门</th><th class="center">岗位</th>' +
+      '<th class="center">员工类型</th><th class="center">拟入职</th><th class="center">招聘来源</th><th class="center">申请人</th>' +
+      '<th class="center">申请日期</th><th class="center">状态</th><th class="center">操作</th></tr></thead>' +
+      '<tbody>' + rows(slice) + '</tbody></table></div>' +
+      pager(list.length) + '</div>';
+    bind();
+  }
+
+  /* ---------------- 事件 ---------------- */
+  function bind() {
+    document.getElementById('btnQuery').onclick = function () {
+      q.no = document.getElementById('fNo').value;
+      q.name = document.getElementById('fName').value;
+      q.phone = document.getElementById('fPhone').value;
+      q.dept = document.getElementById('fDept').value;
+      q.post = document.getElementById('fPost').value;
+      q.type = document.getElementById('fType').value;
+      q.status = document.getElementById('fStatus').value;
+      q.from = document.getElementById('fFrom').value;
+      q.to = document.getElementById('fTo').value;
+      q.monthOnly = false;
+      q.page = 1; render();
+    };
+    document.getElementById('btnReset').onclick = function () {
+      q = { no: '', name: '', phone: '', dept: '', post: '', type: '', status: '', from: '', to: '', monthOnly: false, page: 1, size: q.size };
+      render();
+    };
+    document.getElementById('btnNew').onclick = function () { location.href = '入职申请详情.html?mode=new'; };
+    document.querySelectorAll('[data-jump]').forEach(function (m) {
+      m.onclick = function () {
+        var j = m.dataset.jump;
+        if (j === 'month') { q.monthOnly = true; q.status = ''; }
+        else { q.monthOnly = false; q.status = q.status === j ? '' : j; }
+        q.page = 1; render();
+      };
+    });
+    document.querySelectorAll('[data-view]').forEach(function (b) {
+      b.onclick = function () { location.href = '入职申请详情.html?id=' + encodeURIComponent(b.dataset.view) + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.onclick = function () { location.href = '入职申请详情.html?id=' + encodeURIComponent(b.dataset.edit) + '&mode=edit'; };
+    });
+    document.querySelectorAll('[data-submit]').forEach(function (b) {
+      b.onclick = function () {
+        var o = OB.byId(b.dataset.submit);
+        var errs = OB.validate(o, o.id);
+        if (OB.hasBlocking(errs)) {
+          CJ.toast(errs[0].msg);
+          location.href = '入职申请详情.html?id=' + encodeURIComponent(o.id) + '&mode=edit';
+          return;
+        }
+        OB.submit(o); render();
+        CJ.toast('已提交审批，审批结果由流程中心回传');
+      };
+    });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var o = OB.byId(b.dataset.del);
+        CJ.confirm('确认删除草稿「' + o.name + '」的入职申请？删除后不可恢复。', function () {
+          OB.remove(o); render(); CJ.toast('草稿已删除');
+        }, '删除');
+      };
+    });
+    document.querySelectorAll('[data-withdraw]').forEach(function (b) {
+      b.onclick = function () {
+        var o = OB.byId(b.dataset.withdraw);
+        CJ.confirm('确认撤回该入职申请？撤回后可修改资料重新提交。', function () {
+          OB.withdraw(o); render(); CJ.toast('已撤回');
+        }, '撤回');
+      };
+    });
+    document.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.onclick = function () { location.href = '入职申请详情.html?id=' + encodeURIComponent(b.dataset.approve) + '&mode=view'; };
+    });
+    document.querySelectorAll('[data-archive]').forEach(function (b) {
+      b.onclick = function () { location.href = '../人事档案/员工档案.html?id=' + encodeURIComponent(b.dataset.archive) + '&mode=view'; };
+    });
+    document.getElementById('pgSize').onchange = function () { q.size = +this.value; q.page = 1; render(); };
+    var pre = document.getElementById('pgPrev'), next = document.getElementById('pgNext');
+    if (pre) pre.onclick = function () { if (q.page > 1) { q.page--; render(); } };
+    if (next) next.onclick = function () { q.page++; render(); };
+    document.querySelectorAll('[data-page]').forEach(function (p) {
+      p.onclick = function () { q.page = +p.dataset.page; render(); };
+    });
+    var jump = document.getElementById('pgJump');
+    if (jump) jump.onchange = function () { var n = parseInt(this.value, 10); if (n >= 1) { q.page = n; render(); } };
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

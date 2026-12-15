@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 入职申请详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<style>
+  .pg-head{display:flex;align-items:flex-start;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);}
+  .pg-head .bc{font-size:12px;color:#8fa0b5;margin-bottom:4px;}
+  .pg-head .bc b{color:#4b5b70;font-weight:400;}
+  .pg-head h1{margin:0;font-size:19px;font-weight:700;color:#12233a;display:flex;align-items:center;gap:8px;}
+  .pg-head .desc{margin-top:5px;font-size:12.5px;color:#8795a8;line-height:1.7;}
+  .pg-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center;padding-top:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .sum{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#fbfdff;}
+  .sum .it{padding:11px 18px;border-right:1px solid #eef3f9;}
+  .sum .it:last-child{border-right:none;}
+  .sum .k{font-size:11.5px;color:#8795a8;}
+  .sum .v{font-size:13px;color:#1d2733;font-weight:600;margin-top:3px;line-height:1.5;}
+  .sum .v small{font-weight:400;color:#8795a8;font-size:11px;margin-left:4px;}
+  .sec{padding:14px 18px;border-bottom:1px solid #f0f3f8;}
+  .sec:last-child{border-bottom:none;}
+  .sec-title{font-size:13px;font-weight:700;color:#12233a;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .sec-title::before{content:"";width:3px;height:12px;background:var(--primary);border-radius:2px;}
+  .sec-title .spacer{flex:1;}
+  .sec-title .lock{font-size:11px;color:#a2721f;font-weight:400;background:#fffbf2;border:1px solid #f6e7c8;border-radius:3px;padding:1px 6px;}
+  .kv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px;}
+  .kv{min-width:0;}
+  .kv .k{font-size:11.5px;color:#8795a8;}
+  .kv .v{font-size:12.5px;color:#1d2733;margin-top:2px;line-height:1.6;word-break:break-all;}
+  .kv .v.mono{font-family:var(--mono);font-size:11.5px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;}
+  .form-grid .field{padding:5px 0;}
+  .form-grid .field.full{grid-column:1/-1;}
+  .field label{display:block;}
+  .field input,.field select{height:32px;font-size:12.5px;}
+  .field textarea{font-size:12.5px;min-height:56px;}
+  .field .hint{font-size:11px;color:#9aa7b8;margin-top:3px;}
+  .req{color:var(--danger);}
+  .sen{background:#fbfdff;border:1px solid #eef3f9;border-radius:4px;padding:14px 16px;line-height:2.8;font-size:13px;color:#33455c;}
+  .sen input{height:28px;width:60px;text-align:center;padding:0 4px;font-size:12.5px;border:1px solid #dbe4ef;border-radius:3px;background:#fff;}
+  .sen input.w90{width:92px;text-align:left;}
+  .sen input.date{width:132px;text-align:left;}
+  .sen b{color:#12233a;}
+  .sign-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 18px;margin-top:10px;}
+  .sign-grid .field{padding:3px 0;}
+  .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .filechip{display:inline-flex;align-items:center;gap:8px;border:1px solid #e6edf6;background:#fbfdff;border-radius:4px;padding:5px 9px;font-size:12px;color:#33455c;}
+  .filechip .rm{color:#d64545;cursor:pointer;}
+  .upload-zone{border:1px dashed #c8d6e8;border-radius:6px;padding:18px;text-align:center;background:#fbfdff;color:#8795a8;font-size:12.5px;cursor:pointer;line-height:1.9;}
+  .upload-zone:hover{border-color:#b9d2f0;color:var(--primary);background:#f7fbff;}
+  .upload-zone b{color:var(--primary);font-weight:500;}
+  .act-bar{display:flex;align-items:center;gap:8px;padding:11px 18px;background:#fff;border-top:1px solid var(--line);position:sticky;bottom:0;z-index:5;box-shadow:0 -2px 8px rgba(20,36,64,.04);}
+  .act-bar .grow{flex:1;}
+  .approval{border:1px solid #eef3f9;border-radius:4px;overflow:hidden;}
+  .approval table{width:100%;border-collapse:collapse;font-size:12px;}
+  .approval th{background:#f7f9fc;color:#5b6a7d;font-weight:500;padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);}
+  .approval td{padding:8px 10px;border-bottom:1px solid #f5f8fc;color:#33455c;vertical-align:top;}
+  .approval tr:last-child td{border-bottom:none;}
+  .approval .pass{color:#12a05c;}
+  .approval .rej{color:#d64545;}
+  .tl{position:relative;padding-left:16px;}
+  .tl::before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:2px;background:#e8ecf4;}
+  .tl-item{position:relative;padding-bottom:12px;}
+  .tl-item:last-child{padding-bottom:0;}
+  .tl-item::before{content:"";position:absolute;left:-15px;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #c8e0fa;}
+  .tl-item.ok::before{border-color:#12a05c;background:#e9f8f0;}
+  .tl-item .t{font-size:11px;color:#8795a8;font-family:var(--mono);}
+  .tl-item .c{font-size:12.5px;color:#1d2733;margin-top:2px;line-height:1.6;}
+  .result-card{background:#f4fbf7;border:1px solid #d9f0e3;border-radius:5px;padding:12px 14px;display:flex;align-items:center;gap:14px;font-size:12.5px;color:#1d2733;flex-wrap:wrap;}
+  .result-card b{color:#12a05c;}
+  .modal{max-width:94vw;}
+  .warn-row{background:#fffbf2;border:1px solid #f6e7c8;color:#8a6428;border-radius:4px;padding:7px 10px;font-size:12px;line-height:1.7;margin-top:8px;}
+</style>
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="../人事档案/人事档案数据.js"></script>
+<script src="入职申请数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '行政人事管理', sub: '人力资源管理', page: '入职申请' });
+  var params = new URLSearchParams(location.search);
+  var ID = params.get('id') || '';
+  var MODE = params.get('mode') || (ID ? 'view' : 'new');
+  var offer = ID ? OB.byId(ID) : null;
+  if (ID && !offer) { content.innerHTML = '<div class="card"><div class="empty" style="padding:60px 0"><p>申请单不存在或已删除</p><p class="hint-text">请返回列表重新选择</p></div></div>'; return; }
+  if (MODE === 'edit' && offer && ['draft', 'rejected', 'withdrawn'].indexOf(offer.status) < 0) MODE = 'view';
+  if (MODE === 'new') offer = null;
+
+  var FORM = offer ? JSON.parse(JSON.stringify(offer)) : {
+    id: '', status: 'draft', name: '', idcard: '', phone: '', edu: '', school: '', major: '',
+    workYears: '', address: '', emergency: '', emergencyPhone: '',
+    dept: '', post: '', empType: 'formal', source: '', hireDate: OB.fmt(new Date()),
+    contractYears: 3, empNo: '', remark: '',
+    salary: { internMonths: 0, base: '', probationMonths: 0, probationSalary: '', perf: '', plan: '', start: OB.fmt(new Date()), joinDept: '', joinPost: '', note: '' },
+    attachments: [], approvals: [], logs: []
+  };
+  if (!FORM.salary) FORM.salary = { internMonths: 0, base: '', probationMonths: 0, probationSalary: '', perf: '', plan: '', start: FORM.hireDate, joinDept: '', joinPost: '', note: '' };
+  if (!FORM.attachments) FORM.attachments = [];
+  var ATTACH = FORM.attachments.slice();
+  var TYPE = MODE === 'view' ? 'view' : 'form';
+
+  function esc(s) { return OB.esc(s); }
+  function tag(t, cls) { return '<span class="tag ' + cls + '">' + esc(t) + '</span>'; }
+  function val(v) { return v === undefined || v === null || v === '' ? '<span class="muted">—</span>' : esc(v); }
+  function vv(v) { return v === undefined || v === null ? '' : String(v); }
+  function todayStr() { return OB.fmt(new Date()); }
+
+  function typeTag(t) { var x = OB.TYPES[t] || OB.TYPES.formal; return tag(x.text, x.cls); }
+  function statusTag(o) { var s = OB.statusOf(o); return tag(s.text, s.cls); }
+
+  /* ---------------- 头部 ---------------- */
+  function head() {
+    var title = MODE === 'new' ? '新增入职申请' : (MODE === 'edit' ? '编辑入职申请' : FORM.name);
+    var st = offer ? statusTag(offer) : tag('草稿', 'tag-gray');
+    var acts = '';
+    if (MODE === 'view') {
+      acts += '<button class="btn" id="btnBack">返回列表</button>';
+      if (['draft', 'rejected', 'withdrawn'].indexOf(FORM.status) > -1) {
+        acts += '<button class="btn" id="btnEdit">编辑</button><button class="btn btn-primary" id="btnSubmit2">' + (FORM.status === 'draft' ? '提交审批' : '重新提交') + '</button>';
+      }
+      if (FORM.status === 'running') {
+        acts += '<button class="btn btn-primary" id="btnSim">模拟审批结果</button>' +
+          '<button class="btn" id="btnWithdraw">撤回</button>';
+      }
+      if (FORM.status === 'approved') {
+        acts += '<button class="btn btn-primary" id="btnArchive">查看人事档案</button>';
+      }
+    } else {
+      acts += '<button class="btn" id="btnCancel">取消</button><button class="btn" id="btnDraft">保存草稿</button>' +
+        '<button class="btn btn-primary" id="btnSubmit">提交审批</button>';
+    }
+    return '<div class="pg-head"><div>' +
+      '<div class="bc">行政人事管理 / <b>人力资源管理</b> / <b>入职申请</b>' + (FORM.id ? ' / <b>' + esc(FORM.id) + '</b>' : '') + '</div>' +
+      '<h1>' + esc(title) + ' ' + st + '</h1>' +
+      '<div class="desc">' + (FORM.id
+        ? '申请单号 ' + esc(FORM.id) + ' · 申请人 ' + esc(FORM.applicant || '王春海') + ' · 申请日期 ' + esc(FORM.appliedAt || '—') +
+          (FORM.flowNo ? ' · 流程实例 ' + esc(FORM.flowNo) : '')
+        : '审批流程由流程中心单独配置；审批通过后自动写入人事档案，档案状态按员工类型确定。') + '</div>' +
+      '</div><div class="acts">' + acts + '</div></div>';
+  }
+
+  function sum() {
+    return '<div class="sum">' +
+      '<div class="it"><div class="k">员工类型</div><div class="v">' + typeTag(FORM.empType) + '</div></div>' +
+      '<div class="it"><div class="k">用人部门 / 岗位</div><div class="v">' + esc(HR.leaf(FORM.dept) || '—') + '<small>' + esc(FORM.post || '') + '</small></div></div>' +
+      '<div class="it"><div class="k">拟入职日期</div><div class="v">' + esc(FORM.hireDate || '—') + '<small>合同 ' + esc(contractText()) + '</small></div></div>' +
+      '<div class="it"><div class="k">状态</div><div class="v">' + (offer ? statusTag(offer) : tag('草稿', 'tag-gray')) + '<small>' + (FORM.archiveNo ? '档案 ' + esc(FORM.archiveNo) : '') + '</small></div></div>' +
+      '</div>';
+  }
+
+  function contractText() {
+    var h = OB.parse(FORM.hireDate), y = +FORM.contractYears || 3;
+    if (!h) return '—';
+    return FORM.hireDate + ' ~ ' + OB.fmt(OB.addYears(h, y));
+  }
+
+  /* ---------------- 查看 ---------------- */
+  function viewBody() {
+    var s = FORM.salary || {};
+    var h = '<div class="sec"><div class="sec-title">候选人信息</div><div class="kv-grid">' +
+      kv('姓名', FORM.name) + kv('身份证号', FORM.idcard, 'mono') +
+      kv('性别 / 年龄', (HR.idGender(FORM.idcard) || '—') + ' / ' + (HR.ageOf(FORM.idcard) === '' ? '—' : HR.ageOf(FORM.idcard) + ' 岁')) +
+      kv('手机号', FORM.phone, 'mono') + kv('学历', FORM.edu) + kv('毕业院校', FORM.school) +
+      kv('专业', FORM.major) + kv('工作年限', FORM.workYears ? FORM.workYears + ' 年' : '') + kv('现居住地', FORM.address) +
+      kv('紧急联系人', FORM.emergency) + kv('紧急联系人电话', FORM.emergencyPhone, 'mono') +
+      '</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">录用信息</div><div class="kv-grid">' +
+      kv('用人部门', FORM.dept) + kv('岗位', FORM.post) + kv('员工类型', (OB.TYPES[FORM.empType] || {}).text) +
+      kv('招聘来源', FORM.source) + kv('拟入职日期', FORM.hireDate) + kv('合同期限', (FORM.contractYears || 3) + ' 年（' + contractText() + '）') +
+      kv('员工编号', FORM.empNo || '审批通过时自动生成', 'mono') + kv('备注', FORM.remark) +
+      '</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">用人部门负责人意见<span class="lock">薪酬信息仅 HR 与用人部门负责人可见</span></div>' +
+      '<div class="sen">' + salarySentence(s, true) + '</div>' +
+      '<div class="sign-grid">' +
+      kv('入职部门', s.joinDept || FORM.dept) + kv('任职岗位', s.joinPost || FORM.post) + kv('备注', s.note) +
+      '</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">附件</div>' +
+      (ATTACH.length ? '<div class="files">' + ATTACH.map(function (f) {
+        return '<span class="filechip">' + esc(f.name) + ' <span class="hint-text">' + (f.size || '') + '</span></span>';
+      }).join('') + '</div>' : '<span class="muted">未上传附件</span>') + '</div>';
+
+    h += '<div class="sec"><div class="sec-title">审批记录<span class="hint-text" style="font-weight:400">节点与审批人由流程中心回传</span></div>' + approvalTable() + '</div>';
+
+    if (FORM.status === 'approved') {
+      h += '<div class="sec"><div class="sec-title">建档结果</div><div class="result-card">' +
+        '<span>已写入人事档案：<b>' + esc(FORM.archiveNo) + '</b></span>' +
+        '<span>员工类型：<b>' + esc((OB.TYPES[FORM.empType] || {}).text) + '</b></span>' +
+        '<span>入职日期：<b>' + esc(FORM.hireDate) + '</b></span>' +
+        '<span>入职起薪日：<b>' + esc(s.start || '—') + '</b></span>' +
+        '<span class="hint-text">' + esc(FORM.approvedAt) + '</span>' +
+        '</div></div>';
+    }
+
+    h += '<div class="sec"><div class="sec-title">操作日志</div>' + logs() + '</div>';
+    return h;
+  }
+
+  function kv(k, v, cls) {
+    return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + (v ? esc(v) : '<span class="muted">—</span>') + '</div></div>';
+  }
+
+  function salarySentence(s, view) {
+    function fld(id, value, w, placeholder, type) {
+      if (view) return '<b>' + (value === '' || value === undefined || value === null ? '____' : esc(value)) + '</b>';
+      return '<input id="' + id + '" class="' + (w || '') + '" type="' + (type || 'text') + '" value="' + esc(value === undefined || value === null ? '' : value) + '" placeholder="' + (placeholder || '') + '">';
+    }
+    var h = '';
+    h += '实习期为' + fld('fIntern', s.internMonths, '', '0') + '月，基本工资为' + fld('fBase', s.base, 'w90', '0.00') + '元/月。';
+    if (FORM.empType === 'probation') {
+      h += '试用期为' + fld('fProbM', s.probationMonths, '', '3') + '月，试用期基本工资为' + fld('fProbPay', s.probationSalary, 'w90', '0.00') + '元/月，';
+    } else {
+      h += '<span class="hint-text">（正式员工不设试用期）</span>，';
+      if (!view) {
+        h += '<input type="hidden" id="fProbM" value="0"><input type="hidden" id="fProbPay" value="">';
+      }
+    }
+    h += '绩效工资为' + fld('fPerf', s.perf, 'w90', '0.00') + '元/月，绩效工资按' + fld('fPlan', s.plan, 'w90', '部门') + '部门绩效提成方案执行。';
+    h += '入职起薪日为' + fld('fStart', s.start, 'date', '', 'date') + '。';
+    return h;
+  }
+
+  function approvalTable() {
+    var rows = [];
+    if (FORM.submittedAt) rows.push({ node: '提交申请', by: FORM.applicant || '王春海', result: 'pass', opinion: '发起入职申请', at: FORM.submittedAt });
+    (FORM.approvals || []).forEach(function (a) { rows.push(a); });
+    if (!rows.length) return '<span class="muted">流程中心尚未回传审批记录</span>';
+    return '<div class="approval"><table><thead><tr><th style="width:26%">节点</th><th style="width:14%">审批人</th><th style="width:12%">结果</th><th>意见</th><th style="width:16%">时间</th></tr></thead><tbody>' +
+      rows.map(function (a) {
+        return '<tr><td>' + esc(a.node || '—') + '</td><td>' + esc(a.by || '—') + '</td>' +
+          '<td class="' + (a.result === 'reject' ? 'rej' : 'pass') + '">' + (a.result === 'reject' ? '驳回' : (a.node === '建档' ? '建档' : '通过')) + '</td>' +
+          '<td>' + esc(a.opinion || '—') + '</td><td class="hint-text">' + esc(a.at || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function logs() {
+    var arr = (FORM.logs || []).slice().reverse();
+    if (!arr.length) return '<span class="muted">暂无日志</span>';
+    return '<div class="tl">' + arr.map(function (l, i) {
+      return '<div class="tl-item' + (i === 0 ? ' ok' : '') + '"><div class="t">' + esc(l.at) + ' · ' + esc(l.by) + '</div><div class="c">' + esc(l.text) + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------------- 表单 ---------------- */
+  function field(label, id, value, opt) {
+    opt = opt || {};
+    var req = opt.req ? ' <i class="req">*</i>' : '';
+    var input;
+    if (opt.type === 'select') input = '<select id="' + id + '">' + opt.options + '</select>';
+    else if (opt.type === 'textarea') input = '<textarea id="' + id + '" placeholder="' + esc(opt.ph || '') + '">' + esc(value || '') + '</textarea>';
+    else input = '<input id="' + id + '" type="' + (opt.type || 'text') + '" value="' + esc(value === undefined || value === null ? '' : value) + '" placeholder="' + esc(opt.ph || '') + '"' + (opt.disabled ? ' disabled' : '') + '>';
+    return '<div class="field' + (opt.full ? ' full' : '') + '"><label>' + esc(label) + req + '</label>' + input +
+      (opt.hint ? '<div class="hint">' + esc(opt.hint) + '</div>' : '') + '</div>';
+  }
+
+  function deptOptions(sel) {
+    return '<option value="">请选择部门</option>' + HR.deptOptions().map(function (d) {
+      return '<option value="' + esc(d) + '"' + (sel === d ? ' selected' : '') + '>' + esc(d.replace('/', ' / ')) + '</option>';
+    }).join('');
+  }
+  function postOptions(sel) {
+    return '<option value="">请选择岗位</option>' + HR.POSTS.map(function (p) {
+      return '<option value="' + esc(p) + '"' + (sel === p ? ' selected' : '') + '>' + esc(p) + '</option>';
+    }).join('');
+  }
+  function eduOptions(sel) {
+    return '<option value="">请选择学历</option>' + HR.EDUS.map(function (e) {
+      return '<option value="' + esc(e) + '"' + (sel === e ? ' selected' : '') + '>' + esc(e) + '</option>';
+    }).join('');
+  }
+  function sourceOptions(sel) {
+    return '<option value="">请选择招聘来源</option>' + OB.SOURCES.map(function (s) {
+      return '<option value="' + esc(s) + '"' + (sel === s ? ' selected' : '') + '>' + esc(s) + '</option>';
+    }).join('');
+  }
+  function yearOptions(sel) {
+    return OB.YEAR_OPTS.map(function (y) {
+      return '<option value="' + y + '"' + (+sel === y ? ' selected' : '') + '>' + y + ' 年</option>';
+    }).join('');
+  }
+
+  function formBody() {
+    var s = FORM.salary || {};
+    var h = '<div class="sec"><div class="sec-title">候选人信息</div><div class="form-grid">' +
+      field('姓名', 'fName', FORM.name, { req: 1, ph: '请输入姓名' }) +
+      field('身份证号', 'fIdcard', FORM.idcard, { req: 1, ph: '18 位身份证号' }) +
+      '<div class="field"><label>性别 / 出生日期 / 年龄</label><input id="fIdInfo" value="" disabled></div>' +
+      field('手机号', 'fPhone', FORM.phone, { req: 1, ph: '11 位手机号' }) +
+      field('学历', 'fEdu', FORM.edu, { type: 'select', options: eduOptions(FORM.edu) }) +
+      field('毕业院校', 'fSchool', FORM.school, { ph: '选填' }) +
+      field('专业', 'fMajor', FORM.major, { ph: '选填' }) +
+      field('工作年限', 'fWorkYears', FORM.workYears, { ph: '如 3' }) +
+      field('现居住地', 'fAddress', FORM.address, { ph: '选填' }) +
+      field('紧急联系人', 'fEmer', FORM.emergency, { ph: '选填' }) +
+      field('紧急联系人电话', 'fEmerPhone', FORM.emergencyPhone, { ph: '选填' }) +
+      '</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">录用信息</div><div class="form-grid">' +
+      field('用人部门', 'fDept', FORM.dept, { req: 1, type: 'select', options: deptOptions(FORM.dept) }) +
+      field('岗位', 'fPost', FORM.post, { req: 1, type: 'select', options: postOptions(FORM.post) }) +
+      '<div class="field"><label>员工类型 <i class="req">*</i></label><div class="radio-row">' +
+        '<label><input type="radio" name="empType" value="formal"' + (FORM.empType === 'formal' ? ' checked' : '') + '> 正式员工</label>' +
+        '<label><input type="radio" name="empType" value="probation"' + (FORM.empType === 'probation' ? ' checked' : '') + '> 试用员工</label>' +
+      '</div><div class="hint">正式员工建档为「在职」；试用员工建档为「试用期」</div></div>' +
+      field('招聘来源', 'fSource', FORM.source, { req: 1, type: 'select', options: sourceOptions(FORM.source) }) +
+      field('拟入职日期', 'fHire', FORM.hireDate, { req: 1, type: 'date' }) +
+      field('合同期限', 'fYears', FORM.contractYears, { req: 1, type: 'select', options: yearOptions(FORM.contractYears) }) +
+      field('员工编号', 'fEmpNo', FORM.empNo, { ph: '留空则审批通过时自动生成' }) +
+      field('备注', 'fRemark', FORM.remark, { ph: '选填', full: 1 }) +
+      '</div><div class="warn-row" id="contractTip">合同期：' + esc(contractText()) + '（按拟入职日期与合同期限自动计算）</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">用人部门负责人意见<span class="lock">薪酬信息仅 HR 与用人部门负责人可见</span></div>' +
+      '<div class="sen">' + salarySentence(s, false) + '</div>' +
+      '<div class="sign-grid">' +
+      field('入职部门', 'fJoinDept', s.joinDept || FORM.dept, { req: 1, type: 'select', options: deptOptions(s.joinDept || FORM.dept) }) +
+      field('任职岗位', 'fJoinPost', s.joinPost || FORM.post, { req: 1, type: 'select', options: postOptions(s.joinPost || FORM.post) }) +
+      field('备注', 'fSalNote', s.note, { ph: '薪酬补充说明' }) +
+      '</div></div>';
+
+    h += '<div class="sec"><div class="sec-title">附件</div>' +
+      '<div class="upload-zone" id="upZone">点击选择文件（演示：仅记录文件名，不真实上传）<br><span class="hint-text">身份证 / 学历证 / 体检报告 / 离职证明，可多选</span></div>' +
+      '<input type="file" id="fFiles" multiple style="display:none">' +
+      '<div class="files" id="fileList"></div></div>';
+
+    return h + '<div class="act-bar"><span class="grow"></span>' +
+      '<button class="btn" id="btnCancel2">取消</button><button class="btn" id="btnDraft2">保存草稿</button>' +
+      '<button class="btn btn-primary" id="btnSubmit3">提交审批</button></div>';
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render() {
+    var body = MODE === 'view' ? viewBody() : formBody();
+    content.innerHTML = '<div class="card flush">' + head() + sum() + body + '</div>';
+    if (MODE === 'view') bindView(); else bindForm();
+  }
+
+  function bindView() {
+    document.getElementById('btnBack').onclick = function () { location.href = '入职申请.html'; };
+    var e = document.getElementById('btnEdit');
+    if (e) e.onclick = function () { location.href = '入职申请详情.html?id=' + encodeURIComponent(FORM.id) + '&mode=edit'; };
+    var s2 = document.getElementById('btnSubmit2');
+    if (s2) s2.onclick = function () { doSubmit(FORM); };
+    var ar = document.getElementById('btnArchive');
+    if (ar) ar.onclick = function () { location.href = '../人事档案/员工档案.html?id=' + encodeURIComponent(FORM.archiveNo) + '&mode=view'; };
+    var w = document.getElementById('btnWithdraw');
+    if (w) w.onclick = function () {
+      CJ.confirm('确认撤回该入职申请？撤回后可修改资料重新提交。', function () {
+        OB.withdraw(offer); CJ.toast('已撤回'); location.reload();
+      }, '撤回');
+    };
+    var sim = document.getElementById('btnSim');
+    if (sim) sim.onclick = openApprove;
+  }
+
+  function openApprove() {
+    CJ.openModal({
+      title: '模拟审批结果（原型演示）',
+      width: '480px',
+      html: '<div class="hint-text" style="margin-bottom:8px">正式环境由流程中心回调；这里模拟回传最终结果，通过后立即写入人事档案。</div>' +
+        '<div class="field"><label>审批意见</label><textarea id="apOp" placeholder="通过可留空，驳回请填写原因" style="min-height:66px"></textarea></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-danger" id="apRej">驳回</button><button class="btn btn-primary" id="apPass">通过</button>',
+      onMount: function (root, close) {
+        root.querySelector('#apPass').onclick = function () {
+          var r = OB.approve(offer);
+          close();
+          if (!r.ok) { CJ.toast(r.msg || '建档失败'); return; }
+          CJ.toast('审批通过，已建档：' + offer.archiveNo);
+          setTimeout(function () { location.reload(); }, 600);
+        };
+        root.querySelector('#apRej').onclick = function () {
+          var op = root.querySelector('#apOp').value.trim();
+          if (!op) { CJ.toast('驳回请填写审批意见'); return; }
+          OB.reject(offer, op);
+          close(); CJ.toast('已驳回'); location.reload();
+        };
+      }
+    });
+  }
+
+  function bindForm() {
+    var idEl = document.getElementById('fIdcard');
+    function refreshId() {
+      var v = idEl.value.trim().toUpperCase();
+      var ok = HR.idValid(v);
+      document.getElementById('fIdInfo').value = ok ? (HR.idGender(v) + ' / ' + HR.idBirth(v) + ' / ' + HR.ageOf(v) + ' 岁') : (v ? '身份证号校验不通过' : '');
+      document.getElementById('fIdInfo').style.color = v && !ok ? '#d64545' : '';
+    }
+    idEl.oninput = refreshId; refreshId();
+
+    function syncType() {
+      var t = document.querySelector('input[name=empType]:checked').value;
+      FORM.empType = t;
+      var pm = document.getElementById('fProbM'), pp = document.getElementById('fProbPay');
+      if (t === 'formal') {
+        if (pm && pm.type !== 'hidden') { pm.value = 0; pp.value = ''; }
+      } else {
+        if (pm && pm.type !== 'hidden' && (!pm.value || +pm.value === 0)) pm.value = 3;
+      }
+    }
+    document.querySelectorAll('input[name=empType]').forEach(function (r) { r.onchange = syncType; });
+
+    function syncContract() {
+      FORM.hireDate = document.getElementById('fHire').value;
+      FORM.contractYears = +document.getElementById('fYears').value;
+      document.getElementById('contractTip').innerHTML = '合同期：' + esc(contractText()) + '（按拟入职日期与合同期限自动计算）';
+      var st = document.getElementById('fStart');
+      if (st && !st.value) st.value = FORM.hireDate;
+    }
+    document.getElementById('fHire').onchange = syncContract;
+    document.getElementById('fYears').onchange = syncContract;
+
+    function syncJoin() {
+      var d = document.getElementById('fDept').value, p = document.getElementById('fPost').value;
+      var jd = document.getElementById('fJoinDept'), jp = document.getElementById('fJoinPost');
+      if (!jd.value) jd.value = d;
+      if (!jp.value) jp.value = p;
+    }
+    document.getElementById('fDept').onchange = syncJoin;
+    document.getElementById('fPost').onchange = syncJoin;
+
+    document.getElementById('upZone').onclick = function () { document.getElementById('fFiles').click(); };
+    document.getElementById('fFiles').onchange = function () {
+      [].slice.call(this.files).forEach(function (f) {
+        ATTACH.push({ name: f.name, size: (f.size / 1024).toFixed(0) + ' KB' });
+      });
+      this.value = '';
+      paintFiles();
+    };
+    paintFiles();
+
+    ['btnDraft', 'btnDraft2'].forEach(function (id) {
+      var b = document.getElementById(id); if (b) b.onclick = function () { saveDraft(); };
+    });
+    ['btnSubmit', 'btnSubmit3'].forEach(function (id) {
+      var b = document.getElementById(id); if (b) b.onclick = function () { submitForm(); };
+    });
+    ['btnCancel', 'btnCancel2'].forEach(function (id) {
+      var b = document.getElementById(id); if (b) b.onclick = function () { location.href = '入职申请.html'; };
+    });
+  }
+
+  function paintFiles() {
+    var box = document.getElementById('fileList');
+    if (!box) return;
+    box.innerHTML = ATTACH.length ? ATTACH.map(function (f, i) {
+      return '<span class="filechip">' + esc(f.name) + ' <span class="hint-text">' + esc(f.size || '') + '</span>' +
+        '<span class="rm" data-rm="' + i + '">移除</span></span>';
+    }).join('') : '<span class="hint-text">未选择附件</span>';
+    box.querySelectorAll('[data-rm]').forEach(function (b) {
+      b.onclick = function () { ATTACH.splice(+b.dataset.rm, 1); paintFiles(); };
+    });
+  }
+
+  function collect() {
+    function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+    var t = document.querySelector('input[name=empType]:checked');
+    return {
+      name: v('fName'), idcard: v('fIdcard').toUpperCase(), phone: v('fPhone'),
+      edu: v('fEdu'), school: v('fSchool'), major: v('fMajor'), workYears: v('fWorkYears'), address: v('fAddress'),
+      emergency: v('fEmer'), emergencyPhone: v('fEmerPhone'),
+      dept: v('fDept'), post: v('fPost'), empType: t ? t.value : 'formal', source: v('fSource'),
+      hireDate: v('fHire'), contractYears: v('fYears'), empNo: v('fEmpNo').toUpperCase(), remark: v('fRemark'),
+      salary: {
+        internMonths: v('fIntern'), base: v('fBase'), probationMonths: v('fProbM'), probationSalary: v('fProbPay'),
+        perf: v('fPerf'), plan: v('fPlan'), start: v('fStart'),
+        joinDept: v('fJoinDept'), joinPost: v('fJoinPost'), note: v('fSalNote')
+      },
+      attachments: ATTACH
+    };
+  }
+
+  function mark(errs) {
+    errs.forEach(function (e) {
+      var el = document.getElementById(e.id);
+      if (!el) return;
+      el.style.borderColor = e.warn ? '#e0a93a' : '#d64545';
+      el.oninput = el.onchange = function () { el.style.borderColor = ''; };
+    });
+  }
+
+  function saveDraft() {
+    var d = collect();
+    if (!d.name) { mark([{ id: 'fName' }]); CJ.toast('请填写候选人姓名'); return; }
+    if (offer) {
+      OB.update(offer, d);
+      CJ.toast('草稿已保存');
+      location.href = '入职申请详情.html?id=' + encodeURIComponent(offer.id) + '&mode=edit';
+    } else {
+      var o = OB.add(d);
+      CJ.toast('草稿已保存');
+      location.href = '入职申请详情.html?id=' + encodeURIComponent(o.id) + '&mode=edit';
+    }
+  }
+
+  function submitForm() {
+    var d = collect();
+    var errs = OB.validate(d, offer ? offer.id : '');
+    var block = errs.filter(function (e) { return !e.warn; });
+    if (block.length) {
+      mark(errs);
+      CJ.toast(block[0].msg);
+      return;
+    }
+    var target;
+    if (offer) { OB.update(offer, d); target = offer; }
+    else { target = OB.add(d); }
+    var r = OB.submit(target);
+    if (!r.ok) { mark(r.errs); CJ.toast((r.errs.filter(function (e) { return !e.warn; })[0] || {}).msg || '提交失败'); return; }
+    CJ.toast('已提交审批，审批结果由流程中心回传');
+    setTimeout(function () { location.href = '入职申请详情.html?id=' + encodeURIComponent(target.id) + '&mode=view'; }, 500);
+  }
+
+  function doSubmit(o) {
+    var errs = OB.validate(o, o.id);
+    var block = errs.filter(function (e) { return !e.warn; });
+    if (block.length) { CJ.toast(block[0].msg); return; }
+    OB.submit(o);
+    CJ.toast('已提交审批，审批结果由流程中心回传');
+    setTimeout(function () { location.reload(); }, 500);
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

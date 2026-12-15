@@ -55,19 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
         [{v:'CJSG-CZYK-2026-26',c:'num link',a:'ct'},{v:'格瑞普物资贸易',c:'cell-proj'},{v:'360,000.00',c:'right num'},{v:'2026-10-16',c:'center num'},{v:'目前审批中',c:'center',tag:'tag-orange'},{v:'查看 / 流程',c:'center link',a:'ct'}]
       ]
     },
-    '支出合同': {
-      filter: [
-        { label:'合同编号', type:'input', ph:'输入合同编号' },
-        { label:'供应商', type:'input', ph:'输入供应商名称' },
-        { label:'合同状态', type:'select', opts:['全部','执行中','已完工','已终止'] }
-      ],
-      cols: [ ['合同编号','15%'], ['项目名称','26%'], ['供应商','18%'], ['合同金额（元）','12%'], ['已支付（元）','12%'], ['状态','9%'], ['操作','8%'] ],
-      rows: [
-        [{v:'ZC-2026-0186',c:'num link',a:'out'},{v:'嘉禾县裕丰铸业有限公司光储项目施工合同',c:'cell-proj'},{v:'湖南湘能电力建设有限公司',c:''},{v:'1,286,000.00',c:'right num'},{v:'640,300.00',c:'right num'},{v:'执行中',c:'center',tag:'tag-blue'},{v:'查看',c:'center link',a:'out'}],
-        [{v:'ZC-2026-0175',c:'num link',a:'out'},{v:'郴州北湖机场分布式光伏发电项目',c:'cell-proj'},{v:'郴州正泰机电设备有限公司',c:''},{v:'3,420,000.00',c:'right num'},{v:'1,026,000.00',c:'right num'},{v:'执行中',c:'center',tag:'tag-blue'},{v:'查看',c:'center link',a:'out'}],
-        [{v:'ZC-2026-0162',c:'num link',a:'out'},{v:'格瑞普物资贸易',c:'cell-proj'},{v:'郴州宏达劳务有限公司',c:''},{v:'168,000.00',c:'right num'},{v:'168,000.00',c:'right num'},{v:'已完工',c:'center',tag:'tag-green'},{v:'查看',c:'center link',a:'out'}]
-      ]
-    },
+    '支出合同': { jump: '支出合同/支出合同.html' },
     '管理体系/服务认证合同管理': {
       filter: [
         { label:'合同名称', type:'input', ph:'输入合同名称' },
@@ -83,6 +71,8 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   var state = { tab:'项目状态查询', page:1, pageSize:10 };
+  var hashTab = decodeURIComponent((location.hash || '').replace('#', ''));
+  if (hashTab && TABS[hashTab]) state.tab = hashTab;
 
   content.innerHTML =
     '<div class="card flush">' +
@@ -95,6 +85,15 @@ document.addEventListener('DOMContentLoaded', function () {
   function render() {
     document.querySelectorAll('.subtab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === state.tab); });
     var tab = TABS[state.tab];
+    if (tab.jump) {
+      document.getElementById('pane').innerHTML =
+        '<div class="empty" style="padding:56px 0;gap:12px">' +
+          '<p style="font-size:13px;color:#485566">支出合同已独立为完整模块：列表查询、新增 / 编辑、批量删除、提交审批、审批流程、登记付款与作废均已可用。</p>' +
+          '<button class="btn btn-primary" id="jumpExpense">打开支出合同管理</button>' +
+        '</div>';
+      document.getElementById('jumpExpense').addEventListener('click', function () { location.href = tab.jump; });
+      return;
+    }
     var filterHtml = '<div class="filter-bar">' + tab.filter.map(function (f, i) {
       var ctrl = f.type === 'select'
         ? '<select id="flt' + i + '">' + f.opts.map(function (o) { return '<option>' + o + '</option>'; }).join('') + '</select>'

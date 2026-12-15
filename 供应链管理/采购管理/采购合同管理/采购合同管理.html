@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 采购合同管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<link rel="stylesheet" href="采购合同.css">
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="采购合同数据.js"></script>
+<script src="采购合同表单.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '供应链管理', sub: '采购管理', page: '采购合同管理' });
+  var D = CJPC;
+  var S = { page: 1, size: 10, sel: {} };
+  var F = { kw: '', supplier: '', source: '', status: '', pay: '', project: '', contract: '', settle: '' };
+  var rows = [];
+
+  content.innerHTML =
+    '<div class="card lp-card">' +
+      '<div class="lp-grid">' +
+        '<div class="lp-item"><label>采购合同单号</label><input id="f0" placeholder="请输入采购合同单号"></div>' +
+        '<div class="lp-item"><label>供应商名称</label><input id="f1" placeholder="请输入供应商名称"></div>' +
+        '<div class="lp-item"><label>来源</label><select id="f2"><option>全部</option>' + D.SOURCES.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>状态</label><select id="f3"><option>全部</option>' + Object.keys(D.STATUS).map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>付款状态</label><select id="f4"><option>全部</option>' + Object.keys(D.PAY_STATUS).map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>关联项目</label><input id="f5" placeholder="请输入项目名称"></div>' +
+        '<div class="lp-item"><label>项目合同名称</label><input id="f6" placeholder="请输入项目合同名称"></div>' +
+        '<div class="lp-item"><label>结算方式</label><select id="f7"><option>全部</option>' + D.SETTLE_TYPES.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-actions"><button class="btn btn-primary" id="doSearch">搜索</button>' +
+          '<button class="btn" id="doReset">重置</button>' +
+          '<button class="btn btn-add" id="doNew">+ 新增合同</button></div>' +
+      '</div>' +
+      '<div class="lp-head"><span class="lp-title">采购合同台账</span>' +
+        '<span class="lp-stat">共 <b id="stTotal">0</b> 条</span>' +
+        '<span class="lp-stat">合同总额 <b id="stAmount">0.00</b></span>' +
+        '<span class="lp-stat">未付款 <b id="stUnpaid">0.00</b></span>' +
+        '<span class="lp-stat">待付款 <b id="stWait">0</b> 笔</span>' +
+        '<span class="grow"></span>' +
+        '<button class="btn btn-sm" id="doExport">导出查询结果</button>' +
+        '<button class="btn btn-sm btn-danger" id="doBatchDel">批量删除</button>' +
+      '</div>' +
+      '<div class="tb-wrap"><table class="tb"><colgroup>' +
+        '<col style="width:36px"><col style="width:38px"><col style="width:132px"><col style="width:140px">' +
+        '<col style="width:78px"><col style="width:120px"><col style="width:100px"><col style="width:100px">' +
+        '<col style="width:100px"><col style="width:90px"><col style="width:80px"><col style="width:78px">' +
+        '<col style="width:80px"><col style="width:85px"><col style="width:85px"><col style="width:80px">' +
+        '<col style="width:85px"><col style="width:100px"><col style="width:55px"><col style="width:60px">' +
+        '<col style="width:180px">' +
+      '</colgroup><thead><tr>' +
+        '<th><input type="checkbox" class="cbx" id="checkAll"></th><th>序</th><th>采购合同单号</th><th>采购合同名称</th>' +
+        '<th>采购类型</th><th>供应商</th><th>合同乙方</th><th>关联项目</th><th>项目合同</th><th>签订日期</th>' +
+        '<th>来源</th><th>状态</th><th>审核人</th><th>合同金额</th><th>未开票</th><th>付款状态</th><th>未付款</th>' +
+        '<th>创建人</th><th>是否提醒</th><th>提醒周期</th><th class="c-ops">操作</th>' +
+      '</tr></thead><tbody id="tbody"></tbody></table></div>' +
+      '<div class="lp-foot"><span>共 <b id="footTotal">0</b> 条</span>' +
+        '<span class="grow"></span>' +
+        '<select id="pageSize"><option>10条/页</option><option>20条/页</option><option>50条/页</option></select>' +
+        '<button class="pg" id="prev">上一页</button><span id="pages"></span><button class="pg" id="next">下一页</button>' +
+        '<span>前往</span><input id="goto" value="1"><span>页</span></div>' +
+    '</div>';
+
+  function collectFilters() {
+    F.kw = document.getElementById('f0').value.trim();
+    F.supplier = document.getElementById('f1').value.trim();
+    F.source = document.getElementById('f2').value;
+    F.status = document.getElementById('f3').value;
+    F.pay = document.getElementById('f4').value;
+    F.project = document.getElementById('f5').value.trim();
+    F.contract = document.getElementById('f6').value.trim();
+    F.settle = document.getElementById('f7').value;
+  }
+
+  function filtered() {
+    return D.list().filter(function (c) {
+      if (F.kw && String(c.no).indexOf(F.kw) < 0) return false;
+      if (F.supplier && String(c.supplier).indexOf(F.supplier) < 0) return false;
+      if (F.source !== '全部' && c.source !== F.source) return false;
+      if (F.status !== '全部' && c.status !== F.status) return false;
+      if (F.pay !== '全部' && c.payStatus !== F.pay) return false;
+      if (F.project && String(c.projectName || '').indexOf(F.project) < 0 && D.allocProjectNames(c).join(' ').indexOf(F.project) < 0) return false;
+      if (F.contract && String(c.projectContract || '').indexOf(F.contract) < 0) return false;
+      if (F.settle !== '全部' && c.settleType !== F.settle) return false;
+      return true;
+    }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  }
+
+  function opLinks(c) {
+    var a = [];
+    function L(t, k, cls) { a.push('<span class="lnk ' + (cls || '') + '" data-op="' + k + '" data-no="' + c.no + '">' + t + '</span>'); }
+    if (c.status === '草稿') { L('提交审核', 'submit'); L('编辑', 'edit'); L('查看', 'view'); L('删除', 'del', 'danger'); }
+    else if (c.status === '已驳回') { L('编辑', 'edit'); L('查看', 'view'); L('重新提交', 'submit'); L('删除', 'del', 'danger'); }
+    else if (c.status === '已完成') { L(c.remind ? '提醒设置' : '添加提醒', 'remind'); L('审批后修改', 'after'); L('查看', 'view'); L('作废', 'void', 'danger'); L('流程', 'flow'); }
+    else if (c.status === '已提交审核' || c.status === '审核中') { L('查看', 'view'); L('撤回', 'withdraw'); L('流程', 'flow'); }
+    else { L('查看', 'view'); L('流程', 'flow'); }
+    return a.join('<span class="sep">/</span>');
+  }
+
+  function projectCell(c) {
+    var sum = D.allocSummary(c).filter(function (x) { return x.projectName !== '未指定项目'; });
+    if (sum.length > 1) {
+      var tip = '分摊项目（' + sum.length + ' 个）：\n' + sum.map(function (x) {
+        return '· ' + x.projectName + '　¥' + D.money(x.amount);
+      }).join('\n');
+      return '<span class="multi-pj" title="' + D.esc(tip) + '">多项目（' + sum.length + '）</span>';
+    }
+    return c.projectName ? D.esc(c.projectName) : '-';
+  }
+
+  function render() {
+    rows = filtered();
+    var total = rows.length;
+    var pages = Math.max(1, Math.ceil(total / S.size));
+    if (S.page > pages) S.page = pages;
+    var start = (S.page - 1) * S.size;
+    var view = rows.slice(start, start + S.size);
+
+    document.getElementById('tbody').innerHTML = view.length ? view.map(function (c, i) {
+      var checked = S.sel[c.no] ? ' checked' : '';
+      return '<tr>' +
+        '<td class="center"><input type="checkbox" class="cbx rowck" data-no="' + c.no + '"' + checked + '></td>' +
+        '<td class="center">' + (start + i + 1) + '</td>' +
+        '<td class="mono"><span class="lnk" data-op="view" data-no="' + c.no + '">' + c.no + '</span></td>' +
+        '<td class="cell2" title="' + D.esc(c.name) + '">' + D.esc(c.name) + '</td>' +
+        '<td class="center">' + D.esc(c.type) + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.supplier) + '">' + D.esc(c.supplier) + '</td>' +
+        '<td class="cell2">' + (c.partyB ? D.esc(c.partyB) : '-') + '</td>' +
+        '<td class="cell2">' + projectCell(c) + '</td>' +
+        '<td class="cell2">' + (c.projectContract ? D.esc(c.projectContract) : '-') + '</td>' +
+        '<td class="center mono">' + c.signDate + '</td>' +
+        '<td class="center">' + D.esc(c.source) + '</td>' +
+        '<td class="center">' + D.statusTag(c.status) + '</td>' +
+        '<td class="center">' + D.esc(c.auditor || '-') + '</td>' +
+        '<td class="right money-cell">' + D.money(c.amount) + '</td>' +
+        '<td class="right money-cell">' + D.money(c.invoiced) + '</td>' +
+        '<td class="center">' + D.payTag(c.payStatus) + '</td>' +
+        '<td class="right money-gray">' + D.money(c.unpaid) + '</td>' +
+        '<td class="creator">' + D.esc(c.creator) + '<span>' + c.createdAt + '</span></td>' +
+        '<td class="center">' + (c.remind ? '<span class="tag tag-blue">是</span>' : '<span class="tag tag-gray">否</span>') + '</td>' +
+        '<td class="center">' + (c.remind ? D.esc(c.remindCycle || '-') : '-') + '</td>' +
+        '<td class="c-ops"><div class="ops">' + opLinks(c) + '</div></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="21"><div class="tb-empty">暂无采购合同</div></td></tr>';
+
+    document.getElementById('checkAll').checked = view.length > 0 && view.every(function (c) { return S.sel[c.no]; });
+    document.getElementById('footTotal').textContent = total;
+    document.getElementById('stTotal').textContent = total;
+    document.getElementById('stAmount').textContent = D.money(rows.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0));
+    document.getElementById('stUnpaid').textContent = D.money(rows.reduce(function (a, c) { return a + Number(c.unpaid || 0); }, 0));
+    document.getElementById('stWait').textContent = rows.filter(function (c) { return c.payStatus === '待付款'; }).length;
+
+    var nums = '';
+    var from = Math.max(1, S.page - 2), to = Math.min(pages, from + 4);
+    for (var i = from; i <= to; i++) nums += '<span class="pg' + (i === S.page ? ' cur' : '') + '" data-page="' + i + '">' + i + '</span>';
+    if (pages > to) nums += '<span class="pg" data-page="' + pages + '">' + pages + '</span>';
+    document.getElementById('pages').innerHTML = nums;
+    document.getElementById('prev').disabled = S.page <= 1;
+    document.getElementById('next').disabled = S.page >= pages;
+    document.getElementById('goto').value = S.page;
+
+    bindRows();
+  }
+
+  function bindRows() {
+    document.querySelectorAll('.rowck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        if (ck.checked) S.sel[ck.dataset.no] = true; else delete S.sel[ck.dataset.no];
+        document.getElementById('checkAll').checked = rows.slice((S.page - 1) * S.size, S.page * S.size).every(function (c) { return S.sel[c.no]; });
+      });
+    });
+    document.querySelectorAll('[data-op]').forEach(function (a) {
+      a.addEventListener('click', function () { action(a.dataset.op, a.dataset.no); });
+    });
+  }
+
+  function action(op, no) {
+    var c = D.find(no);
+    if (!c) return;
+    if (op === 'view') { location.href = '采购合同详情.html?no=' + encodeURIComponent(no) + '&mode=view'; return; }
+    if (op === 'edit') { CJPCF.openForm('edit', no, function () { render(); }); return; }
+    if (op === 'submit') {
+      CJ.confirm('确认提交采购合同 <b>' + no + '</b> 审批？提交后将进入采购部负责人审批节点。', function () {
+        CJPCF.submit(no); render();
+      }, '提交审批');
+      return;
+    }
+    if (op === 'del') {
+      CJ.confirm('确认删除草稿合同 <b>' + no + '</b>？删除后不可恢复。', function () {
+        D.remove(no); delete S.sel[no]; CJ.toast('已删除'); render();
+      }, '删除');
+      return;
+    }
+    if (op === 'flow') { D.flowDrawer(c); return; }
+    if (op === 'withdraw') {
+      CJ.confirm('确认撤回采购合同 <b>' + no + '</b> 的审批？撤回后回到草稿，可编辑后重新提交。', function () {
+        CJPCF.withdraw(no); render();
+      }, '撤回审批');
+      return;
+    }
+    if (op === 'remind') { openRemind(c, render); return; }
+    if (op === 'after') { openAfter(c, render); return; }
+    if (op === 'void') { openVoid(c, render); return; }
+  }
+
+  function openRemind(c, done) {
+    var ways = c.remindWays || ['站内信'];
+    CJ.openModal({
+      title: '付款提醒 · ' + c.no,
+      width: 'min(560px,94vw)',
+      html: '<div class="form-grid" style="grid-template-columns:1fr 1fr">' +
+        '<div class="field"><label>提醒周期</label><select id="rmCycle">' +
+        ['每周', '每半月', '每月', '每季', '每半年', '自定义'].map(function (x) { return '<option' + (x === (c.remindCycle || '每周') ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>首次提醒日期</label><input type="date" id="rmDate" value="' + (c.remindDate || D.today()) + '"></div>' +
+        '<div class="field"><label>提前提醒天数</label><input type="number" id="rmDays" min="0" max="30" value="3"></div>' +
+        '<div class="field"><label>接收人</label><input id="rmUser" value="王春海' + (c.creator === '王春海' ? '' : '、' + D.esc(c.creator)) + '"></div>' +
+        '<div class="field span2"><label>提醒方式</label><div class="risk-pick" id="rmWays">' +
+        ['站内信', '短信', '邮件'].map(function (x) { return '<span data-way="' + x + '" class="' + (ways.indexOf(x) > -1 ? 'on' : '') + '">' + x + '</span>'; }).join('') + '</div></div>' +
+        '<div class="field span2"><label>提醒内容</label><textarea id="rmNote">采购合同 ' + c.no + ' 尚有未付款 ¥' + D.money(c.unpaid) + '，请及时安排付款。</textarea></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button>' +
+        (c.remind ? '<button class="btn btn-danger" id="rmOff">取消提醒</button>' : '') +
+        '<button class="btn btn-primary" id="rmSave">保存提醒</button>',
+      onMount: function (root, close) {
+        var pick = {};
+        ways.forEach(function (w) { pick[w] = true; });
+        root.querySelectorAll('[data-way]').forEach(function (sp) {
+          sp.addEventListener('click', function () {
+            var w = sp.dataset.way;
+            pick[w] = !pick[w];
+            sp.classList.toggle('on', !!pick[w]);
+          });
+        });
+        var off = root.querySelector('#rmOff');
+        if (off) off.addEventListener('click', function () {
+          c.remind = false; c.remindCycle = '-'; c.remindDate = ''; c.remindWays = [];
+          D.log(c, '取消提醒', '取消付款提醒设置');
+          D.update(c); close(); CJ.toast('已取消提醒'); done();
+        });
+        root.querySelector('#rmSave').addEventListener('click', function () {
+          c.remind = true;
+          c.remindCycle = root.querySelector('#rmCycle').value;
+          c.remindDate = root.querySelector('#rmDate').value;
+          c.remindWays = Object.keys(pick).filter(function (k) { return pick[k]; });
+          c.remindDays = Number(root.querySelector('#rmDays').value || 3);
+          c.remindUser = root.querySelector('#rmUser').value;
+          c.remindNote = root.querySelector('#rmNote').value;
+          D.log(c, '设置付款提醒', c.remindCycle + '提醒，首次 ' + c.remindDate + '，方式：' + (c.remindWays.join('、') || '站内信'));
+          D.update(c); close(); CJ.toast('提醒已保存，列表「是否提醒」已更新'); done();
+        });
+      }
+    });
+  }
+
+  function openAfter(c, done) {
+    CJ.openModal({
+      title: '审批后修改 · ' + c.no,
+      width: 'min(620px,94vw)',
+      html: '<div class="form-grid" style="grid-template-columns:1fr 1fr">' +
+        '<div class="field"><label>合同名称</label><input value="' + D.esc(c.name) + '" readonly class="ro"></div>' +
+        '<div class="field"><label>合同金额</label><input value="¥ ' + D.money(c.amount) + '" readonly class="ro money-input"></div>' +
+        '<div class="field"><label>供应商</label><input value="' + D.esc(c.supplier) + '" readonly class="ro"></div>' +
+        '<div class="field"><label>当前状态</label><input value="' + D.esc(c.status) + '" readonly class="ro"></div>' +
+        '<div class="field span2"><label>变更类型<i>*</i></label><select id="afType"><option>合同金额调整</option><option>付款条件变更</option><option>供应商主体变更</option><option>合同标的变更</option><option>其他</option></select></div>' +
+        '<div class="field span2"><label>变更说明<i>*</i></label><textarea id="afNote" placeholder="请说明变更原因、变更前后内容，审批通过后留档"></textarea></div>' +
+        '<div class="field span2"><label>附件</label><div class="pf-att"><span class="hint">补充协议、变更审批单等（原型仅记录文件名）</span></div></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="afSave">提交变更备案</button>',
+      onMount: function (root, close) {
+        root.querySelector('#afSave').addEventListener('click', function () {
+          var note = root.querySelector('#afNote').value.trim();
+          if (!note) { CJ.toast('请填写变更说明'); return; }
+          var type = root.querySelector('#afType').value;
+          c.afterApprovalChanges = (c.afterApprovalChanges || []).concat([{ type: type, note: note, time: D.now(), user: '王春海' }]);
+          D.log(c, '审批后修改', type + '：' + note);
+          D.update(c); close(); CJ.toast('变更说明已备案'); done();
+        });
+      }
+    });
+  }
+
+  function openVoid(c, done) {
+    CJ.openModal({
+      title: '作废采购合同 · ' + c.no,
+      width: 'min(560px,94vw)',
+      html: '<div class="form-grid" style="grid-template-columns:1fr">' +
+        '<div class="field"><label>作废原因<i>*</i></label><select id="vdReason"><option>供应商无法供货</option><option>项目取消 / 需求变更</option><option>重复录入</option><option>金额或条款错误</option><option>其他</option></select></div>' +
+        '<div class="field"><label>补充说明</label><textarea id="vdNote" placeholder="请填写作废说明，操作记录将写入合同日志"></textarea></div>' +
+        '<div class="field"><span class="hint">作废后合同状态变为「已作废」，仍可查看与追溯审批流程，不可再次提交。</span></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-danger" id="vdOk">确认作废</button>',
+      onMount: function (root, close) {
+        root.querySelector('#vdOk').addEventListener('click', function () {
+          c.status = '已作废';
+          c.voidBy = '王春海';
+          c.voidTime = D.now();
+          c.voidReason = root.querySelector('#vdReason').value + (root.querySelector('#vdNote').value ? '：' + root.querySelector('#vdNote').value : '');
+          c.approvals = (c.approvals || []).concat([{ node: '总经理审批', user: '王春海', result: '作废', time: c.voidTime, note: c.voidReason }]);
+          D.log(c, '作废合同', c.voidReason);
+          D.update(c); close(); CJ.toast('合同已作废'); done();
+        });
+      }
+    });
+  }
+
+  function exportCsv() {
+    if (!rows.length) { CJ.toast('没有可导出的数据'); return; }
+    var head = ['采购合同单号', '采购合同名称', '采购类型', '供应商', '合同乙方', '关联项目', '项目合同', '签订日期', '来源', '状态', '审核人', '合同金额', '未开票', '付款状态', '未付款', '创建人', '创建时间', '是否提醒', '提醒周期', '分摊项目'];
+    var lines = [head.join(',')];
+    rows.forEach(function (c) {
+      var allocTxt = D.allocSummary(c).map(function (x) { return x.projectName + ' ' + D.money(x.amount); }).join('; ');
+      lines.push([c.no, c.name, c.type, c.supplier, c.partyB || '', c.projectName || '', c.projectContract || '', c.signDate, c.source, c.status, c.auditor || '', c.amount, c.invoiced, c.payStatus, c.unpaid, c.creator, c.createdAt, c.remind ? '是' : '否', c.remind ? c.remindCycle : '-', allocTxt]
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '采购合同台账_' + D.today() + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    CJ.toast('已导出 ' + rows.length + ' 条采购合同');
+  }
+
+  document.getElementById('doSearch').addEventListener('click', function () { collectFilters(); S.page = 1; render(); });
+  document.getElementById('doReset').addEventListener('click', function () {
+    ['f0', 'f1', 'f5', 'f6'].forEach(function (id) { document.getElementById(id).value = ''; });
+    ['f2', 'f3', 'f4', 'f7'].forEach(function (id) { document.getElementById(id).selectedIndex = 0; });
+    collectFilters(); S.page = 1; render();
+  });
+  document.getElementById('doNew').addEventListener('click', function () {
+    CJPCF.openForm('new', '', function (c) { location.href = '采购合同详情.html?no=' + encodeURIComponent(c.no) + '&mode=view'; });
+  });
+  /* 支持 ?new=1 / ?edit=单号 直接打开表单；追加 &alloc=1 可直接打开「项目分摊」弹窗（演示/截图用） */
+  var _q = new URLSearchParams(location.search);
+  if (_q.get('new') === '1') {
+    setTimeout(function () {
+      CJPCF.openForm('new', '', function (c) { location.href = '采购合同详情.html?no=' + encodeURIComponent(c.no) + '&mode=view'; }, _q.get('alloc') === '1');
+    }, 60);
+  } else if (_q.get('edit')) {
+    setTimeout(function () {
+      CJPCF.openForm('edit', _q.get('edit'), function () { render(); }, _q.get('alloc') === '1');
+    }, 60);
+  }
+  document.getElementById('doExport').addEventListener('click', exportCsv);
+  document.getElementById('doBatchDel').addEventListener('click', function () {
+    var nos = Object.keys(S.sel);
+    if (!nos.length) { CJ.toast('请先勾选要删除的合同'); return; }
+    var bad = nos.filter(function (no) { var c = D.find(no); return c && (c.status !== '草稿' && c.status !== '已作废'); });
+    if (bad.length) { CJ.toast('仅「草稿 / 已作废」的合同可删除，请先作废或调整选择'); return; }
+    CJ.confirm('确认删除选中的 ' + nos.length + ' 份合同？删除后不可恢复。', function () {
+      nos.forEach(function (no) { D.remove(no); });
+      S.sel = {}; CJ.toast('已删除 ' + nos.length + ' 份合同'); render();
+    }, '批量删除');
+  });
+  document.getElementById('checkAll').addEventListener('change', function () {
+    var v = this.checked;
+    rows.slice((S.page - 1) * S.size, S.page * S.size).forEach(function (c) {
+      if (v) S.sel[c.no] = true; else delete S.sel[c.no];
+    });
+    render();
+  });
+  document.getElementById('pageSize').addEventListener('change', function () {
+    S.size = parseInt(this.value, 10); S.page = 1; render();
+  });
+  document.getElementById('prev').addEventListener('click', function () { if (S.page > 1) { S.page--; render(); } });
+  document.getElementById('next').addEventListener('click', function () { S.page++; render(); });
+  document.getElementById('pages').addEventListener('click', function (e) {
+    var el = e.target.closest('.pg'); if (!el) return;
+    S.page = parseInt(el.dataset.page, 10); render();
+  });
+  document.getElementById('goto').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var n = parseInt(this.value, 10);
+    var pages = Math.max(1, Math.ceil(rows.length / S.size));
+    if (!n || n < 1) n = 1; if (n > pages) n = pages;
+    S.page = n; render();
+  });
+  document.querySelectorAll('#f0,#f1,#f5,#f6').forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { collectFilters(); S.page = 1; render(); } });
+  });
+
+  collectFilters();
+  render();
+});
+</script>
+</body>
+</html>

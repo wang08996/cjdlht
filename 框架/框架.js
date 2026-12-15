@@ -120,8 +120,8 @@
     document.body.appendChild(mask);
     document.body.appendChild(drawer);
     var applyShow = function () { mask.classList.add("show"); drawer.classList.add("show"); };
-    requestAnimationFrame(applyShow);
-    setTimeout(applyShow, 0);
+    void drawer.offsetWidth;
+    applyShow();
     function close() {
       mask.classList.remove("show");
       drawer.classList.remove("show");
@@ -153,8 +153,8 @@
     document.body.appendChild(mask);
     document.body.appendChild(box);
     var applyShow = function () { mask.classList.add("show"); box.classList.add("show"); };
-    requestAnimationFrame(applyShow);
-    setTimeout(applyShow, 0);
+    void box.offsetWidth;
+    applyShow();
     function close() {
       mask.classList.remove("show");
       box.classList.remove("show");

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 采购合同详情</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<link rel="stylesheet" href="采购合同.css">
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="采购合同数据.js"></script>
+<script src="采购合同表单.js"></script>
+<script src="采购合同动作.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '供应链管理', sub: '采购管理', page: '采购合同管理' });
+  var D = CJPC;
+  var q = new URLSearchParams(location.search);
+  var no = q.get('no') || '';
+  var mode = q.get('mode') || 'view';
+
+  if (mode === 'new') {
+    content.innerHTML = '<div class="card dt-card"><div class="dt-wrap"><div class="tb-empty">正在打开新增采购合同表单…</div></div></div>';
+    CJPCF.openForm('new', '', function (c) { location.href = '采购合同详情.html?no=' + encodeURIComponent(c.no) + '&mode=view'; });
+    return;
+  }
+
+  var c = D.find(no);
+  if (!c) {
+    content.innerHTML = '<div class="card dt-card"><div class="dt-bar"><button class="dt-back" id="back">‹ 返回</button></div>' +
+      '<div class="dt-wrap"><div class="tb-empty">未找到采购合同 ' + D.esc(no) + '，请返回列表重新选择</div></div></div>';
+    document.getElementById('back').addEventListener('click', function () { location.href = '采购合同管理.html'; });
+    return;
+  }
+
+  var tab = q.get('tab') || 'base';
+
+  function actions() {
+    var a = [];
+    function B(text, id, cls) { a.push('<button class="btn btn-sm ' + (cls || '') + '" id="' + id + '">' + text + '</button>'); }
+    if (c.status === '草稿') { B('提交审核', 'aSubmit', 'btn-primary'); B('编辑合同', 'aEdit'); B('删除', 'aDel', 'btn-danger'); }
+    else if (c.status === '已驳回') { B('重新提交', 'aSubmit', 'btn-primary'); B('编辑合同', 'aEdit'); B('删除', 'aDel', 'btn-danger'); }
+    else if (c.status === '已提交审核') { B('模拟审批', 'aApprove', 'btn-primary'); B('撤回', 'aWithdraw'); }
+    else if (c.status === '审核中') { B('模拟审批', 'aApprove', 'btn-primary'); B('撤回', 'aWithdraw'); }
+    else if (c.status === '已完成') { B(c.remind ? '提醒设置' : '添加提醒', 'aRemind', 'btn-primary'); B('审批后修改', 'aAfter'); B('作废', 'aVoid', 'btn-danger'); }
+    B('流程', 'aFlow');
+    B('打印', 'aPrint');
+    return a.join('');
+  }
+
+  function head() {
+    return '<div class="dt-bar"><button class="dt-back" id="back">‹ 返回</button>' +
+      '<div class="dt-main"><div class="dt-title">' + D.esc(c.name || '未命名采购合同') + D.statusTag(c.status) + '</div>' +
+      '<div class="dt-sub"><span class="mono">' + c.no + '</span> · ' + D.esc(c.supplier || '-') +
+      ' · ' + D.esc(c.creator) + ' ' + c.createdAt + '</div></div>' +
+      '<div class="dt-actions" id="dtActions">' + actions() + '</div></div>' +
+      '<div class="subtabs" id="dtTabs">' +
+      [['base', '基本信息'], ['items', '采购明细'], ['pay', '发票与付款'], ['flow', '审批流程'], ['log', '操作日志']].map(function (t) {
+        return '<span class="subtab' + (tab === t[0] ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</span>';
+      }).join('') + '</div>';
+  }
+
+  function kv(k, v, cls) {
+    return '<div class="kv ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + (v === '' || v === null || v === undefined ? '-' : v) + '</span></div>';
+  }
+
+  function paneBase() {
+    return '<div class="dt-wrap"><div class="kv-grid">' +
+      kv('采购合同单号', '<span class="mono">' + c.no + '</span>') +
+      kv('采购类型', D.esc(c.type)) +
+      kv('来源', D.esc(c.source)) +
+      kv('状态', D.statusTag(c.status)) +
+      kv('采购合同名称', D.esc(c.name), 'full') +
+      kv('供应商', D.esc(c.supplier), 'wide') +
+      kv('合同乙方', D.esc(c.partyB || '-'), 'wide') +
+      kv('关联项目', D.esc(c.projectName || '-'), 'wide') +
+      kv('关联项目合同', D.esc(c.projectContract || '-'), 'wide') +
+      kv('签订日期', c.signDate) +
+      kv('发票类型', D.esc(c.invoiceType)) +
+      kv('结算方式', D.esc(c.settleType)) +
+      kv('税率', D.esc(c.taxRate)) +
+      kv('合同金额', '<span class="money-cell">¥ ' + D.money(c.amount) + '</span>') +
+      kv('未开票', '<span class="money-cell">¥ ' + D.money(c.invoiced) + '</span>') +
+      kv('付款状态', D.payTag(c.payStatus)) +
+      kv('未付款', '<span class="money-cell">¥ ' + D.money(c.unpaid) + '</span>') +
+      kv('审核人', D.esc(c.auditor || '-')) +
+      kv('创建人', D.esc(c.creator)) +
+      kv('创建时间', c.createdAt) +
+      kv('是否提醒', c.remind ? '<span class="tag tag-blue">是</span>' : '否') +
+      kv('提醒周期', D.esc(c.remind ? c.remindCycle : '-')) +
+      kv('提醒日期', c.remind ? D.esc(c.remindDate || '-') : '-') +
+      kv('提醒方式', c.remind ? D.esc((c.remindWays || []).join('、') || '站内信') : '-') +
+      kv('备注', D.esc(c.remark || '-'), 'full') +
+      '<div class="kv full"><span class="k">附件</span><span class="v"><div class="att-row">' +
+      ((c.attachments || []).length ? c.attachments.map(function (f) {
+        return '<span class="att-chip"><span class="nm">' + D.esc(f.name) + '</span><span class="sz">' + (f.size ? (f.size / 1024 / 1024).toFixed(2) + ' MB' : '演示附件') + '</span><span class="dl">下载</span></span>';
+      }).join('') : '<span class="muted">暂无附件</span>') +
+      '</div></span></div>' +
+      '</div></div>';
+  }
+
+  function allocText(r) {
+    var list = D.allocOf(r);
+    if (!list.length) return '<span class="al-none">未分摊</span>';
+    var tip = list.map(function (a) {
+      return (a.projectName || '-') + '　' + D.money(a.qty) + (r.unit || '') + '　¥' + D.money(a.amount);
+    }).join('\n');
+    return '<span class="al-badge" title="' + D.esc(tip) + '">已分摊 ' + list.length + ' 个项目</span>';
+  }
+
+  function allocListHtml(r) {
+    var list = D.allocOf(r);
+    if (!list.length) return '';
+    return '<div class="al-inline">' + list.map(function (a) {
+      var txt = (a.projectName || '') + '　' + D.money(a.qty) + (r.unit || '') + '　¥' + D.money(a.amount) + (a.note ? '　' + a.note : '');
+      return '<span class="al-tag" title="' + D.esc(txt) + '">' + D.esc(txt) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function allocSummaryHtml() {
+    var arr = D.allocSummary(c);
+    if (!arr.length) return '';
+    var total = arr.reduce(function (a, x) { return a + x.amount; }, 0);
+    return '<div class="dt-sec" style="margin-top:18px">按项目分摊汇总' +
+      '<span class="demo-tip">同一项目跨多行明细合并统计；未分摊部分不计入</span></div>' +
+      '<table class="dtbl-view"><colgroup><col style="width:52px"><col><col style="width:150px"><col style="width:22%"><col style="width:96px"><col style="width:120px"><col style="width:80px"></colgroup>' +
+      '<thead><tr><th>序号</th><th>项目名称</th><th>项目编号</th><th>项目合同</th><th>分摊数量</th><th>分摊金额（含税）</th><th>占合同比</th></tr></thead><tbody>' +
+      arr.map(function (x, i) {
+        var pct = c.amount ? Math.round(x.amount / c.amount * 10000) / 100 : 0;
+        return '<tr><td class="center">' + (i + 1) + '</td><td>' + D.esc(x.projectName) + '</td>' +
+          '<td class="mono center">' + D.esc(x.projectCode || '-') + '</td><td>' + D.esc(x.projectContract || '-') + '</td>' +
+          '<td class="right">' + D.money(x.qty) + '</td>' +
+          '<td class="right" style="color:#e63a3a;font-weight:600">' + D.money(x.amount) + '</td>' +
+          '<td class="right">' + pct.toFixed(2) + '%</td></tr>';
+      }).join('') +
+      '</tbody></table><div class="dt-total">已分摊金额合计 <b>¥ ' + D.money(total) + '</b>' +
+      '<span class="dt-left">未分摊 <b>¥ ' + D.money(Math.max(0, c.amount - total)) + '</b></span></div>';
+  }
+
+  function paneItems() {
+    var total = c.details.reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+    return '<div class="dt-wrap">' +
+      '<div class="dt-sec">采购明细（' + c.details.length + ' 行）' +
+      (c.status === '草稿' || c.status === '已驳回' ? '<span class="lnk" id="editItems">编辑明细</span>' : '') +
+      '<span class="demo-tip">含税金额 = 数量 × 含税单价；不含税单价 = 含税单价 ÷ (1 + 税率)</span></div>' +
+      '<table class="dtbl-view"><colgroup><col style="width:44px"><col><col style="width:76px"><col style="width:15%"><col style="width:70px"><col style="width:52px"><col style="width:60px"><col style="width:84px"><col style="width:58px"><col style="width:86px"><col style="width:98px"><col style="width:212px"><col style="width:11%"></colgroup>' +
+      '<thead><tr><th>序号</th><th>产品</th><th>品牌</th><th>规格型号</th><th>来源</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率</th><th>不含税单价</th><th>金额（含税）</th><th>项目分摊</th><th>备注</th></tr></thead><tbody>' +
+      c.details.map(function (r, i) {
+        return '<tr><td class="center">' + (i + 1) + '</td><td>' + D.esc(r.product) + '</td><td>' + D.esc(r.brand || '-') + '</td><td>' + D.esc(r.spec || '-') + '</td>' +
+          '<td class="center">' + D.esc(r.source || '-') + '</td><td class="center">' + D.esc(r.unit || '-') + '</td>' +
+          '<td class="right">' + r.qty + '</td><td class="right">' + D.money(r.price) + '</td><td class="center">' + D.esc(r.taxRate) + '</td>' +
+          '<td class="right">' + D.money(r.priceNoTax) + '</td><td class="right" style="color:#e63a3a;font-weight:600">' + D.money(r.amount) + '</td>' +
+          '<td class="center">' + allocText(r) + allocListHtml(r) + '</td><td>' + D.esc(r.note || '-') + '</td></tr>';
+      }).join('') +
+      '</tbody></table><div class="dt-total">合同金额（含税）合计 <b>¥ ' + D.money(total) + '</b></div>' +
+      allocSummaryHtml() +
+      '</div>';
+  }
+
+  function panePay() {
+    var pct = c.amount ? Math.min(100, Math.round(c.paid / c.amount * 100)) : 0;
+    return '<div class="dt-wrap">' +
+      '<div class="pay-grid" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
+        '<div class="pay-box"><div class="k">合同金额</div><div class="v">' + D.money(c.amount) + '</div></div>' +
+        '<div class="pay-box"><div class="k">已开票</div><div class="v red">' + D.money(Math.max(0, c.amount - c.invoiced)) + '</div></div>' +
+        '<div class="pay-box"><div class="k">未开票</div><div class="v red">' + D.money(c.invoiced) + '</div></div>' +
+        '<div class="pay-box"><div class="k">已付款</div><div class="v green">' + D.money(c.paid) + '</div></div>' +
+        '<div class="pay-box"><div class="k">未付款</div><div class="v blue">' + D.money(c.unpaid) + '</div></div>' +
+      '</div>' +
+      '<div class="dt-sec">付款进度<span class="demo-tip">已付款 / 合同金额 = ' + pct + '%</span></div>' +
+      '<div style="height:8px;background:#f0f3f8;border-radius:4px;overflow:hidden"><div style="width:' + pct + '%;height:8px;background:var(--success)"></div></div>' +
+      '<div class="dt-sec">开票记录</div>' +
+      '<table class="dtbl-view"><colgroup><col style="width:160px"><col style="width:110px"><col><col style="width:120px"><col style="width:100px"></colgroup>' +
+      '<thead><tr><th>发票号码</th><th>发票类型</th><th>开票金额（元）</th><th>开票日期</th><th>状态</th></tr></thead><tbody>' +
+      ((c.invoices || []).length ? c.invoices.map(function (v) {
+        return '<tr><td class="center mono">' + D.esc(v.no) + '</td><td class="center">' + D.esc(v.type) + '</td><td class="right">' + D.money(v.amount) + '</td><td class="center">' + D.esc(v.date) + '</td><td class="center"><span class="tag tag-green">已开票</span></td></tr>';
+      }).join('') : '<tr><td colspan="5" class="center muted" style="padding:20px">暂无开票记录（未开票金额 ¥' + D.money(c.invoiced) + '）</td></tr>') +
+      '</tbody></table>' +
+      '<div class="dt-sec">付款记录</div>' +
+      '<table class="dtbl-view"><colgroup><col style="width:160px"><col style="width:120px"><col><col style="width:120px"><col style="width:110px"></colgroup>' +
+      '<thead><tr><th>付款单号</th><th>付款日期</th><th>付款金额（元）</th><th>付款方式</th><th>状态</th></tr></thead><tbody>' +
+      ((c.payments || []).length ? c.payments.map(function (v) {
+        return '<tr><td class="center mono">' + D.esc(v.no) + '</td><td class="center">' + D.esc(v.date) + '</td><td class="right" style="color:#12a05c;font-weight:600">' + D.money(v.amount) + '</td><td class="center">' + D.esc(v.way || '-') + '</td><td class="center"><span class="tag tag-green">' + D.esc(v.status) + '</span></td></tr>';
+      }).join('') : '<tr><td colspan="5" class="center muted" style="padding:20px">暂无付款记录，未付款 ¥' + D.money(c.unpaid) + '</td></tr>') +
+      '</tbody></table>' +
+      (!c.payments.length && c.status === '已完成' && c.unpaid > 0 ? '<div style="margin-top:10px;text-align:right"><button class="btn btn-sm" id="addPay">+ 登记付款</button></div>' : '') +
+      '</div>';
+  }
+
+  function paneFlow() {
+    return '<div class="dt-wrap">' +
+      '<div class="kv-grid">' +
+      kv('流程编号', '<span class="mono">' + D.esc(c.flowNo) + '</span>') +
+      kv('流程名称', '采购合同审批') +
+      kv('发起人', D.esc(c.creator)) +
+      kv('发起时间', c.createdAt) +
+      kv('当前节点', D.esc(currentNode())) +
+      kv('审核人', D.esc(c.auditor || '-')) +
+      '</div>' +
+      '<div class="dt-sec">审批节点' +
+      ((c.status === '已提交审核' || c.status === '审核中') ? '<span class="lnk" id="flowApprove">模拟审批</span><span class="demo-tip">原型演示入口，正式环境由流程中心回传</span>' : '') +
+      '</div>' + D.flowHtml(c) +
+      '</div>';
+  }
+
+  function currentNode() {
+    if (c.status === '草稿') return '未提交';
+    if (c.status === '已提交审核') return '采购部负责人审批（刘楚攀）';
+    if (c.status === '审核中') return '总经理审批（王春海）';
+    if (c.status === '已驳回') return '已驳回，待发起人修改';
+    if (c.status === '已完成') return '流程已完成';
+    return '已作废';
+  }
+
+  function paneLog() {
+    return '<div class="dt-wrap"><table class="dtbl-view"><colgroup><col style="width:170px"><col style="width:120px"><col style="width:160px"><col></colgroup>' +
+      '<thead><tr><th>操作时间</th><th>操作人</th><th>操作</th><th>说明</th></tr></thead><tbody>' +
+      (c.logs || []).slice().reverse().map(function (l) {
+        return '<tr><td class="center mono">' + D.esc(l.time) + '</td><td class="center">' + D.esc(l.user) + '</td><td>' + D.esc(l.action) + '</td><td>' + D.esc(l.note || '-') + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  function render() {
+    var pane = tab === 'items' ? paneItems() : tab === 'pay' ? panePay() : tab === 'flow' ? paneFlow() : tab === 'log' ? paneLog() : paneBase();
+    content.innerHTML = '<div class="card dt-card">' + head() + '<div id="pane">' + pane + '</div></div>';
+    bind();
+  }
+
+  function bind() {
+    document.getElementById('back').addEventListener('click', function () { location.href = '采购合同管理.html'; });
+    document.querySelectorAll('#dtTabs .subtab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        tab = t.dataset.tab;
+        history.replaceState(null, '', '?no=' + encodeURIComponent(c.no) + '&mode=' + mode + '&tab=' + tab);
+        render();
+      });
+    });
+    document.querySelectorAll('.att-chip .dl').forEach(function (d) {
+      d.addEventListener('click', function () { CJ.toast('演示：附件下载'); });
+    });
+
+    var el;
+    if (el = document.getElementById('aSubmit')) el.addEventListener('click', function () {
+      CJ.confirm('确认提交采购合同 <b>' + c.no + '</b> 审批？', function () { CJPCF.submit(c.no); reload(); }, '提交审批');
+    });
+    if (el = document.getElementById('aEdit')) el.addEventListener('click', function () {
+      CJPCF.openForm('edit', c.no, reload);
+    });
+    if (el = document.getElementById('aDel')) el.addEventListener('click', function () {
+      CJ.confirm('确认删除草稿合同 <b>' + c.no + '</b>？删除后不可恢复。', function () {
+        D.remove(c.no); CJ.toast('已删除'); location.href = '采购合同管理.html';
+      }, '删除');
+    });
+    if (el = document.getElementById('aWithdraw')) el.addEventListener('click', function () {
+      CJ.confirm('确认撤回审批？撤回后合同回到草稿状态，可编辑后重新提交。', function () { CJPCF.withdraw(c.no); reload(); }, '撤回');
+    });
+    if (el = document.getElementById('aApprove')) el.addEventListener('click', function () { CJPA.approveDialog(c, reload); });
+    if (el = document.getElementById('aRemind')) el.addEventListener('click', function () { CJPA.remind(c, reload); });
+    if (el = document.getElementById('aAfter')) el.addEventListener('click', function () { CJPA.after(c, reload); });
+    if (el = document.getElementById('aVoid')) el.addEventListener('click', function () { CJPA.voidContract(c, reload); });
+    if (el = document.getElementById('aFlow')) el.addEventListener('click', function () { D.flowDrawer(c); });
+    if (el = document.getElementById('aPrint')) el.addEventListener('click', function () { window.print(); });
+    if (el = document.getElementById('flowApprove')) el.addEventListener('click', function () { CJPA.approveDialog(c, reload); });
+    if (el = document.getElementById('editItems')) el.addEventListener('click', function () { CJPCF.openForm('edit', c.no, reload); });
+    if (el = document.getElementById('addPay')) el.addEventListener('click', function () { addPayment(); });
+  }
+
+  function addPayment() {
+    CJ.openModal({
+      title: '登记付款 · ' + c.no,
+      width: 'min(520px,94vw)',
+      html: '<div class="form-grid" style="grid-template-columns:1fr 1fr">' +
+        '<div class="field"><label>付款金额<i>*</i></label><input id="pyAmt" placeholder="不超过未付款金额" value="' + (c.unpaid > 0 ? c.unpaid : 0) + '"></div>' +
+        '<div class="field"><label>付款日期<i>*</i></label><input type="date" id="pyDate" value="' + D.today() + '"></div>' +
+        '<div class="field"><label>付款方式</label><select id="pyWay"><option>银行转账</option><option>承兑汇票</option><option>现金</option></select></div>' +
+        '<div class="field"><label>付款单号</label><input id="pyNo" value="FK' + D.today().replace(/-/g, '') + '0001"></div>' +
+        '</div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="pyOk">确认付款</button>',
+      onMount: function (root, close) {
+        root.querySelector('#pyOk').addEventListener('click', function () {
+          var amt = Number(root.querySelector('#pyAmt').value || 0);
+          if (amt <= 0) { CJ.toast('付款金额必须大于 0'); return; }
+          c.payments = (c.payments || []).concat([{ no: root.querySelector('#pyNo').value, amount: amt, date: root.querySelector('#pyDate').value, way: root.querySelector('#pyWay').value, status: '已付款' }]);
+          c.paid = Number(c.paid || 0) + amt;
+          D.recalc(c);
+          D.log(c, '登记付款', '付款 ¥' + D.money(amt) + '，累计已付 ¥' + D.money(c.paid));
+          D.update(c); close(); CJ.toast('付款已登记'); reload();
+        });
+      }
+    });
+  }
+
+  function reload() {
+    c = D.find(no);
+    render();
+  }
+
+  render();
+
+  /* 编辑模式：直接打开编辑弹窗，保存后回到查看态 */
+  if (mode === 'edit') {
+    setTimeout(function () { CJPCF.openForm('edit', no, reload); }, 100);
+  }
+});
+</script>
+</body>
+</html>

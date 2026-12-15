@@ -42,7 +42,8 @@ window.CJ_MENU = [
         children: [
           { name: "项目工程量管理", file: "项目工程量管理.html", folder: "项目查询", built: true },
           { name: "项目主合同" }, { name: "项目状态查询" }, { name: "项目资料查询" },
-          { name: "支出合同" }, { name: "管理体系/服务认证合同管理" }
+          { name: "支出合同", folder: "支出合同", file: "支出合同.html", built: true },
+          { name: "管理体系/服务认证合同管理" }
         ]
       }
     ]
@@ -77,8 +78,29 @@ window.CJ_MENU = [
     ]
   },
   {
-    name: "供应链管理", icon: "supply", built: false,
-    children: [{ name: "采购管理" }, { name: "库存管理" }, { name: "材料管理" }]
+    name: "供应链管理", icon: "supply", built: true, folder: "供应链管理",
+    children: [
+      {
+        name: "采购管理", built: true, folder: "采购管理",
+        children: [
+          { name: "材料需求计划" },
+          { name: "待采购物料" },
+          { name: "采购比价单" },
+          { name: "采购合同管理", file: "采购合同管理.html", folder: "采购合同管理", built: true },
+          { name: "经营采购合同" },
+          { name: "采购退货" },
+          { name: "报价单" }
+        ]
+      },
+      {
+        name: "库存管理", built: false,
+        children: [{ name: "仓库管理" }, { name: "库存台账" }, { name: "出入库单" }]
+      },
+      {
+        name: "材料管理", built: false,
+        children: [{ name: "材料档案" }, { name: "材料分类" }, { name: "材料价格" }]
+      }
+    ]
   },
   {
     name: "行政人事管理", icon: "hr", built: true, folder: "行政人事管理",
@@ -87,7 +109,8 @@ window.CJ_MENU = [
       {
         name: "人力资源管理", folder: "人力资源管理", built: true,
         children: [
-          { name: "人事档案", built: false },
+          { name: "入职申请", file: "入职申请/入职申请.html", built: true },
+          { name: "人事档案", file: "人事档案/人事档案.html", built: true },
           { name: "用户管理", built: false },
           { name: "部门管理", built: false },
           { name: "岗位管理", built: false },

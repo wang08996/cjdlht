@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 支出合同</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../../框架/框架.css">
+<link rel="stylesheet" href="支出合同.css">
+</head>
+<body>
+<script src="../../../框架/菜单.js"></script>
+<script src="../../../框架/框架.js"></script>
+<script src="支出合同数据.js"></script>
+<script src="支出合同表单.js"></script>
+<script src="支出合同动作.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '项目管理', sub: '项目查询', page: '支出合同' });
+  var D = CJEC;
+  var S = { page: 1, size: 10, sel: {} };
+  var F = { no: '', name: '', type: '全部', partyB: '', partyA: '全部', project: '', contract: '', settle: '全部', status: '全部' };
+
+  content.innerHTML =
+    '<div class="card lp-card">' +
+      '<div class="lp-grid">' +
+        '<div class="lp-item"><label>系统编号</label><input id="f0" placeholder="请输入系统编号"></div>' +
+        '<div class="lp-item"><label>合同名称</label><input id="f1" placeholder="请输入合同名称"></div>' +
+        '<div class="lp-item"><label>合同类型</label><select id="f2"><option>全部</option>' + D.TYPES.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>乙方</label><input id="f3" placeholder="请输入乙方名称"></div>' +
+        '<div class="lp-item"><label>甲方</label><select id="f4"><option>全部</option>' + D.PARTY_AS.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>关联项目</label><input id="f5" placeholder="请输入关联项目名称"></div>' +
+        '<div class="lp-item"><label>项目合同</label><input id="f6" placeholder="请输入项目合同名称"></div>' +
+        '<div class="lp-item"><label>结算方式</label><select id="f7"><option>全部</option>' + D.SETTLE_TYPES.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-item"><label>状态</label><select id="f8"><option>全部</option>' + Object.keys(D.STATUS).map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+        '<div class="lp-actions"><button class="btn btn-primary" id="doSearch">搜索</button>' +
+          '<button class="btn" id="doReset">重置</button>' +
+          '<button class="btn btn-add" id="doNew">+ 新增</button>' +
+          '<button class="btn btn-danger" id="doBatchDel">批量删除</button></div>' +
+      '</div>' +
+      '<div class="lp-head"><span class="lp-title">支出合同台账</span>' +
+        '<span class="lp-stat">共 <b id="stTotal">0</b> 条</span>' +
+        '<span class="lp-stat">合同总额 <b id="stAmount">0.00</b></span>' +
+        '<span class="lp-stat">已付款 <b id="stPaid">0.00</b></span>' +
+        '<span class="lp-stat">审核中 <b id="stAudit">0</b> 笔</span>' +
+        '<span class="grow"></span>' +
+        '<button class="btn btn-sm" id="doExport">导出查询结果</button>' +
+      '</div>' +
+      '<div class="tb-wrap"><table class="tb"><colgroup>' +
+        '<col style="width:38px"><col style="width:40px"><col style="width:120px"><col style="width:92px">' +
+        '<col style="width:130px"><col style="width:110px"><col style="width:120px"><col style="width:120px">' +
+        '<col style="width:130px"><col style="width:82px"><col style="width:80px"><col style="width:110px">' +
+        '<col style="width:90px"><col style="width:82px"><col style="width:86px"><col style="width:90px">' +
+        '<col style="width:170px">' +
+      '</colgroup><thead><tr>' +
+        '<th><input type="checkbox" class="cbx" id="checkAll"></th><th>序</th><th>系统编号</th><th>合同类型</th>' +
+        '<th>合同名称</th><th>乙方</th><th>关联项目</th><th>项目合同</th><th>甲方</th><th>签订日期</th>' +
+        '<th>状态</th><th>审核节点</th><th>合同金额</th><th>未开票</th><th>已付款</th><th>创建人</th><th class="c-ops">操作</th>' +
+      '</tr></thead><tbody id="tbody"></tbody></table></div>' +
+      '<div class="lp-foot"><span>共 <b id="footTotal">0</b> 条</span>' +
+        '<span class="grow"></span>' +
+        '<select id="pageSize"><option>10条/页</option><option>20条/页</option><option>50条/页</option></select>' +
+        '<button class="pg" id="prev">上一页</button><span id="pages"></span><button class="pg" id="next">下一页</button>' +
+        '<span>前往</span><input id="goto" value="1"><span>页</span></div>' +
+    '</div>';
+
+  function collectFilters() {
+    F.no = document.getElementById('f0').value.trim();
+    F.name = document.getElementById('f1').value.trim();
+    F.type = document.getElementById('f2').value;
+    F.partyB = document.getElementById('f3').value.trim();
+    F.partyA = document.getElementById('f4').value;
+    F.project = document.getElementById('f5').value.trim();
+    F.contract = document.getElementById('f6').value.trim();
+    F.settle = document.getElementById('f7').value;
+    F.status = document.getElementById('f8').value;
+  }
+
+  function filtered() {
+    return D.list().filter(function (c) {
+      if (F.no && String(c.no).indexOf(F.no) < 0) return false;
+      if (F.name && String(c.name).indexOf(F.name) < 0) return false;
+      if (F.type !== '全部' && c.type !== F.type) return false;
+      if (F.partyB && String(c.partyB).indexOf(F.partyB) < 0) return false;
+      if (F.partyA !== '全部' && c.partyA !== F.partyA) return false;
+      if (F.project && String(c.projectName || '').indexOf(F.project) < 0) return false;
+      if (F.contract && String(c.projectContract || '').indexOf(F.contract) < 0) return false;
+      if (F.settle !== '全部' && c.settleType !== F.settle) return false;
+      if (F.status !== '全部' && c.status !== F.status) return false;
+      return true;
+    }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  }
+
+  function ops(c) {
+    var a = [];
+    function L(t, k, cls) { a.push('<span class="lnk ' + (cls || '') + '" data-op="' + k + '" data-no="' + c.no + '">' + t + '</span>'); }
+    if (c.status === '草稿') { L('编辑', 'edit'); L('提交审核', 'submit'); L('查看', 'view'); L('删除', 'del', 'danger'); }
+    else if (c.status === '已驳回') { L('编辑', 'edit'); L('重新提交', 'submit'); L('查看', 'view'); L('删除', 'del', 'danger'); }
+    else if (c.status === '审核中') {
+      L('查看', 'view'); L('模拟审批', 'approve', 'warn');
+      if (c.auditStep === '项目经理') L('撤回', 'withdraw');
+      L('流程', 'flow');
+    }
+    else if (c.status === '已完成') { L('查看', 'view'); if (Number(c.amount || 0) - Number(c.paid || 0) > 0.01) L('登记付款', 'pay'); L('作废', 'void', 'danger'); L('流程', 'flow'); }
+    else { L('查看', 'view'); L('流程', 'flow'); }
+    return a.join('<span class="sep">/</span>');
+  }
+
+  function render() {
+    var all = filtered();
+    var pages = Math.max(1, Math.ceil(all.length / S.size));
+    if (S.page > pages) S.page = pages;
+    var start = (S.page - 1) * S.size;
+    var view = all.slice(start, start + S.size);
+
+    document.getElementById('tbody').innerHTML = view.length ? view.map(function (c, i) {
+      return '<tr>' +
+        '<td class="center"><input type="checkbox" class="cbx rowck" data-no="' + c.no + '"' + (S.sel[c.no] ? ' checked' : '') + '></td>' +
+        '<td class="center">' + (start + i + 1) + '</td>' +
+        '<td class="mono"><span class="lnk" data-op="view" data-no="' + c.no + '">' + c.no + '</span></td>' +
+        '<td class="center">' + D.typeTag(c.type) + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.name) + '">' + D.esc(c.name) + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.partyB) + '">' + D.esc(c.partyB) + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.projectName) + '">' + (c.projectName ? D.esc(c.projectName) : '-') + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.projectContract) + '">' + (c.projectContract ? D.esc(c.projectContract) : '-') + '</td>' +
+        '<td class="cell2" title="' + D.esc(c.partyA) + '">' + D.esc(c.partyA) + '</td>' +
+        '<td class="center mono">' + c.signDate + '</td>' +
+        '<td class="center">' + D.statusTag(c.status) + '</td>' +
+        '<td class="cell2">' + (c.status === '草稿' ? '-' : '<span class="status-dot' + (c.status === '审核中' ? ' on' : '') + '"><i></i>' + D.esc(c.auditNode || '-') + '</span>') + '</td>' +
+        '<td class="right money-cell">' + D.money(c.amount) + '</td>' +
+        '<td class="right money-cell">' + D.money(c.invoiced) + '</td>' +
+        '<td class="right money-green">' + D.money(c.paid) + '</td>' +
+        '<td class="creator">' + D.esc(c.creator) + '<span>' + c.createdAt + '</span></td>' +
+        '<td class="c-ops"><div class="ops">' + ops(c) + '</div></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="17"><div class="tb-empty">暂无支出合同</div></td></tr>';
+
+    document.getElementById('checkAll').checked = view.length > 0 && view.every(function (c) { return S.sel[c.no]; });
+    document.getElementById('footTotal').textContent = all.length;
+    document.getElementById('stTotal').textContent = all.length;
+    document.getElementById('stAmount').textContent = D.money(all.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0));
+    document.getElementById('stPaid').textContent = D.money(all.reduce(function (a, c) { return a + Number(c.paid || 0); }, 0));
+    document.getElementById('stAudit').textContent = all.filter(function (c) { return c.status === '审核中'; }).length;
+
+    var nums = '', from = Math.max(1, S.page - 2), to = Math.min(pages, from + 4);
+    for (var i = from; i <= to; i++) nums += '<span class="pg' + (i === S.page ? ' cur' : '') + '" data-page="' + i + '">' + i + '</span>';
+    if (pages > to) nums += '<span class="pg" data-page="' + pages + '">' + pages + '</span>';
+    document.getElementById('pages').innerHTML = nums;
+    document.getElementById('prev').disabled = S.page <= 1;
+    document.getElementById('next').disabled = S.page >= pages;
+    document.getElementById('goto').value = S.page;
+    bindRows();
+  }
+
+  function bindRows() {
+    document.querySelectorAll('.rowck').forEach(function (ck) {
+      ck.addEventListener('change', function () {
+        if (ck.checked) S.sel[ck.dataset.no] = true; else delete S.sel[ck.dataset.no];
+      });
+    });
+    document.querySelectorAll('[data-op]').forEach(function (a) {
+      a.addEventListener('click', function () { action(a.dataset.op, a.dataset.no); });
+    });
+  }
+
+  function action(op, no) {
+    var c = D.find(no);
+    if (!c) return;
+    if (op === 'view') { location.href = '支出合同详情.html?no=' + encodeURIComponent(no) + '&mode=view'; return; }
+    if (op === 'edit') { CJECF.openForm('edit', no, render); return; }
+    if (op === 'submit') {
+      CJ.confirm('确认提交支出合同 <b>' + no + '</b> 审批？将进入项目经理审批节点。', function () { CJECF.submit(no); render(); }, '提交审批');
+      return;
+    }
+    if (op === 'withdraw') {
+      CJ.confirm('确认撤回审批？撤回后回到草稿，可编辑后重新提交。', function () { CJECF.withdraw(no); render(); }, '撤回');
+      return;
+    }
+    if (op === 'approve') { CJEA.approveDialog(c, render); return; }
+    if (op === 'pay') { CJEA.pay(c, render); return; }
+    if (op === 'void') { CJEA.voidContract(c, render); return; }
+    if (op === 'flow') { D.flowDrawer(c); return; }
+    if (op === 'del') {
+      CJ.confirm('确认删除草稿合同 <b>' + no + '</b>？删除后不可恢复。', function () { D.remove(no); delete S.sel[no]; CJ.toast('已删除'); render(); }, '删除');
+      return;
+    }
+  }
+
+  function exportCsv() {
+    var rows = filtered();
+    if (!rows.length) { CJ.toast('没有可导出的数据'); return; }
+    var head = ['系统编号', '合同类型', '合同名称', '乙方', '关联项目', '项目合同', '甲方', '签订日期', '状态', '审核节点', '合同金额', '未开票', '已付款', '创建人', '创建时间'];
+    var lines = [head.join(',')];
+    rows.forEach(function (c) {
+      lines.push([c.no, c.type, c.name, c.partyB, c.projectName || '', c.projectContract || '', c.partyA, c.signDate, c.status, c.auditNode || '', c.amount, c.invoiced, c.paid, c.creator, c.createdAt]
+        .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '支出合同台账_' + D.today() + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    CJ.toast('已导出 ' + rows.length + ' 条支出合同');
+  }
+
+  document.getElementById('doSearch').addEventListener('click', function () { collectFilters(); S.page = 1; render(); });
+  document.getElementById('doReset').addEventListener('click', function () {
+    ['f0', 'f1', 'f3', 'f5', 'f6'].forEach(function (id) { document.getElementById(id).value = ''; });
+    ['f2', 'f4', 'f7', 'f8'].forEach(function (id) { document.getElementById(id).selectedIndex = 0; });
+    collectFilters(); S.page = 1; render();
+  });
+  document.getElementById('doNew').addEventListener('click', function () {
+    CJECF.openForm('new', '', function (c) { location.href = '支出合同详情.html?no=' + encodeURIComponent(c.no) + '&mode=view'; });
+  });
+  /* 支持 ?new=1 直接打开发起弹窗（演示/截图用） */
+  if (new URLSearchParams(location.search).get('new') === '1') {
+    setTimeout(function () { document.getElementById('doNew').click(); }, 60);
+  }
+  document.getElementById('doExport').addEventListener('click', exportCsv);
+  document.getElementById('doBatchDel').addEventListener('click', function () {
+    var nos = Object.keys(S.sel);
+    if (!nos.length) { CJ.toast('请先勾选要删除的合同'); return; }
+    var bad = nos.filter(function (no) { var c = D.find(no); return c && c.status !== '草稿'; });
+    if (bad.length) { CJ.toast('批量删除仅支持草稿状态的合同，请先调整选择'); return; }
+    CJ.confirm('确认删除选中的 ' + nos.length + ' 份草稿合同？删除后不可恢复。', function () {
+      nos.forEach(function (no) { D.remove(no); });
+      S.sel = {}; CJ.toast('已删除 ' + nos.length + ' 份合同'); render();
+    }, '批量删除');
+  });
+  document.getElementById('checkAll').addEventListener('change', function () {
+    var v = this.checked;
+    filtered().slice((S.page - 1) * S.size, S.page * S.size).forEach(function (c) {
+      if (v) S.sel[c.no] = true; else delete S.sel[c.no];
+    });
+    render();
+  });
+  document.getElementById('pageSize').addEventListener('change', function () {
+    S.size = parseInt(this.value, 10); S.page = 1; render();
+  });
+  document.getElementById('prev').addEventListener('click', function () { if (S.page > 1) { S.page--; render(); } });
+  document.getElementById('next').addEventListener('click', function () { S.page++; render(); });
+  document.getElementById('pages').addEventListener('click', function (e) {
+    var el = e.target.closest('.pg'); if (!el) return;
+    S.page = parseInt(el.dataset.page, 10); render();
+  });
+  document.getElementById('goto').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var n = parseInt(this.value, 10), pages = Math.max(1, Math.ceil(filtered().length / S.size));
+    if (!n || n < 1) n = 1; if (n > pages) n = pages;
+    S.page = n; render();
+  });
+  document.querySelectorAll('#f0,#f1,#f3,#f5,#f6').forEach(function (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { collectFilters(); S.page = 1; render(); } });
+  });
+
+  collectFilters();
+  render();
+});
+</script>
+</body>
+</html>
