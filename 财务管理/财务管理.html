@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>郴江电力内部管理系统 - 财务管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1727'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8H9' stroke='%231a70d6' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../框架/框架.css">
+<link rel="stylesheet" href="财务.css">
+</head>
+<body>
+<script src="../框架/菜单.js"></script>
+<script src="../框架/框架.js"></script>
+<script src="财务数据.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var content = CJ.init({ module: '财务管理', page: '财务概览' });
+  var esc = FM.esc, money = FM.money, num = FM.num;
+  var me = (CJ.user && CJ.user.name) || '王春海';
+
+  function card(type, title, sub, link, stats, ico) {
+    return '<div class="fin-card" data-go="' + link + '">' +
+      '<div class="fc-head"><div class="fc-ico">' + CJ.svg(ico || 'doc') + '</div>' +
+      '<div><div class="fc-name">' + esc(title) + '</div><div class="fc-sub">' + esc(sub) + '</div></div></div>' +
+      '<div class="fc-body">' + stats + '</div>' +
+      '<div class="fc-go">进入' + esc(title) + ' ›</div></div>';
+  }
+
+  function stat(k, v, cls) {
+    return '<div><div class="k">' + esc(k) + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + v + '</div></div>';
+  }
+
+  var ov = FM.overview();
+  var mineA = FM.mySummary('advance', me), mineL = FM.mySummary('loan', me);
+  var accA = FM.accounts('advance'), accL = FM.accounts('loan');
+  var balA = accA.reduce(function (a, x) { return a + FM.balanceOf(x); }, 0);
+  var balL = accL.reduce(function (a, x) { return a + FM.balanceOf(x); }, 0);
+
+  var hero = '<div class="fin-hero"><div>' +
+    '<h1>财务管理</h1>' +
+    '<p>备用金与借款的申请、审批、台账与归还闭环；归还走 OA 审批，审批通过后自动冲减余额。</p>' +
+    '</div><div class="fh-stats">' +
+    '<div><div class="k">待审批单据</div><div class="v">' + (ov.advance.pending + ov.loan.pending) + '<small>单</small></div></div>' +
+    '<div><div class="k">待归还合计</div><div class="v">' + money(ov.advance.outstanding + ov.loan.outstanding) + '<small>元</small></div></div>' +
+    '<div><div class="k">台账余额合计</div><div class="v">' + money(ov.ledgerBalance) + '<small>元</small></div></div>' +
+    '</div></div>';
+
+  var cards = '<div class="fin-cards">' +
+    card('advance', '备用金申请', '预支现金 · 可循环使用 · 支持分次归还', '备用金申请/备用金申请.html',
+      stat('申请单', ov.advance.docs + ' 单') +
+      stat('待归还', money(ov.advance.outstanding), 'red') +
+      stat('我的余额', money(mineA.outstanding)), 'doc') +
+    card('loan', '借款申请', '临时周转 · 不参与抵扣 · 须全额还清', '借款申请/借款申请.html',
+      stat('申请单', ov.loan.docs + ' 单') +
+      stat('待归还', money(ov.loan.outstanding), 'red') +
+      stat('我的余额', money(mineL.outstanding)), 'finance') +
+    card('advance', '备用金台账', '按人开户 · 期初 + 入账 − 归还 − 抵扣', '备用金台账/备用金台账.html',
+      stat('已开户', accA.length + ' 户') +
+      stat('余额合计', money(balA)) +
+      stat('停用', accA.filter(function (x) { return x.status === 'frozen'; }).length + ' 户'), 'grid') +
+    card('loan', '借款台账', '按人开户 · 借款入账与分次还款', '借款台账/借款台账.html',
+      stat('已开户', accL.length + ' 户') +
+      stat('余额合计', money(balL)) +
+      stat('停用', accL.filter(function (x) { return x.status === 'frozen'; }).length + ' 户'), 'chart') +
+    '</div>';
+
+  /* 待办：审批中的申请单 + 我的待提交/审批中归还 */
+  var todos = [];
+  ['advance', 'loan'].forEach(function (t) {
+    FM.list(t).forEach(function (d) {
+      if (['pending', 'reviewing'].indexOf(d.status) > -1) {
+        todos.push({ tag: '待审批', no: d.id, text: d.applicant + ' · ' + d.dept + ' · ' + FM.statusOf(d).text, amt: d.amount, go: (t === 'advance' ? '备用金申请/备用金申请详情.html' : '借款申请/借款申请详情.html') + '?id=' + d.id + '&mode=view' });
+      }
+      (d.returns || []).forEach(function (r) {
+        if (r.applicant !== me) return;
+        if (r.status === 'draft' || r.status === 'pending' || r.status === 'reviewing') {
+          todos.push({
+            tag: r.status === 'draft' ? '待提交归还' : '归还审批中', no: r.id,
+            text: (r.status === 'draft' ? '归还单待提交' : '归还审批中') + ' · ' + d.id + ' · ' + FM.returnStatusOf(r).text,
+            amt: r.amount,
+            go: (t === 'advance' ? '备用金申请/备用金归还.html' : '借款申请/借款归还.html') + '?id=' + d.id + '&rid=' + r.id + '&mode=' + (r.status === 'draft' ? 'edit' : 'view')
+          });
+        }
+      });
+    });
+  });
+
+  var todoHtml = '<div class="sec"><div class="sec-title">待办与提醒<span class="spacer"></span><span class="hint">共 ' + todos.length + ' 条 · 点击直达单据</span></div>' +
+    (todos.length ? todos.slice(0, 8).map(function (t) {
+      return '<div class="fin-todo" data-go="' + t.go + '" style="cursor:pointer">' +
+        '<span class="t-tag">' + esc(t.tag) + '</span>' +
+        '<span class="t-no">' + esc(t.no) + '</span>' +
+        '<span>' + esc(t.text) + '</span>' +
+        '<span class="t-amt">¥' + money(t.amt) + '</span></div>';
+    }).join('') : '<div class="hint-text">暂无待办，全部单据已处理。</div>') + '</div>';
+
+  var quick = '<div class="sec"><div class="sec-title">快捷入口<span class="spacer"></span><span class="hint">个人视角</span></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+    '<button class="btn" data-go="备用金申请/备用金申请.html?tab=mine">我的备用金（余额与归还）</button>' +
+    '<button class="btn" data-go="借款申请/借款申请.html?tab=mine">我的借款（余额与归还）</button>' +
+    '<button class="btn" data-go="备用金台账/备用金台账.html">备用金台账</button>' +
+    '<button class="btn" data-go="借款台账/借款台账.html">借款台账</button>' +
+    '</div>' +
+    '<div class="warn-row">备用金可循环使用，付款申请抵扣会冲减余额；借款不参与抵扣，须全额还清。归还均需 OA 审批：部门负责人 → 财务经理 → 出纳确认收款。</div>' +
+    '</div>';
+
+  content.innerHTML = '<div class="card flush">' + hero + cards + todoHtml + quick + '</div>';
+
+  content.querySelectorAll('[data-go]').forEach(function (el) {
+    el.onclick = function () { location.href = el.dataset.go; };
+  });
+});
+</script>
+</body>
+</html>

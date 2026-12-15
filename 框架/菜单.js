@@ -139,9 +139,14 @@ window.CJ_MENU = [
     ]
   },
   {
-    name: "财务管理", icon: "finance", built: false,
+    name: "财务管理", icon: "finance", built: true, folder: "财务管理", file: "财务管理.html",
     children: [
+      { name: "财务概览", file: "财务管理.html", built: true },
       { name: "全部付款申请" }, { name: "日常付款申请" }, { name: "项目付款申请" },
+      { name: "备用金申请", folder: "备用金申请", file: "备用金申请.html", built: true },
+      { name: "借款申请", folder: "借款申请", file: "借款申请.html", built: true },
+      { name: "备用金台账", folder: "备用金台账", file: "备用金台账.html", built: true },
+      { name: "借款台账", folder: "借款台账", file: "借款台账.html", built: true },
       { name: "项目开票" }, { name: "发票管理" }, { name: "出纳付款" }, { name: "项目收款流水" }
     ]
   },
