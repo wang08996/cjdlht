@@ -81,7 +81,7 @@
     return '<span class="al-badge" title="' + h(tip) + '">已分摊 ' + list.length + ' 个</span>';
   }
 
-  function detailRowHtml(r, i) {
+  function detailRowHtml(r, i, multi) {
     return '<tr data-row="' + i + '">' +
       '<td class="center">' + (i + 1) + "</td>" +
       '<td><input data-i="' + i + '" data-k="product" value="' + h(r.product) + '" placeholder="产品名称"></td>' +
@@ -95,9 +95,11 @@
       '<td class="right mono" data-cell="noTax">' + D.money(r.priceNoTax) + "</td>" +
       '<td class="right mono money-input" data-cell="amount">' + D.money(r.amount) + "</td>" +
       '<td><input data-i="' + i + '" data-k="note" value="' + h(r.note) + '" placeholder="备注"></td>' +
-      '<td class="center" data-cell="alloc">' + allocCell(r) + "</td>" +
-      '<td class="center nowrap"><span class="lnk" data-alloc="' + i + '">分摊</span><span class="sep">/</span>' +
-      '<span class="lnk danger" data-del="' + i + '">删除</span></td>' +
+      (multi
+        ? '<td class="center" data-cell="alloc">' + allocCell(r) + "</td>" +
+          '<td class="center nowrap"><span class="lnk" data-alloc="' + i + '">分摊</span><span class="sep">/</span>' +
+          '<span class="lnk danger" data-del="' + i + '">删除</span></td>'
+        : '<td class="center nowrap"><span class="lnk danger" data-del="' + i + '">删除</span></td>') +
       "</tr>";
   }
 
@@ -122,6 +124,7 @@
       settleType: old ? old.settleType : "月结",
       taxRate: old ? old.taxRate : "13%",
       remark: old ? old.remark : "",
+      multiProject: old ? (old.multiProject === "是" || (old.multiProject === undefined && D.hasAlloc(old)) ? "是" : "否") : "否",
       attachments: old ? (old.attachments || []).slice() : [],
       details: old ? D.clone(old.details || []) : []
     };
@@ -135,6 +138,10 @@
         '<div class="field"><label>合同系统编号</label><input id="pfNo" value="' + (form.no || "保存后自动生成") + '" readonly class="ro"></div>' +
         '<div class="field"><label>供应商<i>*</i></label><div class="pf-pick"><input id="pfSupplier" value="' + h(form.supplier) + '" readonly placeholder="请点击查询选择供应商"><button class="btn btn-sm" id="pfSupplierBtn">供应商查询</button></div></div>' +
         '<div class="field span2"><label>采购合同名称<i>*</i></label><input id="pfName" value="' + h(form.name) + '" placeholder="请输入采购合同名称" maxlength="80"></div>' +
+        '<div class="field"><label>多项目分摊<i>*</i></label><div class="radio-row">' +
+        '<label><input type="radio" name="pfMulti" value="是"' + (form.multiProject === "是" ? " checked" : "") + '> 是</label>' +
+        '<label><input type="radio" name="pfMulti" value="否"' + (form.multiProject !== "是" ? " checked" : "") + '> 否</label>' +
+        '<span class="hint">选“是”后，明细行内可点「分摊」</span></div></div>' +
         '<div class="field"><label>关联项目</label><div class="pf-pick"><input id="pfProject" value="' + h(form.projectName) + '" readonly placeholder="请点击查询选择项目"><button class="btn btn-sm" id="pfProjectBtn">项目查询</button></div></div>' +
         '<div class="field"><label>关联项目合同</label><select id="pfProjectContract"><option value="">请先选择关联项目</option>' +
         (form.projectName ? '<option selected>' + D.esc(form.projectContract) + "</option>" : "") + "</select></div>" +
@@ -151,11 +158,10 @@
         "</div></div>" +
         '<div class="pf-sec"><div class="pf-t">采购明细<span class="pf-tip">含税金额 = 数量 × 含税单价，保存时自动汇总合同金额</span></div>' +
         '<div class="pf-tools"><button class="btn btn-sm" id="pfAddRow">+ 新增行</button><button class="btn btn-sm" id="pfPickProduct">选择产品</button>' +
-        '<button class="btn btn-sm" id="pfAlloc">项目分摊</button>' +
         '<button class="btn btn-sm" id="pfExcel">Excel导入</button><button class="btn btn-sm" id="pfCompare">比价单导入</button><button class="btn btn-sm" id="pfInbound">入库单导入</button>' +
         '<span class="spacer"></span><span class="hint" id="pfRows">共 0 行</span></div>' +
-        '<div class="pf-table-wrap"><table class="pf-table"><colgroup><col style="width:36px"><col style="width:132px"><col style="width:58px"><col style="width:132px"><col style="width:58px"><col style="width:40px"><col style="width:52px"><col style="width:74px"><col style="width:48px"><col style="width:76px"><col style="width:84px"><col style="width:88px"><col style="width:88px"><col style="width:84px"></colgroup>' +
-        "<thead><tr><th>序号</th><th>产品</th><th>品牌</th><th>规格型号</th><th>来源</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率</th><th>不含税单价</th><th>金额（含税）</th><th>备注</th><th>项目分摊</th><th>操作</th></tr></thead>" +
+        '<div class="pf-table-wrap"><table class="pf-table"><colgroup id="pfCols"></colgroup>' +
+        '<thead id="pfHead"></thead>' +
         '<tbody id="pfBody"></tbody></table></div>' +
         '<div class="pf-total">合计金额（含税）<b id="pfTotal">0.00</b> 元</div></div>' +
         "</div>",
@@ -183,10 +189,21 @@
           if (cell && r) cell.innerHTML = allocCell(r);
         });
       }
+      var COLS_FULL = [36, 132, 58, 132, 58, 40, 52, 74, 48, 76, 84, 88, 88, 84];
+      var HEAD_FULL = ["序号", "产品", "品牌", "规格型号", "来源", "单位", "数量", "含税单价", "税率", "不含税单价", "金额（含税）", "备注", "项目分摊", "操作"];
+      var COLS_BASE = COLS_FULL.slice(0, 12).concat([84]);
+      var HEAD_BASE = HEAD_FULL.slice(0, 12).concat(["操作"]);
+      function renderHead() {
+        var full = form.multiProject === "是";
+        var cols = full ? COLS_FULL : COLS_BASE, heads = full ? HEAD_FULL : HEAD_BASE;
+        root.querySelector("#pfCols").innerHTML = cols.map(function (w) { return '<col style="width:' + w + 'px">'; }).join("");
+        root.querySelector("#pfHead").innerHTML = "<tr>" + heads.map(function (t) { return "<th>" + t + "</th>"; }).join("") + "</tr>";
+      }
       function renderRows() {
+        var multi = form.multiProject === "是";
         body.innerHTML = form.details.length
-          ? form.details.map(detailRowHtml).join("")
-          : '<tr><td colspan="14" class="pf-empty">请添加采购明细</td></tr>';
+          ? form.details.map(function (r, i) { return detailRowHtml(r, i, multi); }).join("")
+          : '<tr><td colspan="' + (multi ? 14 : 13) + '" class="pf-empty">请添加采购明细</td></tr>';
         bindRows();
         refreshTotal();
       }
@@ -328,7 +345,7 @@
             '<td class="mono center">' + h(a.projectCode || "-") + "</td>" +
             '<td><select data-k="projectContract" data-i="' + i + '">' + contractOptions(a) + "</select></td>" +
             '<td><input class="num" data-k="qty" data-i="' + i + '" value="' + (a.qty || "") + '"></td>' +
-            '<td><input class="num" data-k="amount" data-i="' + i + '" value="' + (a.amount || "") + '"></td>' +
+            '<td class="right mono" data-cell="amount">' + D.money(a.amount || 0) + "</td>" +
             '<td class="right mono" data-cell="pct">' + pct.toFixed(2) + "%</td>" +
             '<td><input data-k="note" data-i="' + i + '" value="' + h(a.note || "") + '" placeholder="选填"></td>' +
             '<td class="center"><span class="lnk danger" data-rm="' + i + '">删除</span></td>' + "</tr>";
@@ -347,9 +364,9 @@
             '<div class="al-tools"><button class="btn btn-sm" id="alAdd">+ 添加项目</button>' +
             '<button class="btn btn-sm" id="alAvg">平均分摊</button>' +
             '<button class="btn btn-sm" id="alClear">清空</button><span class="spacer"></span>' +
-            '<span class="hint">可分摊到多个项目；项目支持搜索；合计不超过本行数量与金额时，剩余部分记为“未分摊”</span></div>' +
+            '<span class="hint">可分摊到多个项目；项目支持搜索；分摊金额按「分摊数量 × 含税单价」自动计算；合计不超过本行数量与金额时，剩余部分记为“未分摊”</span></div>' +
             '<div class="al-wrap"><table class="al-table"><colgroup><col style="width:40px"><col style="width:190px"><col style="width:112px"><col style="width:176px"><col style="width:82px"><col style="width:100px"><col style="width:62px"><col style="width:104px"><col style="width:48px"></colgroup>' +
-            "<thead><tr><th>序号</th><th>项目名称</th><th>项目编号</th><th>项目合同</th><th>分摊数量</th><th>分摊金额</th><th>占比</th><th>备注</th><th>操作</th></tr></thead>" +
+            '<thead><tr><th>序号</th><th>项目名称</th><th>项目编号</th><th>项目合同</th><th>分摊数量</th><th title="按 分摊数量 × 含税单价 自动计算">分摊金额</th><th>占比</th><th>备注</th><th>操作</th></tr></thead>' +
             '<tbody id="alBody"></tbody></table></div>' +
             '<div class="al-total">' +
             '<span>合计数量 <b id="alQty">0</b> / ' + D.money(totQty) + " " + h(r.unit || "") + "</span>" +
@@ -384,6 +401,8 @@
                 var cell = tr.querySelector('[data-cell="pct"]');
                 var p = totAmt > 0 ? Number(a.amount || 0) / totAmt * 100 : 0;
                 cell.textContent = (Math.round(p * 100) / 100).toFixed(2) + "%";
+                var ac = tr.querySelector('[data-cell="amount"]');
+                if (ac) ac.textContent = D.money(a.amount || 0);
               });
             }
             function render() {
@@ -395,14 +414,8 @@
                   var a = list[+el.dataset.i], k = el.dataset.k;
                   if (k === "qty") {
                     a.qty = el.value;
+                    /* 分摊金额不可手输：始终 = 分摊数量 × 含税单价 */
                     a.amount = Math.round(Number(el.value || 0) * unitPrice * 100) / 100;
-                    var inp = alBody.querySelector('input[data-k="amount"][data-i="' + el.dataset.i + '"]');
-                    if (inp) inp.value = a.amount || "";
-                  } else if (k === "amount") {
-                    a.amount = el.value;
-                    a.qty = unitPrice > 0 ? Math.round(Number(el.value || 0) / unitPrice * 1000) / 1000 : 0;
-                    var inp2 = alBody.querySelector('input[data-k="qty"][data-i="' + el.dataset.i + '"]');
-                    if (inp2) inp2.value = a.qty || "";
                   } else {
                     a[k] = el.value;
                   }
@@ -439,8 +452,6 @@
                 used += Number(a.qty || 0);
                 a.amount = Math.round(Number(a.qty || 0) * unitPrice * 100) / 100;
               });
-              var diff = Math.round((totAmt - list.reduce(function (s, a) { return s + Number(a.amount || 0); }, 0)) * 100) / 100;
-              list[n - 1].amount = Math.round((Number(list[n - 1].amount || 0) + diff) * 100) / 100;
               render();
             });
             r5.querySelector("#alClear").addEventListener("click", function () {
@@ -467,11 +478,6 @@
         });
       }
 
-      root.querySelector("#pfAlloc").addEventListener("click", function () {
-        if (!form.details.length) { CJ.toast("请先添加采购明细"); return; }
-        if (selRow < 0) { CJ.toast("请先选择要分摊的明细行"); return; }
-        openAlloc(selRow);
-      });
       /* 三类导入：原型用内置源单据演示，选择后把明细追加到采购明细表 */
       var IMPORT_DOCS = {
         pfExcel: {
@@ -551,6 +557,29 @@
       root.querySelector("#pfSettle").addEventListener("change", function () { form.settleType = this.value; });
       root.querySelector("#pfTax").addEventListener("change", function () { form.taxRate = this.value; });
       root.querySelector("#pfPartyB").addEventListener("change", function () { form.partyB = this.value; });
+      root.querySelectorAll('input[name="pfMulti"]').forEach(function (rb) {
+        rb.addEventListener("change", function () {
+          if (!this.checked) return;
+          var val = this.value;
+          if (val === form.multiProject) return;
+          if (val === "否" && form.details.some(function (r) { return D.allocOf(r).length > 0; })) {
+            root.querySelector('input[name="pfMulti"][value="是"]').checked = true;
+            CJ.confirm("切换为「否」将清空采购明细已填写的项目分摊，是否继续？", function () {
+              form.details.forEach(function (r) { r.allocations = []; });
+              applyMulti("否");
+            }, "切换并清空");
+            return;
+          }
+          applyMulti(val);
+        });
+      });
+      function applyMulti(val) {
+        form.multiProject = val;
+        root.querySelectorAll('input[name="pfMulti"]').forEach(function (rb) { rb.checked = (rb.value === val); });
+        renderHead();
+        renderRows();
+        CJ.toast(val === "是" ? "已开启多项目分摊，可点击明细行内「分摊」把采购明细分摊到多个项目" : "已关闭多项目分摊");
+      }
       root.querySelector("#pfProjectContract").addEventListener("change", function () { form.projectContract = this.value; });
       root.querySelector("#pfSignDate").addEventListener("change", function () { form.signDate = this.value; });
       root.querySelector("#pfRemark").addEventListener("input", function () {
@@ -582,6 +611,8 @@
       });
 
       function collect() {
+        var mrb = root.querySelector('input[name="pfMulti"]:checked');
+        form.multiProject = mrb ? mrb.value : "否";
         form.name = root.querySelector("#pfName").value.trim();
         form.supplier = root.querySelector("#pfSupplier").value.trim();
         form.projectName = root.querySelector("#pfProject").value.trim();
@@ -597,6 +628,7 @@
           if (!String(r.product || "").trim()) r.product = "未命名产品";
           if (r.qty === "" || r.qty === undefined) r.qty = 0;
           if (r.price === "" || r.price === undefined) r.price = 0;
+          if (form.multiProject !== "是") r.allocations = [];
         });
         return form;
       }
@@ -610,7 +642,7 @@
           CJ.toast("采购明细的数量和单价必须大于 0"); return false;
         }
         var overIdx = -1;
-        f.details.forEach(function (r, i) {
+        if (f.multiProject === "是") f.details.forEach(function (r, i) {
           if (overIdx >= 0) return;
           var s = D.allocSum(r);
           if (s.qty > Number(r.qty || 0) + 0.0005 || s.amount > Number(r.amount || 0) + 0.005) overIdx = i;
@@ -660,6 +692,7 @@
       var ss = root.querySelector("#pfSaveSubmit");
       if (ss) ss.addEventListener("click", function () { persist(true); });
 
+      renderHead();
       renderRows();
       /* 演示/截图入口：?new=1&alloc=1 或 ?edit=单号&alloc=1 直接打开项目分摊弹窗 */
       if (demoAlloc) {
@@ -670,7 +703,10 @@
             qty: 12, price: p0.price, taxRate: p0.taxRate, note: "", allocations: []
           }));
         }
+        form.multiProject = "是";
+        root.querySelectorAll('input[name="pfMulti"]').forEach(function (rb) { rb.checked = (rb.value === "是"); });
         selRow = 0;
+        renderHead();
         renderRows();
         setTimeout(function () { openAlloc(0); }, 80);
       }

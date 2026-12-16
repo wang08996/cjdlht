@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (F.source !== '全部' && c.source !== F.source) return false;
       if (F.status !== '全部' && c.status !== F.status) return false;
       if (F.pay !== '全部' && c.payStatus !== F.pay) return false;
-      if (F.project && String(c.projectName || '').indexOf(F.project) < 0 && D.allocProjectNames(c).join(' ').indexOf(F.project) < 0) return false;
+      if (F.project && String(c.projectName || '').indexOf(F.project) < 0 && (D.isMulti(c) ? D.allocProjectNames(c).join(' ') : '').indexOf(F.project) < 0) return false;
       if (F.contract && String(c.projectContract || '').indexOf(F.contract) < 0) return false;
       if (F.settle !== '全部' && c.settleType !== F.settle) return false;
       return true;
@@ -102,13 +102,15 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function projectCell(c) {
-    var sum = D.allocSummary(c).filter(function (x) { return x.projectName !== '未指定项目'; });
-    if (sum.length > 1) {
+    var isMulti = D.isMulti(c);
+    var sum = isMulti ? D.allocSummary(c).filter(function (x) { return x.projectName !== '未指定项目'; }) : [];
+    if (isMulti && sum.length > 1) {
       var tip = '分摊项目（' + sum.length + ' 个）：\n' + sum.map(function (x) {
         return '· ' + x.projectName + '　¥' + D.money(x.amount);
       }).join('\n');
       return '<span class="multi-pj" title="' + D.esc(tip) + '">多项目（' + sum.length + '）</span>';
     }
+    if (isMulti && sum.length === 1) return D.esc(sum[0].projectName);
     return c.projectName ? D.esc(c.projectName) : '-';
   }
 
@@ -309,11 +311,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function exportCsv() {
     if (!rows.length) { CJ.toast('没有可导出的数据'); return; }
-    var head = ['采购合同单号', '采购合同名称', '采购类型', '供应商', '合同乙方', '关联项目', '项目合同', '签订日期', '来源', '状态', '审核人', '合同金额', '未开票', '付款状态', '未付款', '创建人', '创建时间', '是否提醒', '提醒周期', '分摊项目'];
+    var head = ['采购合同单号', '采购合同名称', '采购类型', '供应商', '合同乙方', '关联项目', '项目合同', '签订日期', '来源', '状态', '审核人', '合同金额', '未开票', '付款状态', '未付款', '创建人', '创建时间', '是否提醒', '提醒周期', '多项目分摊', '分摊项目'];
     var lines = [head.join(',')];
     rows.forEach(function (c) {
-      var allocTxt = D.allocSummary(c).map(function (x) { return x.projectName + ' ' + D.money(x.amount); }).join('; ');
-      lines.push([c.no, c.name, c.type, c.supplier, c.partyB || '', c.projectName || '', c.projectContract || '', c.signDate, c.source, c.status, c.auditor || '', c.amount, c.invoiced, c.payStatus, c.unpaid, c.creator, c.createdAt, c.remind ? '是' : '否', c.remind ? c.remindCycle : '-', allocTxt]
+      var allocTxt = D.isMulti(c) ? D.allocSummary(c).map(function (x) { return x.projectName + ' ' + D.money(x.amount); }).join('; ') : '';
+      lines.push([c.no, c.name, c.type, c.supplier, c.partyB || '', c.projectName || '', c.projectContract || '', c.signDate, c.source, c.status, c.auditor || '', c.amount, c.invoiced, c.payStatus, c.unpaid, c.creator, c.createdAt, c.remind ? '是' : '否', c.remind ? c.remindCycle : '-', D.isMulti(c) ? '是' : '否', allocTxt]
         .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });

@@ -1,12 +1,12 @@
 /* =============================================================
    采购合同管理 · 演示数据与公共方法
    结构对齐演示系统 demo.cjdlkj.com/chain/procurement/purchase-contract
-   localStorage: cjdl_purchase_contract_v1；数据被改乱执行 CJPC.reset()
+   localStorage: cjdl_purchase_contract_v2；数据被改乱执行 CJPC.reset()
    ============================================================= */
 (function () {
   "use strict";
 
-  var STORE = "cjdl_purchase_contract_v1";
+  var STORE = "cjdl_purchase_contract_v2";
 
   var TYPES = ["材料采购", "办公用品", "劳务费", "材料+施工", "车辆", "其他"];
   var SOURCES = ["手动创建", "比价确认"];
@@ -108,6 +108,12 @@
       note: String(a.note || "")
     };
   }
+  function isMulti(c) {
+    if (!c) return false;
+    if (c.multiProject === "是") return true;
+    if (c.multiProject === "否") return false;
+    return hasAlloc(c); /* 旧数据无该字段：有分摊的按「是」处理 */
+  }
   function allocOf(r) { return (r && r.allocations) || []; }
   function allocSum(r) {
     return allocOf(r).reduce(function (o, a) {
@@ -141,6 +147,14 @@
   }
 
   function recalc(c) {
+    /* 多项目分摊开关：历史数据无该字段时，有分摊明细的按「是」处理，其余默认「否」 */
+    if (c.multiProject === undefined || c.multiProject === null || c.multiProject === "") {
+      c.multiProject = (c.details || []).some(function (r) { return allocOf(r).length > 0; }) ? "是" : "否";
+    }
+    if (c.multiProject !== "是") {
+      c.multiProject = "否";
+      (c.details || []).forEach(function (r) { r.allocations = []; });
+    }
     c.details = (c.details || []).map(function (r) {
       return calcRow({
         product: r.product, brand: r.brand, spec: r.spec, source: r.source || "采购",
@@ -313,6 +327,7 @@
       supplierCode: "GYS00025", partyB: "湖南郴江电力科技有限公司", projectName: "嘉禾县裕丰铸业有限公司光储项目",
       projectCode: "XM20261008000010", signDate: "2026-12-12", source: "手动创建", status: "草稿",
       creator: "王艳", createdAt: "2026-12-12 16:20:11", amount: 3600, paid: 0, invoiced: 3600,
+      multiProject: "是",
       details: [
         { product: "A4复印纸", brand: "顺达", spec: "70g 500张/包", source: "手动创建", unit: "箱", qty: 15, price: 180, taxRate: "13%",
           allocations: [
@@ -337,6 +352,7 @@
       supplierCode: "GYS00018", partyB: "湖南郴江电力科技有限公司", projectName: "苏仙区10kV及以下杆线搬迁工程",
       projectCode: "XM20261013000001", projectContract: "国网苏仙杆线搬迁合同", signDate: "2026-11-24",
       source: "比价确认", status: "审核中", creator: "张君彦", createdAt: "2026-11-24 14:08:22", amount: 128600, paid: 0,
+      multiProject: "是",
       auditor: "刘楚攀", settleType: "月结", taxRate: "13%",
       details: [
         { product: "低压配电箱", brand: "正泰", spec: "XL-21 600×400×200", source: "比价确认", unit: "台", qty: 12, price: 1680, taxRate: "13%",
@@ -375,7 +391,7 @@
     SUPPLIERS: SUPPLIERS, PARTY_BS: PARTY_BS, PROJECTS: PROJECTS, PRODUCTS: PRODUCTS,
     money: money, esc: esc, clone: clone, recalc: recalc, calcRow: calcRow,
     normAlloc: normAlloc, allocOf: allocOf, allocSum: allocSum,
-    allocSummary: allocSummary, allocProjectNames: allocProjectNames, hasAlloc: hasAlloc,
+    allocSummary: allocSummary, allocProjectNames: allocProjectNames, hasAlloc: hasAlloc, isMulti: isMulti,
     today: function () { return fmtDate(new Date()); },
     now: function () { return fmtTime(new Date()); },
     addMin: addMin,

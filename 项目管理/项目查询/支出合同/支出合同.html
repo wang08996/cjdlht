@@ -83,8 +83,8 @@ document.addEventListener('DOMContentLoaded', function () {
       if (F.type !== '全部' && c.type !== F.type) return false;
       if (F.partyB && String(c.partyB).indexOf(F.partyB) < 0) return false;
       if (F.partyA !== '全部' && c.partyA !== F.partyA) return false;
-      if (F.project && String(c.projectName || '').indexOf(F.project) < 0) return false;
-      if (F.contract && String(c.projectContract || '').indexOf(F.contract) < 0) return false;
+      if (F.project && String(c.projectName || '').indexOf(F.project) < 0 && D.projNames(c).join(' ').indexOf(F.project) < 0) return false;
+      if (F.contract && String(c.projectContract || '').indexOf(F.contract) < 0 && D.projContracts(c).join(' ').indexOf(F.contract) < 0) return false;
       if (F.settle !== '全部' && c.settleType !== F.settle) return false;
       if (F.status !== '全部' && c.status !== F.status) return false;
       return true;
@@ -106,6 +106,26 @@ document.addEventListener('DOMContentLoaded', function () {
     return a.join('<span class="sep">/</span>');
   }
 
+  function projectCell(c) {
+    var list = D.projList(c);
+    if (D.isMulti(c) && list.length > 1) {
+      var tip = '多项目分摊（' + list.length + ' 个项目）：\n' + list.map(function (p) {
+        return '· ' + p.name + (p.code ? '（' + p.code + '）' : '');
+      }).join('\n');
+      return '<span class="multi-pj" title="' + D.esc(tip) + '">多项目（' + list.length + '）</span>';
+    }
+    return list.length ? '<span title="' + D.esc(list[0].name) + '">' + D.esc(list[0].name) + '</span>' : '-';
+  }
+
+  function contractCell(c) {
+    var cs = D.projContracts(c);
+    if (!cs.length) return '-';
+    var txt = cs.join('、');
+    var title = cs.join('、');
+    if (D.isMulti(c) && cs.length > 1) title = '多项目合同（' + cs.length + ' 份）：\n' + cs.join('\n');
+    return '<span title="' + D.esc(title) + '">' + D.esc(txt) + '</span>';
+  }
+
   function render() {
     var all = filtered();
     var pages = Math.max(1, Math.ceil(all.length / S.size));
@@ -121,8 +141,8 @@ document.addEventListener('DOMContentLoaded', function () {
         '<td class="center">' + D.typeTag(c.type) + '</td>' +
         '<td class="cell2" title="' + D.esc(c.name) + '">' + D.esc(c.name) + '</td>' +
         '<td class="cell2" title="' + D.esc(c.partyB) + '">' + D.esc(c.partyB) + '</td>' +
-        '<td class="cell2" title="' + D.esc(c.projectName) + '">' + (c.projectName ? D.esc(c.projectName) : '-') + '</td>' +
-        '<td class="cell2" title="' + D.esc(c.projectContract) + '">' + (c.projectContract ? D.esc(c.projectContract) : '-') + '</td>' +
+        '<td class="cell2">' + projectCell(c) + '</td>' +
+        '<td class="cell2">' + contractCell(c) + '</td>' +
         '<td class="cell2" title="' + D.esc(c.partyA) + '">' + D.esc(c.partyA) + '</td>' +
         '<td class="center mono">' + c.signDate + '</td>' +
         '<td class="center">' + D.statusTag(c.status) + '</td>' +
@@ -189,10 +209,10 @@ document.addEventListener('DOMContentLoaded', function () {
   function exportCsv() {
     var rows = filtered();
     if (!rows.length) { CJ.toast('没有可导出的数据'); return; }
-    var head = ['系统编号', '合同类型', '合同名称', '乙方', '关联项目', '项目合同', '甲方', '签订日期', '状态', '审核节点', '合同金额', '未开票', '已付款', '创建人', '创建时间'];
+    var head = ['系统编号', '合同类型', '合同名称', '乙方', '关联项目', '项目合同', '甲方', '签订日期', '状态', '审核节点', '合同金额', '未开票', '已付款', '创建人', '创建时间', '多项目分摊'];
     var lines = [head.join(',')];
     rows.forEach(function (c) {
-      lines.push([c.no, c.type, c.name, c.partyB, c.projectName || '', c.projectContract || '', c.partyA, c.signDate, c.status, c.auditNode || '', c.amount, c.invoiced, c.paid, c.creator, c.createdAt]
+      lines.push([c.no, c.type, c.name, c.partyB, D.projNames(c).join('、'), D.projContracts(c).join('、'), c.partyA, c.signDate, c.status, c.auditNode || '', c.amount, c.invoiced, c.paid, c.creator, c.createdAt, D.isMulti(c) ? '是' : '否']
         .map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -216,6 +236,13 @@ document.addEventListener('DOMContentLoaded', function () {
   /* 支持 ?new=1 直接打开发起弹窗（演示/截图用） */
   if (new URLSearchParams(location.search).get('new') === '1') {
     setTimeout(function () { document.getElementById('doNew').click(); }, 60);
+  }
+  /* 支持 ?edit=编号 直接打开编辑弹窗（演示/截图用） */
+  var editNo = new URLSearchParams(location.search).get('edit');
+  if (editNo) {
+    setTimeout(function () {
+      if (D.find(editNo)) CJECF.openForm('edit', editNo, function (c) { location.href = '支出合同详情.html?no=' + encodeURIComponent(c.no) + '&mode=view'; });
+    }, 60);
   }
   document.getElementById('doExport').addEventListener('click', exportCsv);
   document.getElementById('doBatchDel').addEventListener('click', function () {

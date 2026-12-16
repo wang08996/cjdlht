@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
       kv('采购合同名称', D.esc(c.name), 'full') +
       kv('供应商', D.esc(c.supplier), 'wide') +
       kv('合同乙方', D.esc(c.partyB || '-'), 'wide') +
+      kv('多项目分摊', D.isMulti(c) ? '<span class="tag tag-blue">是</span>' : '否') +
       kv('关联项目', D.esc(c.projectName || '-'), 'wide') +
       kv('关联项目合同', D.esc(c.projectContract || '-'), 'wide') +
       kv('签订日期', c.signDate) +
@@ -121,6 +122,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function allocSummaryHtml() {
+    if (!D.isMulti(c)) return '';
     var arr = D.allocSummary(c);
     if (!arr.length) return '';
     var total = arr.reduce(function (a, x) { return a + x.amount; }, 0);
@@ -142,18 +144,26 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function paneItems() {
     var total = c.details.reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+    var multi = D.isMulti(c);
+    var cols = multi
+      ? '<col style="width:44px"><col><col style="width:76px"><col style="width:15%"><col style="width:70px"><col style="width:52px"><col style="width:60px"><col style="width:84px"><col style="width:58px"><col style="width:86px"><col style="width:98px"><col style="width:212px"><col style="width:11%">'
+      : '<col style="width:44px"><col><col style="width:84px"><col style="width:17%"><col style="width:78px"><col style="width:56px"><col style="width:64px"><col style="width:88px"><col style="width:62px"><col style="width:90px"><col style="width:104px"><col style="width:14%">';
+    var heads = multi
+      ? '<tr><th>序号</th><th>产品</th><th>品牌</th><th>规格型号</th><th>来源</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率</th><th>不含税单价</th><th>金额（含税）</th><th>项目分摊</th><th>备注</th></tr>'
+      : '<tr><th>序号</th><th>产品</th><th>品牌</th><th>规格型号</th><th>来源</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率</th><th>不含税单价</th><th>金额（含税）</th><th>备注</th></tr>';
     return '<div class="dt-wrap">' +
       '<div class="dt-sec">采购明细（' + c.details.length + ' 行）' +
       (c.status === '草稿' || c.status === '已驳回' ? '<span class="lnk" id="editItems">编辑明细</span>' : '') +
-      '<span class="demo-tip">含税金额 = 数量 × 含税单价；不含税单价 = 含税单价 ÷ (1 + 税率)</span></div>' +
-      '<table class="dtbl-view"><colgroup><col style="width:44px"><col><col style="width:76px"><col style="width:15%"><col style="width:70px"><col style="width:52px"><col style="width:60px"><col style="width:84px"><col style="width:58px"><col style="width:86px"><col style="width:98px"><col style="width:212px"><col style="width:11%"></colgroup>' +
-      '<thead><tr><th>序号</th><th>产品</th><th>品牌</th><th>规格型号</th><th>来源</th><th>单位</th><th>数量</th><th>含税单价</th><th>税率</th><th>不含税单价</th><th>金额（含税）</th><th>项目分摊</th><th>备注</th></tr></thead><tbody>' +
+      '<span class="demo-tip">含税金额 = 数量 × 含税单价；不含税单价 = 含税单价 ÷ (1 + 税率)' + (multi ? '；多项目分摊：是' : '') + '</span></div>' +
+      '<table class="dtbl-view"><colgroup>' + cols + '</colgroup>' +
+      '<thead>' + heads + '</thead><tbody>' +
       c.details.map(function (r, i) {
         return '<tr><td class="center">' + (i + 1) + '</td><td>' + D.esc(r.product) + '</td><td>' + D.esc(r.brand || '-') + '</td><td>' + D.esc(r.spec || '-') + '</td>' +
           '<td class="center">' + D.esc(r.source || '-') + '</td><td class="center">' + D.esc(r.unit || '-') + '</td>' +
           '<td class="right">' + r.qty + '</td><td class="right">' + D.money(r.price) + '</td><td class="center">' + D.esc(r.taxRate) + '</td>' +
           '<td class="right">' + D.money(r.priceNoTax) + '</td><td class="right" style="color:#e63a3a;font-weight:600">' + D.money(r.amount) + '</td>' +
-          '<td class="center">' + allocText(r) + allocListHtml(r) + '</td><td>' + D.esc(r.note || '-') + '</td></tr>';
+          (multi ? '<td class="center">' + allocText(r) + allocListHtml(r) + '</td>' : '') +
+          '<td>' + D.esc(r.note || '-') + '</td></tr>';
       }).join('') +
       '</tbody></table><div class="dt-total">合同金额（含税）合计 <b>¥ ' + D.money(total) + '</b></div>' +
       allocSummaryHtml() +

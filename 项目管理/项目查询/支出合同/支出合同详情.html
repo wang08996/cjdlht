@@ -65,6 +65,23 @@ document.addEventListener('DOMContentLoaded', function () {
     return '<div class="kv ' + (cls || '') + '"><span class="k">' + k + '</span><span class="v">' + (v === '' || v === null || v === undefined ? '-' : v) + '</span></div>';
   }
 
+  function projDetailHtml() {
+    var list = D.projList(c);
+    if (!list.length) return '-';
+    if (!D.isMulti(c) || list.length === 1) return D.esc(list[0].name);
+    return '<div class="pj-tags">' + list.map(function (p) {
+      return '<span class="pj-tag" title="' + D.esc(p.code || '') + '">' + D.esc(p.name) + '</span>';
+    }).join('') + '</div>';
+  }
+  function contractDetailHtml() {
+    var cs = D.projContracts(c);
+    if (!cs.length) return '-';
+    if (!D.isMulti(c) || cs.length === 1) return D.esc(cs[0]);
+    return '<div class="pj-tags">' + cs.map(function (t) {
+      return '<span class="pj-tag pj-c">' + D.esc(t) + '</span>';
+    }).join('') + '</div>';
+  }
+
   function paneBase() {
     return '<div class="dt-wrap"><div class="kv-grid">' +
       kv('系统编号', '<span class="mono">' + c.no + '</span>') +
@@ -74,8 +91,9 @@ document.addEventListener('DOMContentLoaded', function () {
       kv('合同名称', D.esc(c.name), 'full') +
       kv('甲方', D.esc(c.partyA), 'wide') +
       kv('乙方', D.esc(c.partyB), 'wide') +
-      kv('关联项目', D.esc(c.projectName || '-'), 'wide') +
-      kv('项目合同', D.esc(c.projectContract || '-'), 'wide') +
+      kv('多项目分摊', D.isMulti(c) ? '<span class="tag tag-blue">是</span>' : '否') +
+      kv('关联项目', projDetailHtml(), 'wide') +
+      kv('项目合同', contractDetailHtml(), 'wide') +
       kv('签订日期', c.signDate) +
       kv('结算方式', D.esc(c.settleType)) +
       kv('发票类型', D.esc(c.invoiceType)) +

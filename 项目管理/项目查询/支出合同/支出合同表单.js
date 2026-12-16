@@ -61,6 +61,50 @@
     });
   }
 
+  function projectMultiPicker(chosenNames, cb) {
+    var chosen = {};
+    chosenNames.forEach(function (n) { chosen[n] = true; });
+    CJ.openModal({
+      title: "选择项目（可多选）",
+      width: "min(820px,94vw)",
+      html: '<div class="mp-bar"><input id="empKw" placeholder="输入项目名称 / 项目编号 / 项目合同搜索"><span class="hint" id="empCnt"></span></div>' +
+        '<div class="pick-list mp-list" id="empList"></div>',
+      footer: '<button class="btn" data-close="1">取消</button><button class="btn btn-primary" id="empOk">确定</button>',
+      onMount: function (root, close) {
+        var kwEl = root.querySelector("#empKw"), listEl = root.querySelector("#empList"), cntEl = root.querySelector("#empCnt");
+        function picked() { return Object.keys(chosen).filter(function (k) { return chosen[k]; }); }
+        function render() {
+          var kw = kwEl.value.trim();
+          var arr = D.PROJECTS.filter(function (p) {
+            return !kw || (p.name + " " + p.code + " " + p.contract).indexOf(kw) >= 0;
+          });
+          listEl.innerHTML = arr.length ? arr.map(function (p) {
+            return '<div class="pick-row' + (chosen[p.name] ? " checked" : "") + '" data-n="' + h(p.name) + '">' +
+              '<input type="checkbox"' + (chosen[p.name] ? " checked" : "") + ">" +
+              '<div><div class="pname">' + h(p.name) + '</div><div class="pmeta">' + h(p.code) + " · " + h(p.contract) + "</div></div>" +
+              '<span class="pmoney">' + h(p.owner) + "</span></div>";
+          }).join("") : '<div class="mp-empty">没有匹配的项目</div>';
+          cntEl.textContent = "已选 " + picked().length + " 个";
+          listEl.querySelectorAll(".pick-row").forEach(function (row) {
+            row.addEventListener("click", function () {
+              var n = row.dataset.n;
+              chosen[n] = !chosen[n];
+              render();
+            });
+          });
+        }
+        kwEl.addEventListener("input", render);
+        render();
+        root.querySelector("#empOk").addEventListener("click", function () {
+          var names = picked();
+          if (!names.length) { CJ.toast("请至少选择一个项目"); return; }
+          close();
+          cb(D.PROJECTS.filter(function (p) { return chosen[p.name]; }));
+        });
+      }
+    });
+  }
+
   function planRow(r, i, amount) {
     var amt = r.ratio ? Math.round(Number(r.ratio) / 100 * amount * 100) / 100 : Number(r.amount || 0);
     return '<tr data-row="' + i + '">' +
@@ -84,6 +128,10 @@
       projectName: old ? old.projectName : "",
       projectCode: old ? old.projectCode : "",
       projectContract: old ? old.projectContract : "",
+      multiProject: old ? (old.multiProject === "是" ? "是" : "否") : "否",
+      projects: old ? (old.multiProject === "是" && old.projects && old.projects.length
+        ? D.clone(old.projects)
+        : (old.projectName ? [{ name: old.projectName, code: old.projectCode || "", contract: old.projectContract || "" }] : [])) : [],
       signDate: old ? old.signDate : D.today(),
       settleType: old ? old.settleType : "按进度结算",
       invoiceType: old ? old.invoiceType : "专用发票",
@@ -110,6 +158,10 @@
         '<div class="field"><label>甲方<i>*</i></label><select id="efPartyA">' + D.PARTY_AS.map(function (p) { return '<option' + (p === form.partyA ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select></div>" +
         '<div class="field"><label>乙方<i>*</i></label><div class="ef-pick"><input id="efPartyB" value="' + h(form.partyB) + '" readonly placeholder="请点击查询选择乙方"><button class="btn btn-sm" id="efPartyBBtn">乙方查询</button></div></div>' +
         '<div class="field"><label>签订日期<i>*</i></label><input type="date" id="efSignDate" value="' + form.signDate + '"></div>' +
+        '<div class="field"><label>多项目分摊<i>*</i></label><div class="radio-row">' +
+        '<label><input type="radio" name="efMulti" value="是"' + (form.multiProject === "是" ? " checked" : "") + '> 是</label>' +
+        '<label><input type="radio" name="efMulti" value="否"' + (form.multiProject !== "是" ? " checked" : "") + '> 否</label>' +
+        '<span class="hint">选“是”后，关联项目可多选</span></div></div>' +
         '<div class="field"><label>关联项目</label><div class="ef-pick"><input id="efProject" value="' + h(form.projectName) + '" readonly placeholder="请点击查询选择项目"><button class="btn btn-sm" id="efProjectBtn">项目查询</button></div></div>' +
         '<div class="field"><label>项目合同</label><select id="efProjectContract"><option value="">请先选择关联项目</option>' +
         (form.projectName ? '<option selected>' + D.esc(form.projectContract) + "</option>" : "") + "</select></div>" +
@@ -176,12 +228,74 @@
         });
       });
       root.querySelector("#efProjectBtn").addEventListener("click", function () {
-        projectPicker(function (p) {
-          form.projectName = p.name;
-          form.projectCode = p.code;
-          form.projectContract = p.contract;
-          root.querySelector("#efProject").value = p.name;
-          root.querySelector("#efProjectContract").innerHTML = '<option selected>' + D.esc(p.contract) + "</option>";
+        if (form.multiProject === "是") {
+          projectMultiPicker(form.projects.map(function (p) { return p.name; }), function (projs) {
+            form.projects = projs.map(function (p) { return { name: p.name, code: p.code, contract: p.contract || "" }; });
+            renderProjectUI();
+          });
+        } else {
+          projectPicker(function (p) {
+            form.projects = [{ name: p.name, code: p.code, contract: p.contract || "" }];
+            form.projectName = p.name;
+            form.projectCode = p.code;
+            form.projectContract = p.contract;
+            renderProjectUI();
+          });
+        }
+      });
+
+      function renderProjectUI() {
+        var multi = form.multiProject === "是";
+        var pl = form.projects || [];
+        var inp = root.querySelector("#efProject"), btn = root.querySelector("#efProjectBtn"), sel = root.querySelector("#efProjectContract");
+        btn.textContent = multi ? "选择项目（多选）" : "项目查询";
+        inp.placeholder = multi ? "请点击查询选择项目（可多选）" : "请点击查询选择项目";
+        if (multi) {
+          inp.value = pl.length ? (pl.length === 1 ? pl[0].name : "多项目（" + pl.length + "）") : "";
+          inp.title = pl.map(function (p) { return p.name; }).join("、");
+        } else {
+          inp.value = pl.length ? pl[0].name : "";
+          inp.title = "";
+        }
+        var contracts = [];
+        pl.forEach(function (p) { if (p.contract && contracts.indexOf(p.contract) < 0) contracts.push(p.contract); });
+        if (!contracts.length) {
+          sel.innerHTML = '<option value="">请先选择关联项目</option>';
+          sel.title = "";
+        } else if (contracts.length === 1) {
+          sel.innerHTML = '<option value="' + h(contracts[0]) + '" selected>' + D.esc(contracts[0]) + "</option>";
+          sel.title = "";
+        } else {
+          sel.innerHTML = '<option value="__multi__" selected>多项目合同（' + contracts.length + ' 份）</option>';
+          sel.title = contracts.join("、");
+        }
+      }
+      renderProjectUI();
+
+      root.querySelectorAll('input[name="efMulti"]').forEach(function (rb) {
+        rb.addEventListener("change", function () {
+          if (!this.checked) return;
+          var val = this.value;
+          if (val === form.multiProject) return;
+          if (val === "否" && form.projects.length > 1) {
+            var first = form.projects[0];
+            form.projects = [first];
+            form.projectName = first.name;
+            form.projectCode = first.code || "";
+            form.projectContract = first.contract || "";
+            form.multiProject = "否";
+            root.querySelectorAll('input[name="efMulti"]').forEach(function (x) { x.checked = (x.value === "否"); });
+            renderProjectUI();
+            CJ.toast("已关闭多项目分摊，关联项目仅保留第一个：" + first.name);
+            return;
+          }
+          form.multiProject = val;
+          if (val === "是" && !form.projects.length && form.projectName) {
+            form.projects = [{ name: form.projectName, code: form.projectCode || "", contract: form.projectContract || "" }];
+          }
+          root.querySelectorAll('input[name="efMulti"]').forEach(function (x) { x.checked = (x.value === val); });
+          renderProjectUI();
+          CJ.toast(val === "是" ? "已开启多项目分摊，点击「选择项目（多选）」可关联多个项目" : "已关闭多项目分摊");
         });
       });
 
@@ -204,12 +318,24 @@
       });
 
       function collect() {
+        var mrb = root.querySelector('input[name="efMulti"]:checked');
+        form.multiProject = mrb ? mrb.value : "否";
         form.type = root.querySelector("#efType").value;
         form.name = root.querySelector("#efName").value.trim();
         form.partyA = root.querySelector("#efPartyA").value;
         form.partyB = root.querySelector("#efPartyB").value.trim();
-        form.projectName = root.querySelector("#efProject").value.trim();
-        form.projectContract = root.querySelector("#efProjectContract").value || "";
+        if (form.multiProject === "是") {
+          var pl = form.projects || [];
+          form.projectName = pl.length ? pl[0].name : "";
+          form.projectCode = pl.length ? (pl[0].code || "") : "";
+          form.projectContract = pl.length ? (pl[0].contract || "") : "";
+        } else {
+          form.projectName = root.querySelector("#efProject").value.trim();
+          var pc = root.querySelector("#efProjectContract").value || "";
+          if (pc === "__multi__") pc = "";
+          form.projectContract = pc;
+          form.projects = form.projectName ? [{ name: form.projectName, code: form.projectCode || "", contract: form.projectContract }] : [];
+        }
         form.signDate = root.querySelector("#efSignDate").value;
         form.settleType = root.querySelector("#efSettle").value;
         form.invoiceType = root.querySelector("#efInvoice").value;
@@ -222,6 +348,7 @@
         collect();
         if (!form.name) { CJ.toast("请填写合同名称"); return false; }
         if (!form.partyB) { CJ.toast("请选择乙方"); return false; }
+        if (form.multiProject === "是" && !(form.projects && form.projects.length)) { CJ.toast("多项目分摊需至少选择一个关联项目"); return false; }
         if (!form.signDate) { CJ.toast("请选择签订日期"); return false; }
         if (!(form.amount > 0)) { CJ.toast("合同金额必须大于 0"); return false; }
         var ratio = form.paymentPlan.reduce(function (a, r) { return a + Number(r.ratio || 0); }, 0);

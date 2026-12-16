@@ -1,12 +1,12 @@
 /* =============================================================
    支出合同 · 演示数据与公共方法
    对齐演示系统 demo.cjdlkj.com 项目管理 → 项目查询 → 支出合同
-   localStorage: cjdl_expense_contract_v1；数据被改乱执行 CJEC.reset()
+   localStorage: cjdl_expense_contract_v2；数据被改乱执行 CJEC.reset()
    ============================================================= */
 (function () {
   "use strict";
 
-  var STORE = "cjdl_expense_contract_v1";
+  var STORE = "cjdl_expense_contract_v2";
 
   var TYPES = ["劳务合同", "专业分包合同", "机械租赁合同", "材料采购合同", "咨询服务合同", "其他"];
   var TYPE_TAG = { "劳务合同": "tag-blue", "专业分包合同": "tag-orange", "机械租赁合同": "tag-gray", "材料采购合同": "tag-green", "咨询服务合同": "tag-plain", "其他": "tag-plain" };
@@ -74,7 +74,39 @@
     return "-";
   }
 
+  /* ---------- 多项目分摊（支出合同表头开关，选「是」后可多选关联项目） ---------- */
+  function isMulti(c) { return !!c && c.multiProject === "是"; }
+  function projList(c) {
+    if (!c) return [];
+    if (isMulti(c)) {
+      if (c.projects && c.projects.length) return c.projects;
+      if (c.projectName) return [{ name: c.projectName, code: c.projectCode || "", contract: c.projectContract || "" }];
+      return [];
+    }
+    return c.projectName ? [{ name: c.projectName, code: c.projectCode || "", contract: c.projectContract || "" }] : [];
+  }
+  function projNames(c) { return projList(c).map(function (p) { return p.name; }); }
+  function projContracts(c) {
+    var arr = [];
+    projList(c).forEach(function (p) { if (p.contract && arr.indexOf(p.contract) < 0) arr.push(p.contract); });
+    return arr;
+  }
+
   function recalc(c) {
+    if (c.multiProject === undefined || c.multiProject === null || c.multiProject === "") c.multiProject = "否";
+    c.multiProject = c.multiProject === "是" ? "是" : "否";
+    if (c.multiProject === "是") {
+      if (!(c.projects && c.projects.length) && c.projectName) {
+        c.projects = [{ name: c.projectName, code: c.projectCode || "", contract: c.projectContract || "" }];
+      }
+      if (c.projects && c.projects.length) {
+        c.projectName = c.projects[0].name;
+        c.projectCode = c.projects[0].code || "";
+        c.projectContract = c.projects[0].contract || "";
+      }
+    } else {
+      c.projects = [];
+    }
     c.amount = Math.round(Number(c.amount || 0) * 100) / 100;
     c.paid = Math.round(Number(c.paid || 0) * 100) / 100;
     c.invoiced = Math.round(Number(c.invoiced === undefined || c.invoiced === "" ? c.amount : c.invoiced) * 100) / 100;
@@ -128,6 +160,7 @@
   function make(o) {
     var c = {
       no: "", type: "劳务合同", name: "", partyB: "", projectName: "", projectCode: "", projectContract: "",
+      multiProject: "否", projects: [],
       partyA: "湖南郴江电力科技有限公司", signDate: "", status: "草稿", auditNode: "-", auditStep: "总经理",
       amount: 0, invoiced: undefined, paid: 0, creator: "王艳", createdAt: "",
       settleType: "月结", invoiceType: "专用发票", taxRate: "3%", remark: "",
@@ -242,6 +275,12 @@
     make({
       no: "LW202612100001", type: "劳务合同", name: "项目部临建劳务合同", partyB: "郴州宏达劳务有限公司",
       projectName: "嘉禾县裕丰铸业有限公司光储项目", projectCode: "XM20261008000010", projectContract: "嘉禾裕丰铸业光储项目施工合同",
+      multiProject: "是",
+      projects: [
+        { name: "嘉禾县裕丰铸业有限公司光储项目", code: "XM20261008000010", contract: "嘉禾裕丰铸业光储项目施工合同" },
+        { name: "桂阳本力电子能源管理协议（一期储能）", code: "XM20261112000002", contract: "本力电子能源管理合同" },
+        { name: "郴州北湖机场分布式光伏发电项目", code: "XM20261111000010", contract: "北湖机场分布式光伏发电项目合同" }
+      ],
       partyA: "湖南郴江电力科技有限公司", signDate: "2026-12-10", status: "草稿",
       amount: 38000, invoiced: 38000, paid: 0, creator: "王艳", createdAt: "2026-12-10 14:22:51",
       settleType: "月结", invoiceType: "普通发票", taxRate: "3%", remark: "临建板房搭设与拆除。"
@@ -282,6 +321,7 @@
     SETTLE_TYPES: SETTLE_TYPES, INVOICE_TYPES: INVOICE_TYPES, TAX_RATES: TAX_RATES, PREFIX: PREFIX,
     PARTY_AS: PARTY_AS, PARTY_BS: PARTY_BS, PROJECTS: PROJECTS,
     money: money, esc: esc, clone: clone, recalc: recalc, auditText: auditText,
+    isMulti: isMulti, projList: projList, projNames: projNames, projContracts: projContracts,
     today: function () { return fmtDate(new Date()); },
     now: function () { return fmtTime(new Date()); },
     addMin: addMin,

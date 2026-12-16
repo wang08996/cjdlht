@@ -42,7 +42,7 @@ window.CJ_MENU = [
         children: [
           { name: "项目工程量管理", file: "项目工程量管理.html", folder: "项目查询", built: true },
           { name: "项目主合同" }, { name: "项目状态查询" }, { name: "项目资料查询" },
-          { name: "支出合同", folder: "支出合同", file: "支出合同.html", built: true },
+          { name: "支出合同", folder: "项目查询/支出合同", file: "支出合同.html", built: true },
           { name: "管理体系/服务认证合同管理" }
         ]
       }

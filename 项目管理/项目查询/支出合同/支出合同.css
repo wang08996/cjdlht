@@ -170,3 +170,8 @@
   .lp-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
   .lp-actions{grid-column:2 / span 2;}
 }
+
+/* 详情：多项目标签 */
+.pj-tags{display:flex;flex-wrap:wrap;gap:4px;}
+.pj-tag{display:inline-block;padding:0 6px;line-height:20px;border-radius:3px;background:#eef4ff;color:#1a70d6;font-size:12px;}
+.pj-tag.pj-c{background:#f4f6fa;color:#4d5c70;}
